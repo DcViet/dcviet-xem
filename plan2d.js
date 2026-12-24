@@ -6,6 +6,14 @@ const NS = 'http://www.w3.org/2000/svg';
 const COLORS = tinted({ passed: '#32f0a4', failed: '#ff5468', stale: '#ffb340', incomplete: '#ffb340', notcalculated: '#6b7789', plain: '#5b9bd5' }); // plain: this reader is not given the check results
 const el = (name, attrs = {}, parent) => { const e = document.createElementNS(NS, name); for (const k in attrs) e.setAttribute(k, attrs[k]); parent?.appendChild(e); return e; };
 const stateOf = (v) => String(typeof v === 'number' ? ['notcalculated', 'incomplete', 'passed', 'failed', 'stale'][v] : v || 'notcalculated').toLowerCase();
+/** Where the name of a slab stands: its centre of area, or the middle of its widest strip when that falls outside (an L or a U). */
+function heart(p) {
+  let a = 0, cx = 0, cy = 0; p.forEach(([x, y], i) => { const [u, v] = p[(i + 1) % p.length], k = x * v - u * y; a += k; cx += (x + u) * k; cy += (y + v) * k; });
+  const across = (y) => { const xs = []; p.forEach(([x, w], i) => { const [u, v] = p[(i + 1) % p.length]; if (w > y !== v > y) xs.push(x + ((y - w) / (v - w)) * (u - x)); }); return xs.sort((m, n) => m - n).reduce((best, x, i, all) => (i % 2 && x - all[i - 1] > best[1] - best[0] ? [all[i - 1], x] : best), [0, 0]); };
+  const c = a ? [cx / (3 * a), cy / (3 * a)] : p[0], ys = p.map((q) => q[1]).sort((m, n) => m - n), rows = [c[1], ...ys.slice(1).map((y, i) => (y + ys[i]) / 2)];
+  const here = across(c[1]); if (here[0] < c[0] && c[0] < here[1]) return { x: (here[0] + here[1]) / 2, y: c[1], room: here[1] - here[0] };
+  return rows.map((y) => ({ y, s: across(y) })).map(({ y, s }) => ({ x: (s[0] + s[1]) / 2, y, room: s[1] - s[0] })).sort((m, n) => n.room - m.room)[0];
+}
 const pts = (s) => String(s || '').split('|').map((p) => p.split(';').map(Number)).filter((p) => p.length === 2 && p.every(Number.isFinite));
 
 export function createPlan(host, { onPick, onHover }) {
@@ -53,16 +61,24 @@ export function createPlan(host, { onPick, onHover }) {
     }
   }
 
-  /** data: { beams, columns, walls, slabs }, selCode: code of the selected beam */
+  /** data: { beams, verts: columns and walls, slabs, partMode: '' | 'vert' | 'slab', paint(part) → { color, off }, partNote(mode, part), part: the picked { mode, i }, partsOpen: whether they can be picked }, selCode: code of the selected beam */
   function setData(data, selCode) {
     svg.replaceChildren(); beamEls = []; notes = []; values = []; noteScale = 0; if (data.reframe) cancelAnimationFrame(glide); // a redraw of the same story must not stop a glide halfway
     const all = [];
     const gSlab = el('g', {}, svg), gGlow = el('use', { href: '#gBeam', style: 'filter:blur(7px);opacity:var(--glow,.75);pointer-events:none' }, svg), gBeam = el('g', { id: 'gBeam' }, svg), gVert = el('g', {}, svg), gFill = el('g', { style: 'cursor:pointer' }, svg), gLine = el('g', { 'pointer-events': 'none' }, svg), gText = el('g', { 'font-family': 'JetBrains Mono, Cascadia Mono, Consolas, monospace', 'font-size': 220, 'pointer-events': 'none', fill: tone('#a9b8cd') }, svg), gVal = el('g', { 'font-family': 'JetBrains Mono, Cascadia Mono, Consolas, monospace', 'pointer-events': 'none' }, svg);
-    for (const s of data.slabs || []) {
+    const picked = (mode, i) => data.part?.mode === mode && data.part.i === i, open = (e, mode, i) => { if (data.partsOpen) { e.dataset.part = mode + ':' + i; e.style.cursor = 'pointer'; } };
+    // A name of a part: upright, at x, y of the drawing, turned by deg; it hides where the part looks narrower than the text.
+    const mark = (text, x, y, room, color, deg = 0, base = 75) => { if (!text) return; const g = el('g', { 'font-size': 220, 'text-anchor': 'middle' }, gText), t = el('text', { x: 0, y: base, fill: color, 'font-weight': 700, stroke: tone('#070b12'), 'stroke-width': 50, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, g); t.textContent = text; notes.push({ g, size: 220, px: 10, room, chars: text.length, at: `translate(${x} ${y}) rotate(${deg})` }); };
+    // The largest first: a small slab inside the outline of another stays on top, to be seen and picked.
+    for (const [i, s] of (data.slabs || []).map((s, i) => [i, s]).sort((a, b) => (b[1].AreaM2 || 0) - (a[1].AreaM2 || 0))) {
       const p = pts(s.Corners); if (p.length < 3) continue;
       let d = 'M' + p.map(([x, y]) => `${x} ${-y}`).join('L') + 'Z';
       for (const h of s.Openings || []) { const hp = pts(h); if (hp.length >= 3) d += 'M' + hp.map(([x, y]) => `${x} ${-y}`).join('L') + 'Z'; }
-      el('path', { d, 'fill-rule': 'evenodd', fill: tone('#2a4a7a'), 'fill-opacity': 0.16, stroke: tone('#4f78b8'), 'stroke-opacity': 0.55, 'stroke-width': 1, 'stroke-dasharray': '3 4', 'vector-effect': 'non-scaling-stroke' }, gSlab);
+      const own = data.partMode === 'slab' ? data.paint(s) : null, on = picked('slab', i);
+      const shape = el('path', { d, 'fill-rule': 'evenodd', fill: own ? own.color : tone('#2a4a7a'), 'fill-opacity': own ? (own.off ? 0.05 : on ? 0.75 : 0.42) : on ? 0.5 : 0.16, stroke: on ? tone('#7df3ff') : own ? own.color : tone('#4f78b8'), 'stroke-opacity': on ? 1 : own ? (own.off ? 0.15 : 0.9) : 0.45, 'stroke-width': on ? 3 : 1, 'vector-effect': 'non-scaling-stroke' }, gSlab);
+      if (s.Simulated) shape.setAttribute('stroke-dasharray', '3 4'); // drawn in dcviet, not in ETABS yet
+      open(shape, 'slab', i);
+      if (own && !own.off) { const h = heart(p); mark(data.partNote('slab', s), h.x, -h.y, h.room * 0.9, tone('#ffffff')); }
       p.forEach(([x, y]) => all.push([x, -y]));
     }
     for (const b of data.beams || []) {
@@ -70,10 +86,11 @@ export function createPlan(host, { onPick, onHover }) {
       const w = Math.max(b.Width || 300, 120);
       const g = el('g', { transform: `translate(${x1} ${y1}) rotate(${(Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI})`, style: 'cursor:pointer' }, gBeam);
       const c = data.colors?.[b.Code] || COLORS[stateOf(b.Overall)] || COLORS.notcalculated;
-      if (data.dim?.has(b.Code)) g.setAttribute('opacity', 0.15);
+      if (data.dim?.has(b.Code)) g.setAttribute('opacity', 0.15); else if (data.partMode) g.setAttribute('opacity', data.partMode === 'slab' ? 0.35 : 0.5);
       const r = el('rect', { x: 0, y: -w / 2, width: len, height: w, fill: c, 'fill-opacity': 0.3, stroke: c, 'stroke-width': 1.6, 'vector-effect': 'non-scaling-stroke' }, g);
       g.dataset.code = b.Code; r.dataset.code = b.Code; beamEls.push({ r, code: b.Code, c, b });
       all.push([x1, y1], [x2, y2]);
+      if (data.partMode) continue; // the columns, walls or slabs are in front: the names of the beams are under the mouse
       const ang = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI, flipped = ang > 89.9 || ang < -90.1, up = flipped ? 1 : -1;
       // A note stands at x along the beam, on its screen-upper (side -1), screen-lower (1) edge or on its axis (0), upright: each line is [dy, text, colour, bold] in that frame.
       const note = (x, side, size, px, lines, room) => {
@@ -104,17 +121,22 @@ export function createPlan(host, { onPick, onHover }) {
         });
       }
     }
-    for (const w of data.walls || []) {
+    const solid = (v, i, mode = data.partMode === 'vert' ? data.paint(v) : null) => ({ fill: picked('vert', i) ? tone('#7df3ff') : mode ? mode.color : tone('#dbe6f6'), 'fill-opacity': mode?.off ? 0.18 : 0.9, stroke: picked('vert', i) ? tone('#7df3ff') : 'transparent', 'stroke-width': picked('vert', i) ? 5 : 9, 'vector-effect': 'non-scaling-stroke' }); // the unseen edge makes a thin wall easier to pick
+    const named = (v) => data.partMode === 'vert' && !data.paint(v).off;
+    for (const [i, w] of (data.verts || []).entries()) {
+      if (w.Kind !== 'Wall') continue;
       const x1 = w.StartX, y1 = -w.StartY, x2 = w.EndX, y2 = -w.EndY, len = Math.hypot(x2 - x1, y2 - y1); if (len < 1) continue;
       const g = el('g', { transform: `translate(${x1} ${y1}) rotate(${(Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI})` }, gVert);
       const t = Math.max(w.Thickness || 200, 100);
-      el('rect', { x: 0, y: -t / 2, width: len, height: t, fill: tone('#dbe6f6'), 'fill-opacity': 0.85 }, g);
+      open(el('rect', { x: 0, y: -t / 2, width: len, height: t, ...solid(w, i) }, g), 'vert', i);
+      if (named(w)) { let deg = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI; if (deg > 89.9) deg -= 180; else if (deg < -90.1) deg += 180; const off = t / 2, r = (deg * Math.PI) / 180; mark(data.partNote('vert', w), (x1 + x2) / 2 + Math.sin(r) * off, (y1 + y2) / 2 - Math.cos(r) * off, len * 1.2, tone('#ffffff'), deg, -60); }
       all.push([x1, y1], [x2, y2]);
     }
-    for (const c of data.columns || []) {
+    for (const [i, c] of (data.verts || []).entries()) {
+      if (c.Kind === 'Wall') continue;
       const g = el('g', { transform: `translate(${c.CenterX} ${-c.CenterY}) rotate(${-(c.Rotation || 0)})` }, gVert);
-      if (c.Shape === 'Circular') el('circle', { r: (c.Depth || 400) / 2, fill: tone('#dbe6f6'), 'fill-opacity': 0.9 }, g);
-      else el('rect', { x: -(c.Depth || 400) / 2, y: -(c.Width || 400) / 2, width: c.Depth || 400, height: c.Width || 400, fill: tone('#dbe6f6'), 'fill-opacity': 0.9 }, g);
+      open(c.Shape === 'Circular' ? el('circle', { r: (c.Depth || 400) / 2, ...solid(c, i) }, g) : el('rect', { x: -(c.Depth || 400) / 2, y: -(c.Width || 400) / 2, width: c.Depth || 400, height: c.Width || 400, ...solid(c, i) }, g), 'vert', i);
+      if (named(c)) mark(data.partNote('vert', c), c.CenterX, -c.CenterY - Math.hypot(c.Depth || 400, c.Width || 400) / 2, 2400, tone('#ffffff'), 0, -40);
       all.push([c.CenterX, -c.CenterY]);
     }
     if (all.length) {
@@ -151,11 +173,12 @@ export function createPlan(host, { onPick, onHover }) {
     const mx = vb[0] + ((ev.clientX - r.left) / r.width) * vb[2], my = vb[1] + ((ev.clientY - r.top) / r.height) * vb[3];
     vb = [mx - (mx - vb[0]) * f, my - (my - vb[1]) * f, vb[2] * f, vb[3] * f]; setVb();
   }, { passive: false });
+  const partAt = (e) => { const [mode, i] = (e?.dataset?.part || '').split(':'); return mode ? { mode, i: Number(i) } : null; };
   // Two fingers: pinch to zoom about the point between them, and move with it.
   const fingers = new Map(); let pinch = null;
   const span = () => { const [a, b] = [...fingers.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)) }; };
   const lift = (ev) => { fingers.delete(ev.pointerId); if (fingers.size < 2) pinch = null; };
-  svg.addEventListener('pointerdown', (ev) => { cancelAnimationFrame(glide); fingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); if (fingers.size === 2 && vb) { pinch = { ...span(), vb: vb.slice() }; dragging = null; return svg.setPointerCapture(ev.pointerId); } if (fingers.size > 2) return; dragging = { x: ev.clientX, y: ev.clientY, vb: vb?.slice(), code: ev.target?.dataset?.code || null }; moved = false; svg.setPointerCapture(ev.pointerId); svg.style.cursor = 'grabbing'; });
+  svg.addEventListener('pointerdown', (ev) => { cancelAnimationFrame(glide); fingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); if (fingers.size === 2 && vb) { pinch = { ...span(), vb: vb.slice() }; dragging = null; return svg.setPointerCapture(ev.pointerId); } if (fingers.size > 2) return; dragging = { x: ev.clientX, y: ev.clientY, vb: vb?.slice(), code: ev.target?.dataset?.code || null, part: partAt(ev.target) }; moved = false; svg.setPointerCapture(ev.pointerId); svg.style.cursor = 'grabbing'; });
   svg.addEventListener('pointermove', (ev) => {
     if (fingers.has(ev.pointerId)) fingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
     if (pinch) {
@@ -169,10 +192,10 @@ export function createPlan(host, { onPick, onHover }) {
     }
     const code = ev.target?.dataset?.code; const e = beamEls.find((x) => x.code === code);
     const at = () => { const r = svg.getBoundingClientRect(), x = vb[0] + ((ev.clientX - r.left) / r.width) * vb[2], y = -(vb[1] + ((ev.clientY - r.top) / r.height) * vb[3]), dx = e.b.EndX - e.b.StartX, dy = e.b.EndY - e.b.StartY; return Math.min(1, Math.max(0, ((x - e.b.StartX) * dx + (y - e.b.StartY) * dy) / (dx * dx + dy * dy))); };
-    onHover?.(e ? { along: at(), code: e.code, section: `${e.b.Width}×${e.b.Height}`, state: stateOf(e.b.Overall), x: ev.clientX, y: ev.clientY } : null);
+    onHover?.(e ? { along: at(), code: e.code, section: `${e.b.Width}×${e.b.Height}`, state: stateOf(e.b.Overall), x: ev.clientX, y: ev.clientY } : partAt(ev.target) ? { part: partAt(ev.target), x: ev.clientX, y: ev.clientY } : null);
   });
   svg.addEventListener('pointercancel', (ev) => { lift(ev); dragging = null; });
-  svg.addEventListener('pointerup', (ev) => { lift(ev); svg.style.cursor = 'grab'; const was = dragging; dragging = null; if (was && !moved) onPick?.(was.code); });
+  svg.addEventListener('pointerup', (ev) => { lift(ev); svg.style.cursor = 'grab'; const was = dragging; dragging = null; if (was && !moved) onPick?.(was.code, was.part); });
   svg.addEventListener('pointerleave', () => onHover?.(null));
   new ResizeObserver(() => { if (vb) { noteScale = 0; fit(); setVb(); } }).observe(host);
   return { setData, select, focus, reframe() { vb = null; } };

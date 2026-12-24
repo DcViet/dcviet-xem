@@ -388,3 +388,11 @@ body.gated{overflow:hidden}
 .gate .proj:disabled{cursor:default}
 .gate-card>footer{flex-wrap:wrap}.gate-card>footer .acts{display:flex;gap:8px;flex-wrap:wrap}
 .gate .people .person{flex-wrap:wrap}.gate .people .person>span{flex:1 1 100%}.gate .people .person select{flex:1 1 0;min-width:0;max-width:none}
+
+/* columns, walls and slabs: the groups of the story as a table; a row shows its group alone */
+.ptab{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.ptab th{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:600;text-align:right;padding:3px 4px}.ptab th:first-child{text-align:left}
+.ptab td{padding:5px 4px;text-align:right;border-top:1px dashed rgb(var(--g,150 180 220)/.12)}.ptab td:first-child{text-align:left}
+.ptab td i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;vertical-align:-1px}
+.ptab tbody tr{cursor:pointer;transition:background .15s}.ptab tbody tr:hover{background:rgb(var(--a,125 243 255)/.06)}.ptab tr.off{opacity:.35}
+@media (max-width:760px){.ptab td{padding:9px 4px}}

@@ -33,11 +33,12 @@ export function createView3d(host, { onPick, onHover }) {
   let curtains = [], labels = [];
   let cages = [], barHover = null, glide = null, lit = null, home = null;
   const show = { concrete: 'soft', Top: true, Bottom: true, Side: true, ClosedTie: true, CrossTie: true };
+  let parts = [], quietBeams = false, pickedPart = null;
   let picks = [], hovered = null, selectedKey = null, framed = null, running = false, raf = 0;
   const ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
 
   const dispose = (g) => { g.traverse((o) => { o.geometry?.dispose?.(); if (o.material) [].concat(o.material).forEach((m) => m.dispose()); o.isInstancedMesh && o.dispose(); }); g.clear(); };
-  function clear() { dispose(root); picks = []; hovered = null; }
+  function clear() { dispose(root); picks = []; parts = []; hovered = null; }
 
   function beamMesh(b, story, faded) {
     const s = toScene(b.StartX, b.StartY, b.StartZ), e = toScene(b.EndX, b.EndY, b.EndZ);
@@ -58,7 +59,7 @@ export function createView3d(host, { onPick, onHover }) {
     return mesh;
   }
 
-  function slabMesh(slab, z, faded) {
+  function slabMesh(slab, z, faded, own) {
     const pts = String(slab.Corners || '').split('|').map((p) => p.split(';').map(Number)).filter((p) => p.length === 2 && p.every(Number.isFinite));
     if (pts.length < 3) return null;
     const shape = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x * M, y * M)));
@@ -68,14 +69,15 @@ export function createView3d(host, { onPick, onHover }) {
     });
     const t = Math.max(0.05, (slab.ThicknessMm || 150) * M);
     const mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false }),
-      new THREE.MeshStandardMaterial({ color: tone(0x4f78b8), emissive: tone(0x1a3a70), emissiveIntensity: 0.5, transparent: true, opacity: faded ? 0.05 : 0.18, depthWrite: false, side: THREE.DoubleSide }));
+      new THREE.MeshStandardMaterial({ color: own ? own.color : tone(0x4f78b8), emissive: own ? own.color : tone(0x1a3a70), emissiveIntensity: own ? 0.22 : 0.5, transparent: true, opacity: faded ? 0.05 : own ? (own.off ? 0.06 : 0.62) : 0.18, depthWrite: !!own && !own.off, side: THREE.DoubleSide }));
+    if (own && !own.off) mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: tone(0xdff4ff), transparent: true, opacity: 0.35 })));
     mesh.rotation.x = -Math.PI / 2; // plan (x, y) -> scene (x, -z)
     mesh.position.y = z * M - t;    // slab top at the story level
     return mesh;
   }
 
-  function verticalMesh(v, faded) {
-    const mat = new THREE.MeshStandardMaterial({ color: v.Kind === 'Wall' ? tone(0xb4c2d8) : tone(0xc7d4e8), roughness: 0.5, metalness: 0.2, transparent: true, opacity: faded ? 0.1 : 0.82 });
+  function verticalMesh(v, faded, own) {
+    const mat = new THREE.MeshStandardMaterial({ color: own ? own.color : v.Kind === 'Wall' ? tone(0xb4c2d8) : tone(0xc7d4e8), roughness: 0.5, metalness: 0.2, transparent: true, opacity: faded ? 0.1 : own?.off ? 0.12 : own ? 0.95 : 0.82 });
     const height = Math.max(0.01, (v.TopZ - v.BottomZ) * M); let mesh;
     if (v.Kind === 'Wall') {
       const a = toScene(v.StartX, v.StartY, 0), c = toScene(v.EndX, v.EndY, 0), len = a.distanceTo(c); if (len < 1e-6) return null;
@@ -91,15 +93,16 @@ export function createView3d(host, { onPick, onHover }) {
     return mesh;
   }
 
-  /** stories: [{ name, elevation, beams: BeamGeometryLine[], slabs: SimulatedSlabLine[] }] */
-  function setData(stories, activeStory) {
-    clear();
+  /** stories: [{ name, elevation, beams, slabs, verticals }]; paint: { mode: 'vert' | 'slab', of(part) → { color, off } } when the columns and walls, or the slabs, of the story are in front. */
+  function setData(stories, activeStory, paint) {
+    clear(); quietBeams = !!paint;
+    const own = (mode, x, faded) => (!faded && paint?.mode === mode ? paint.of(x) : null), take = (m, mode, i, faded) => { if (!m) return null; root.add(m); if (!faded) { m.userData.part = { mode, i }; parts.push(m); } return m; };
     const box = new THREE.Box3(), active = new THREE.Box3(); // the whole model, and the story shown
     for (const st of stories) {
       const faded = !!activeStory && st.name !== activeStory;
       for (const b of st.beams || []) { const m = beamMesh(b, st.name, faded); if (m) { root.add(m); picks.push(m); box.expandByObject(m); if (!faded) active.expandByObject(m); } }
-      for (const v of st.verticals || []) { const m = verticalMesh(v, faded); if (m) { root.add(m); box.expandByObject(m); } }
-      for (const sl of st.slabs || []) { const m = slabMesh(sl, st.elevation ?? 0, faded); if (m) root.add(m); }
+      (st.verticals || []).forEach((v, i) => { const m = take(verticalMesh(v, faded, own('vert', v, faded)), 'vert', i, faded); if (m) { box.expandByObject(m); if (!faded) active.expandByObject(m); } });
+      (st.slabs || []).forEach((sl, i) => { const m = take(slabMesh(sl, sl.ElevationMm ?? st.elevation ?? 0, faded, own('slab', sl, faded)), 'slab', i, faded); if (m && !(st.beams || []).length) { box.expandByObject(m); active.expandByObject(m); } });
     }
     if (!box.isEmpty()) {
       const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
@@ -233,12 +236,17 @@ export function createView3d(host, { onPick, onHover }) {
       m.visible = !drawn.has(m.userData.story + '\u0000' + m.userData.code); m.material.depthWrite = !quiet;
       const on = selectedKey && selectedKey === m.userData.story + '\u0000' + m.userData.code;
       if (m.userData.faded) continue;
-      const own = curtains.length ? tone(0x5f7596) : m.userData.baseColor; // beside the diagrams, which carry the check, the beam itself is neutral (as on the plan)
+      if (quietBeams) m.material.opacity *= 0.3;
+      const own = curtains.length || quietBeams ? tone(0x5f7596) : m.userData.baseColor; // beside the diagrams, which carry the check, the beam itself is neutral (as on the plan)
       m.material.color.setHex(own); m.material.emissive?.setHex(on ? (isLight() ? 0x00a3c7 : 0xffffff) : own);
       m.material.emissiveIntensity = on ? 0.7 : 0.28;
     }
+    for (const m of parts) {
+      const on = pickedPart && pickedPart.mode === m.userData.part.mode && pickedPart.i === m.userData.part.i, mat = m.material, was = mat.userData; was.emissive ??= mat.emissive.getHex(); was.glow ??= mat.emissiveIntensity;
+      mat.emissive.setHex(on ? tone(0x7df3ff) : was.emissive); mat.emissiveIntensity = on ? 0.75 : was.glow; if (on && !quiet) mat.opacity = Math.max(mat.opacity, 0.7);
+    }
   }
-  function select(story, code) { selectedKey = story != null && code != null ? story + '\u0000' + code : null; applySelection(); }
+  function select(story, code, part = null) { pickedPart = part; selectedKey = story != null && code != null ? story + '\u0000' + code : null; applySelection(); }
 
   function aim(ev) {
     const r = renderer.domElement.getBoundingClientRect();
@@ -247,6 +255,13 @@ export function createView3d(host, { onPick, onHover }) {
   }
   function pick() {
     const beam = ray.intersectObjects(picks, false)[0], sheet = curtains.length ? ray.intersectObjects(curtains, false)[0] : null, hit = sheet && (!beam || beam.object.userData.faded || sheet.distance < beam.distance) ? sheet : beam;
+    // With the bars of a beam in view everything else is far background: a click there leaves the bars. Otherwise a wall in front of the beam is taken, and a slab only where no beam or wall is.
+    if (!cages.length && !curtains.length) {
+      const seen = ray.intersectObjects(parts.filter((m) => m.material.opacity > 0.1), false), wall = seen.find((h) => h.object.userData.part.mode === 'vert'), slab = seen.find((h) => h.object.userData.part.mode === 'slab');
+      const near = hit && !hit.object.userData.faded && !quietBeams ? hit.distance : Infinity;
+      if (wall && wall.distance < near) return !slab || !quietBeams || wall.distance <= slab.distance ? wall.object : slab.object;
+      if (slab && near === Infinity) return slab.object;
+    }
     if (!hit) return null;
     const { a, b } = hit.object.userData; if (a) hit.object.userData.along = Math.min(1, Math.max(0, hit.point.clone().sub(a).dot(b.clone().sub(a)) / b.distanceToSquared(a)));
     return hit.object;
@@ -274,7 +289,7 @@ export function createView3d(host, { onPick, onHover }) {
       light(null); onHover?.(null);
       if (b && selectedKey === b.cage.key) { light(b.cage.code, b.bar.userData.set.Mark); return onHover?.({ text: setText(b.bar.userData.set), x: e.clientX, y: e.clientY }); }
     }
-    onPick?.(m ? { story: m.userData.story, code: m.userData.code } : null);
+    onPick?.(m ? { story: m.userData.story, code: m.userData.code, part: m.userData.part } : null);
   });
   renderer.domElement.addEventListener('pointermove', (e) => {
     if (e.buttons || e.pointerType === 'touch') return; // turning the model: nothing to read under the mouse

@@ -1,9 +1,9 @@
 // Keeps the page's own files on the device, so that it opens without a network. Registered only on a plain web host (offline.js), never on the page of a running dcviet.
 // The two lines below are filled in when the page is published (dang-trang.ps1): BUILD names this set of files, FILES holds the SHA-256 of each one. Empty = keep nothing.
-const BUILD = '766ac6aac07f';
+const BUILD = '01933fe53006';
 const FILES = {
   'account.js': '185a87ae29b763c763ee8f564052793e22727a4d9c7cf6c304f6d8c6440a3b4d',
-  'app.js': 'cd02a9669d18f3b2806c605a80a174726d7bf73720dcf29e541193690f070990',
+  'app.js': '803a471823577ce75a708041448bab5cbc63a8665bcb2be2760796a9ef1d2c11',
   'beamwin.js': '0de469734988b603caa44b31f0c312e9a78c13571bba417f57f362e36c8c6573',
   'cage3d.js': 'cb849cdc0800e15981a7f70f0a6fc79f35ded002e2a60edd22d1c379e599bbe5',
   'demo-bars.js': 'e157d8f0fe687406a998988f6e6f6ae4bb854ee06086251308ce6ef72f941516',
@@ -18,15 +18,16 @@ const FILES = {
   'manifest.webmanifest': 'e2f25fd7f7fc4005c3757103572418a0c866669837801c55b06353a7adb2e9a4',
   'offline.js': '175c307529c6891dccfeaa38bc86341b31998b073ed4f4fca9f0c2a1ffacc042',
   'package.js': '0f91a223b8309698c3cd8bc1085e731f690537be9b9238de734a8ff49d0fa575',
-  'plan2d.js': '31b94ea2eeea00fb0b88ed1608391c6f0dedb0a782998bea68948114e7749d5a',
-  'style.css': 'efb9fdb62ad8b88148a207f984dbfcda0983909a480d9e1bc9f26b2ce639c3b5',
+  'parts.js': '96d5de8634bb3d13e8ec075305742ead89cb5847999a0225a2923b9647f7dfdf',
+  'plan2d.js': '274e1a6d91a162c29243c4f82db745da947b13592a7180aa790404182aba2d2e',
+  'style.css': '606f83ba6f22bf98f7e5b1df128b0e9334258e1ba305122d7f49e72cb1664431',
   'theme.js': '9ec9b76ebdb9d3e6255ad452f8133947b8451f57a1ac90aa2a244a70d8cca5a9',
   'theme-early.js': '7f6fab0be4b0c151c6989d17d609d504289341db1927314f3bab543d07ed0ff7',
   'vendor/three/LICENSE': '8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc',
   'vendor/three/OrbitControls.js': 'e7fca2fe9e7670a828af9b28084669a5909445b7f36f1f26cee9bf8f2961c32c',
   'vendor/three/three.core.js': '613e370f76638fdef83926642bf256dc9615684922de1ce1f63a8583e5d78578',
   'vendor/three/three.module.js': '104f56145899722094556490d787aae0617cc2fc3382f31df02d724ea1aee341',
-  'view3d.js': 'ec35f32a689949a04507454c3a351ba9eba5fc99b393a82f6a9ada0c8bab61ca',
+  'view3d.js': 'de3160318b38b29bf6ee276389ba0c0d92a2af907cb3e0291be4bfa21a4dfb2e',
 };
 // The browser storage is shared with every other site of the same address: only caches of this name are ever touched.
 const PREFIX = 'dcviet-xem-', NAME = PREFIX + BUILD;

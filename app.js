@@ -6,6 +6,7 @@ import { ROLES } from './cage3d.js';
 import { demoBars, demoForces } from './demo-bars.js';
 import { FORCES, TINT, diagramOf, readAt, fmt } from './forces.js';
 import { createBeamWindow } from './beamwin.js';
+import { pictureOf, groupChips, isCompared, noteOfPart, tipOfPart, partCard, summaryCard } from './parts.js';
 import { isLight, switchTheme, tinted, tone } from './theme.js';
 import { account, askAccount, projectPackage, watchProject } from './account.js';
 import { createGate } from './gate.js';
@@ -21,7 +22,7 @@ const OVERALL_VN = { passed: 'Đạt', failed: 'Không đạt', stale: 'Cần t�
 const GROUPS = [['TopMomentTorsion', 'Trên M–T'], ['TopCrack', 'Trên nứt'], ['BottomMomentTorsion', 'Dưới M–T'], ['BottomCrack', 'Dưới nứt'], ['ShearTorsion', 'Cắt–xoắn']];
 
 const TOUCH = matchMedia('(pointer: coarse)').matches; // a phone or a tablet: other words for the gestures
-const app = { ws: null, tables: {}, geo: {}, slabs: {}, rebar: {}, steelGroup: null, planSteel: false, forces: {}, force: '', forceOwn: false, vert: {}, bars: {}, show: { concrete: 'soft', Top: true, Bottom: true, Side: true, ClosedTie: true, CrossTie: true }, barsWhole: false, plan: null, story: null, sel: null, demo: false, note: '', view: 'map', v3: null,
+const app = { ws: null, tables: {}, geo: {}, slabs: {}, rebar: {}, steelGroup: null, planSteel: false, partMode: '', partBy: 'size', partGroup: null, part: null, forces: {}, force: '', forceOwn: false, vert: {}, bars: {}, show: { concrete: 'soft', Top: true, Bottom: true, Side: true, ClosedTie: true, CrossTie: true }, barsWhole: false, plan: null, story: null, sel: null, demo: false, note: '', view: 'map', v3: null,
   alone: null }; // alone: no dcviet behind this page (a plain web host, the app on a phone); null until known
 
 /** Whether this reader is given a part of the project (matBang, thep, ketQua, noiLuc, noiBo: dcviet.Web/quyen.json). The server has already left the rest out; the page only must not show an empty place as a result. */
@@ -56,6 +57,7 @@ function demoData() {
       TopDiffers: k !== 1 && (cls === 'TopDiffers' || cls === 'BothDiffer'), BottomDiffers: k !== 1 && (cls === 'BottomDiffers' || cls === 'BothDiffer'), TopDiameterDiffers: false, BottomDiameterDiffers: false }));
     return { Code: b.Code, EtabsLabel: b.EtabsName, Story: b.Story, Width: b.Width, Height: b.Height, Overall: b.Overall, HasRebar: cls !== 'NotEntered', JointClass: cls, Axis: Math.floor(i / 3) + 1, Positions: pos };
   };
+  const axes = ['1', '2', '3', '4'], rows = ['A', 'B', 'C', 'D'], at = (i, j) => rows[j] + '/' + axes[i];
   app.vert = Object.fromEntries(stories.map((s) => [s, []]));
   stories.forEach((s, k) => {
     const z = (k + 1) * 3300, bs = lines.map((_, i) => mk(s, i));
@@ -63,14 +65,18 @@ function demoData() {
     const rb = bs.map((b, i) => steelDemo(i, b));
     app.rebar[s] = { Story: s, Beams: rb, Axes: [...new Set(rb.map((x) => x.Axis))].map((n) => { const m = rb.filter((x) => x.Axis === n); const order = ['BothDiffer', 'TopDiffers', 'BottomDiffers', 'Same', 'NoNeighbour', 'NotEntered']; return { Number: n, Name: m[0].Code + (m.length > 1 ? ' … ' + m[m.length - 1].Code + ' (' + m.length + ' nhịp)' : ''), Class: order.find((c) => m.some((x) => x.JointClass === c)), DiameterDiffers: false, Beams: m.map((x) => x.Code) }; }) };
     app.slabs[s] = [];
-    for (const x of gx) for (const y of gy) app.vert[s].push({ Label: 'C' + x / 1000 + '-' + y / 1000, Kind: 'Column', Shape: 'Rectangular', Story: s, Section: '400×400', CenterX: x, CenterY: y, Rotation: 0, Depth: 400, Width: 400, BottomZ: z - 3300, TopZ: z });
-    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) app.slabs[s].push({ Name: 'S' + i + j, Story: s, Corners: [[gx[i], gy[j]], [gx[i + 1], gy[j]], [gx[i + 1], gy[j + 1]], [gx[i], gy[j + 1]]].map((p) => p.join(';')).join('|'), Openings: [], ThicknessMm: 150 });
+    gx.forEach((x, i) => gy.forEach((y, j) => {
+      const size = i % 3 && j % 3 ? 600 : 400, both = { Story: s, Material: 'B35', Grid: at(i, j), BottomZ: z - 3300, TopZ: z, Compare: (i + j) % 5 ? 'Khớp' : 'Lệch tiết diện' };
+      app.vert[s].push({ ...both, Label: 'C' + (i * 4 + j + 1), Kind: 'Column', Shape: 'Rectangular', Section: size + '×' + size, SectionName: `B35-C${size}x${size}`, CenterX: x, CenterY: y, Rotation: 0, Depth: size, Width: size, RevitName: 'C' + (i * 4 + j + 1), RevitSection: both.Compare === 'Khớp' ? size + '×' + size : '500×500' });
+    }));
+    [[6000, 5000, 6000, 10000, 300, 'P1'], [12000, 5000, 12000, 10000, 300, 'P2'], [7000, 5000, 11000, 5000, 250, 'P3']].forEach(([x1, y1, x2, y2, t, pier], i) => app.vert[s].push({ Label: 'W' + (i + 1), PierLabel: pier, Kind: 'Wall', Shape: 'Wall', Story: s, Section: 't=' + t, SectionName: 'B35-W' + t, Material: 'B35', Grid: 'B~C/' + (i + 2), StartX: x1, StartY: y1, EndX: x2, EndY: y2, Thickness: t, BottomZ: z - 3300, TopZ: z, Compare: 'Khớp', RevitName: pier, RevitSection: 't=' + t }));
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) app.slabs[s].push({ Name: 'S' + i + j, Story: s, Corners: [[gx[i], gy[j]], [gx[i + 1], gy[j]], [gx[i + 1], gy[j + 1]], [gx[i], gy[j + 1]]].map((p) => p.join(';')).join('|'), Openings: [], ...[[150, 'S150'], [200, 'S200'], [120, 'S120-WC']].map(([t, n], k) => ({ ThicknessMm: t, PropertyName: n, k }))[(i + j) % 3], ElevationMm: z, AreaM2: ((gx[i + 1] - gx[i]) * (gy[j + 1] - gy[j])) / 1e6, RevitName: 'Sàn ' + (i + j === 3 ? 220 : [150, 200, 120][(i + j) % 3]), RevitThicknessMm: i + j === 3 ? 220 : [150, 200, 120][(i + j) % 3], Compare: i + j === 3 ? 'ThicknessDiffers' : 'Match' });
   });
   stories.forEach((s) => { app.tables[s] = { Story: s, Beams: lines.map((_, i) => mk(s, i)), Warnings: [] }; });
 }
 
 /** Forgets everything read: the next picture asks again. */
-function forget() { app.tables = {}; app.geo = {}; app.rebar = {}; app.vert = {}; app.bars = {}; app.forces = {}; app.slabs = {}; app.slabsLoaded = false; app.v3made = null; app.win?.close(); }
+function forget() { app.tables = {}; app.geo = {}; app.rebar = {}; app.vert = {}; app.bars = {}; app.forces = {}; app.slabs = {}; app.simulated = null; app.part = null; app.partGroup = null; app.v3made = null; app.win?.close(); }
 const when = (d) => d.toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 /** Shows a view package in place of the running dcviet. A file that cannot be read leaves the screen as it is and says why. */
 async function showPackage(blob, name, url = '') {
@@ -122,7 +128,7 @@ async function load() {
 /** Without the right to the results a beam has no check state at all: not "chưa tính", which would be a statement about the design. */
 function unjudged(answer) { if (!can('ketQua')) (answer.Beams || []).forEach((b) => { b.Overall = 'plain'; }); return answer; }
 async function loadStory(s) {
-  app.story = s; app.sel = null;
+  app.story = s; app.sel = null; app.part = null;
   if (!app.demo && s && !app.tables[s]) { try { app.tables[s] = unjudged(await tool('beam__table', { Story: s })); } catch (e) { app.tables[s] = { Story: s, Beams: [], Warnings: [String(e.message)] }; } }
 }
 
@@ -160,9 +166,10 @@ function render() {
 
   const beams = beamsOf();
   $('steel').hidden = app.view !== 'steel';
-  const realPlan = app.view === 'map' && (app.geo[app.story]?.Beams?.length > 0);
+  const realPlan = app.view === 'map' && hasPlan(app.story);
   $('plan').hidden = !(app.view === 'map' && !realPlan); $('planreal').hidden = !realPlan; $('view3d').hidden = app.view !== '3d';
-  $('empty').hidden = beams.length > 0 || app.view !== 'map';
+  $('empty').hidden = beams.length > 0 || realPlan || app.view !== 'map';
+  if (partMode()) $('cardChecks').hidden = $('cardLegend').hidden = true; // both are of the beams
   const lens = beams.map((b) => b.Length || 0), maxL = Math.max(1, ...lens);
   $('plan').innerHTML = beams.map((b, i) => {
     const o = overallOf(b.Overall), width = 70 + Math.round(((b.Length || 0) / maxL) * 110);
@@ -224,7 +231,7 @@ function barRows(line) {
 const caution = () => (app.pack?.access?.note ? `<p class="caution">${esc(app.pack.access.note)}</p>` : '');
 function renderBeam() {
   const b = beamsOf()[app.sel];
-  if (!b) { $('cardBeam').innerHTML = '<h3>Dầm</h3><p class="dim">Chọn một dầm trên bản đồ để xem chi tiết.</p>'; return; }
+  if (!b) { $('cardBeam').innerHTML = partText() || `<h3>Cấu kiện</h3><p class="dim">${hasPlan(app.story) ? 'Chọn một dầm, cột, vách hoặc sàn để xem chi tiết.' : 'Chọn một dầm trên bản đồ để xem chi tiết.'}</p>`; return; }
   const o = overallOf(b.Overall), tone = o === 'passed' ? 'ok' : o === 'failed' ? 'bad' : o === 'notcalculated' ? '' : 'warn';
   const groups = '<div class="leds">' + GROUPS.map(([k, t]) => { const s = stateOf(b.Groups?.[k]); return `<div class="led ${s === 'passed' ? 'p' : s === 'failed' ? 'f' : ''}"><i></i><span>${t}</span><em>${s === 'passed' ? 'Đạt' : s === 'failed' ? 'Không' : s === 'skipped' ? 'Bỏ qua' : '–'}</em></div>`; }).join('') + '</div>';
   $('cardBeam').innerHTML = `<h3>Dầm đang chọn</h3><div class="bhead"><div class="bcode">${esc(nameOf(b.Code))}</div>${can('ketQua') ? `<span class="badge ${tone}">${esc(OVERALL_VN[o])}</span>` : ''}</div>`
@@ -240,7 +247,9 @@ document.addEventListener('click', async (e) => {
   if (e.target.closest('[data-look]')) return openBeam();
   if (e.target.closest('#beamwin')) return;
   const whole = e.target.closest('[data-whole]'); if (whole) { app.barsWhole = whole.dataset.whole === '1'; return refreshBars(); }
-  const pm = e.target.closest('[data-pm]'); if (pm) { app.planSteel = pm.dataset.pm === 'steel'; app.force = FORCES[pm.dataset.pm] ? pm.dataset.pm : ''; return render(); }
+  const pm = e.target.closest('[data-pm]'); if (pm) { setMode(pm.dataset.pm); return render(); }
+  const pg = e.target.closest('[data-pg]'); if (pg) { app.partGroup = app.partGroup === pg.dataset.pg ? null : pg.dataset.pg; app.part = null; app.sel = null; return render(); }
+  const pb = e.target.closest('[data-pb]'); if (pb) { app.partBy = pb.dataset.pb; app.partGroup = null; return render(); }
   const own = e.target.closest('[data-own]'); if (own) { app.forceOwn = own.dataset.own === '1'; return render(); }
   const chip = e.target.closest('[data-g]'); if (chip) { app.steelGroup = app.steelGroup === chip.dataset.g ? null : chip.dataset.g; return render(); }
   const row = e.target.closest('tr[data-b]'); if (row) { app.sel = beamsOf().findIndex((b) => b.Code === row.dataset.b); if (app.sel < 0) app.sel = null; return render(); }
@@ -343,13 +352,13 @@ async function verticalsOf(story) {
 let planTicket = 0;
 async function refreshPlan() {
   const story = app.story, ticket = ++planTicket;
-  await Promise.all([geometryOf(story), verticalsOf(story), slabsOf(), app.planSteel || (app.force && app.sel != null) ? rebarOf(story) : null, app.force ? forcesOf(story) : null]);
+  await Promise.all([geometryOf(story), verticalsOf(story), slabsOf(story), app.planSteel || (app.force && app.sel != null) ? rebarOf(story) : null, app.force ? forcesOf(story) : null]);
   if (ticket !== planTicket || app.view !== 'map' || story !== app.story) return;
-  const real = app.geo[story]?.Beams?.length > 0;
+  const real = hasPlan(story);
   if ($('planreal').hidden === real) return render(); // the first load decided to show the plan: draw the screen again once
   if (!real) return;
   const host = $('planreal');
-  if (!app.plan) { host.innerHTML = '<div class="planbar" id="planbar"></div><div class="note"></div>'; const svgHost = app.planHost = document.createElement('div'); svgHost.style.cssText = 'position:absolute;inset:50px 0 0 0'; host.prepend(svgHost); app.plan = createPlan(svgHost, { onPick: (code) => { if (code) selectBeam(app.story, code); else if ((app.planSteel || app.force) && app.sel != null) { app.sel = null; render(); } }, onHover }); app.planStory = null; }
+  if (!app.plan) { host.innerHTML = '<div class="planbar" id="planbar"></div><div class="note"></div>'; const svgHost = app.planHost = document.createElement('div'); svgHost.style.cssText = 'position:absolute;inset:50px 0 0 0'; host.prepend(svgHost); app.plan = createPlan(svgHost, { onPick: (code, part) => { if (code) selectBeam(app.story, code); else if (part) selectPart(part); else if (app.part || ((app.planSteel || app.force) && app.sel != null)) { app.sel = null; app.part = null; render(); } }, onHover }); app.planStory = null; }
   const members = app.vert[story] || [];
   const b = beamsOf()[app.sel];
   let steel = null, colors = null, dim = null, bar = '', axisLabels = null, steelCodes = null, force = null, caption = null;
@@ -382,10 +391,11 @@ async function refreshPlan() {
     if (axis) { zoomTo = new Set(axis); dim = new Set(beams.filter((g) => !zoomTo.has(g.Code)).map((g) => g.Code)); }
     bar = forceBar(data, axis); caption = forceNote(data, axis);
   }
-  $('planbar').innerHTML = seg('pm', [['code', 'Mã dầm'], ...(can('thep') ? [['steel', 'Thép']] : []), ...forceModes()], app.force || (app.planSteel ? 'steel' : 'code')) + bar;
-  setNote(host, caption || (TOUCH ? 'Một ngón để dịch · hai ngón để phóng · chạm một dầm để chọn' : 'Kéo để dịch · cuộn để phóng · bấm một dầm để chọn'), !!caption);
+  const picture = partPicture(); if (picture) { bar = partBar(picture); colors = Object.fromEntries((app.geo[story].Beams || []).map((g) => [g.Code, tone('#5f7596')])); }
+  $('planbar').innerHTML = seg('pm', [['code', 'Mã dầm'], ...(can('thep') ? [['steel', 'Thép']] : []), ...partModes(), ...forceModes()], app.force || partMode() || (app.planSteel ? 'steel' : 'code')) + bar;
+  setNote(host, caption || (TOUCH ? 'Một ngón để dịch · hai ngón để phóng · chạm một cấu kiện để chọn' : 'Kéo để dịch · cuộn để phóng · bấm một dầm, cột, vách hoặc sàn để chọn'), !!caption);
   app.planHost.style.top = $('planbar').offsetTop + $('planbar').offsetHeight + 12 + 'px'; // the chips may take two lines: the drawing starts below them
-  app.plan.setData({ force, nameOf, steel, colors, dim, axisLabels, steelCodes, beams: app.geo[story].Beams, columns: members.filter((m) => m.Kind === 'Column'), walls: members.filter((m) => m.Kind === 'Wall'), slabs: app.slabs[story] || [], reframe: app.planStory !== story }, b?.Code);
+  app.plan.setData({ force, nameOf, steel, colors, dim, axisLabels, steelCodes, beams: app.geo[story].Beams || [], verts: members, slabs: app.slabs[story] || [], partMode: partMode(), partsOpen: !app.planSteel && !app.force, paint: picture?.paint, partNote: (mode, x) => noteOfPart(mode, x, picture ? partBy(mode) : ''), part: app.part, reframe: app.planStory !== story }, b?.Code);
   // Steel on the plan: glide to the picked axis (its notes are unreadable at the scale of a whole floor), and back when it is let go.
   const axisKeyNow = zoomTo ? story + [...zoomTo].join() : '', more = force ? 1300 : 0;
   if (axisKeyNow !== (app.planAxis || '') && app.planStory === story) app.plan.focus(zoomTo, zoomTo ? more : 0);
@@ -393,40 +403,64 @@ async function refreshPlan() {
   app.planAxis = axisKeyNow; app.planStory = story;
 }
 function setNote(host, text, read) { const n = host.querySelector('.note'); n.textContent = text; n.classList.toggle('read', read); }
-function onHover(h) { const tip = $('tip'); if (!h) return (tip.hidden = true); tip.hidden = false; tip.textContent = `${nameOf(h.code, h.story)} · ${forceTip(h) || `${[h.section, OVERALL_VN[h.state]].filter(Boolean).join(' · ')}`}`; tip.style.left = Math.max(8, Math.min(h.x + 14, innerWidth - tip.offsetWidth - 8)) + 'px'; tip.style.top = h.y + 12 + 'px'; }
+function onHover(h) { const tip = $('tip'); if (!h) return (tip.hidden = true); tip.hidden = false; tip.textContent = h.part ? tipOf(h.part) : `${nameOf(h.code, h.story)} · ${forceTip(h) || `${[h.section, OVERALL_VN[h.state]].filter(Boolean).join(' · ')}`}`; tip.style.left = Math.max(8, Math.min(h.x + 14, innerWidth - tip.offsetWidth - 8)) + 'px'; tip.style.top = h.y + 12 + 'px'; }
 async function geometryOf(story) {
   if (app.geo[story]) return app.geo[story];
   try { app.geo[story] = unjudged(await tool('beam__geometry', { Story: story })); } catch (e) { app.geo[story] = { Story: story, Beams: [], WithoutGeometry: 0, Error: String(e.message) }; }
   return app.geo[story];
 }
-async function slabsOf() {
-  if (app.slabsLoaded || app.demo) return;
-  app.slabsLoaded = true;
-  try { const r = await tool('slabs__list'); app.slabs = {}; (r.Slabs || []).forEach((x) => (app.slabs[x.Story] = app.slabs[x.Story] || []).push(x)); } catch { /* no simulated slabs: nothing to draw */ }
+/** The slabs of a story: the ETABS areas dcviet has read, and the slabs drawn in dcviet that are not in ETABS yet. A dcviet or a package from before slabs__geometry has only the second. */
+async function slabsOf(story) {
+  if (app.slabs[story]) return app.slabs[story];
+  const sim = app.simulated = app.simulated || tool('slabs__list').then((r) => r.Slabs || [], () => []);
+  const [own, read] = await Promise.all([sim, tool('slabs__geometry', { Story: story }).catch(() => ({}))]), etabs = read.Slabs || [];
+  if (app.slabs[story] || sim !== app.simulated) return app.slabs[story] || []; // read twice at once, or another project was opened meanwhile
+  app.slabs[story] = [...etabs, ...own.filter((s) => s.Story === story && !(s.Built && etabs.length)).map((s) => ({ ...s, Simulated: true }))];
+  app.slabs[story].note = [read.RevitOnly ? `Revit có thêm ${read.RevitOnly} sàn mà ETABS không có.` : '', read.CompareProblem ? 'Chưa so với Revit: ' + read.CompareProblem : ''];
+  return app.slabs[story];
+}
+
+// ---- Cột vách, Sàn: two more ways to look at the plan and the 3D model. The picked one is app.part = { mode: 'vert' | 'slab', i: its place in the list of the story }. ----
+const hasPlan = (story) => app.geo[story]?.Beams?.length > 0 || app.vert[story]?.length > 0 || app.slabs[story]?.length > 0;
+const partsOf = (mode, story = app.story) => (mode === 'slab' ? app.slabs[story] : app.vert[story]) || [];
+/** The mode in front, when the story has such parts; a story without them shows its beams, and the mode is back on the next one. */
+const partMode = () => (app.partMode && app.view !== 'steel' && partsOf(app.partMode).length ? app.partMode : '');
+const partModes = () => [['vert', 'Cột vách'], ['slab', 'Sàn']].filter(([k]) => partsOf(k).length);
+function setMode(k) { app.planSteel = k === 'steel'; app.force = FORCES[k] ? k : ''; app.partMode = k === 'vert' || k === 'slab' ? k : ''; app.partGroup = null; if (app.partMode) { app.sel = null; if (app.part?.mode !== k) app.part = null; } }
+const comparesParts = (mode) => can('noiBo') && isCompared(partsOf(mode));
+const partBy = (mode) => (app.partBy === 'compare' && comparesParts(mode) ? 'compare' : 'size');
+const partPicture = () => { const mode = partMode(); return mode ? pictureOf(mode, partsOf(mode), partBy(mode), app.partGroup) : null; };
+const partBar = (p) => { const mode = partMode(); return (comparesParts(mode) ? seg('pb', [['size', mode === 'slab' ? 'Bề dày' : 'Tiết diện'], ['compare', 'So Revit']], partBy(mode)) : '') + groupChips(p); };
+const tipOf = (part) => { const x = partsOf(part.mode)[part.i]; return x ? tipOfPart(part.mode, x) : ''; };
+function selectPart(part) { app.sel = null; app.part = part; render(); }
+/** The card without a beam: the picked part, else the groups of the mode in front. */
+function partText() {
+  const x = app.part && partsOf(app.part.mode)[app.part.i], mode = partMode(); if (x) return partCard(app.part.mode, x, can('noiBo'));
+  return mode ? summaryCard(mode, app.story, partsOf(mode), partPicture(), partBy(mode), mode === 'slab' && can('noiBo') ? app.slabs[app.story].note : []) : '';
 }
 async function refresh3d() {
   const host = $('view3d');
   if (!app.v3) {
     host.innerHTML = '<div class="planbar bar3d" id="bar3d" hidden></div><div class="note"></div>';
     app.v3 = createView3d(host, {
-      onPick: (p) => { if (p) selectBeam(p.story, p.code); else if (app.sel != null) { app.sel = null; render(); } },
-      onHover: (h) => { const tip = $('tip'); if (!h) return (tip.hidden = true); tip.hidden = false; tip.textContent = h.text || `${nameOf(h.code, h.story)} · ${forceTip(h) || `${[h.section, OVERALL_VN[h.state]].filter(Boolean).join(' · ')}`}`; tip.style.left = Math.max(8, Math.min(h.x + 14, innerWidth - tip.offsetWidth - 8)) + 'px'; tip.style.top = h.y + 12 + 'px'; },
+      onPick: (p) => { if (p?.part) selectPart(p.part); else if (p) selectBeam(p.story, p.code); else if (app.sel != null || app.part) { app.sel = null; app.part = null; render(); } },
+      onHover: (h) => { const tip = $('tip'); if (!h) return (tip.hidden = true); tip.hidden = false; tip.textContent = h.text || (h.part && tipOf(h.part)) || `${nameOf(h.code, h.story)} · ${forceTip(h) || `${[h.section, OVERALL_VN[h.state]].filter(Boolean).join(' · ')}`}`; tip.style.left = Math.max(8, Math.min(h.x + 14, innerWidth - tip.offsetWidth - 8)) + 'px'; tip.style.top = h.y + 12 + 'px'; },
     });
   }
-  const names = (app.ws?.Stories || []).filter((s) => s.TableBeams > 0).map((s) => s.Name);
-  await Promise.all([slabsOf(), ...names.map(verticalsOf)]);
+  const names = (app.ws?.Stories || []).filter((s) => s.TableBeams > 0 || s.Name === app.story).map((s) => s.Name);
+  await Promise.all([...names.map(slabsOf), ...names.map(verticalsOf)]);
   const geos = await Promise.all(names.map(geometryOf)), story = app.story;
   if (app.force) await forcesOf(story);
   if (story !== app.story) return;
   if (app.view !== '3d') return;
   const stories = names.map((n, i) => ({ name: n, elevation: geos[i].ElevationMm, beams: geos[i].Beams || [], slabs: app.slabs[n] || [], verticals: app.vert[n] || [] }));
   // The building is built again only when what it is made of changed, not at every pick.
-  const made = [app.story, ...stories.flatMap((s) => [s.beams, s.slabs, s.verticals])];
-  if (!app.v3made || made.length !== app.v3made.length || made.some((x, i) => x !== app.v3made[i])) { app.v3.setData(stories, app.story); app.v3made = made; }
-  const b = beamsOf()[app.sel]; app.v3.select(b ? app.story : null, b?.Code);
+  const picture = partPicture(), made = [app.story, picture ? [partMode(), partBy(partMode()), picture.only].join() : '', ...stories.flatMap((s) => [s.beams, s.slabs, s.verticals])];
+  if (!app.v3made || made.length !== app.v3made.length || made.some((x, i) => x !== app.v3made[i])) { app.v3.setData(stories, app.story, picture && { mode: partMode(), of: picture.paint }); app.v3made = made; }
+  const b = beamsOf()[app.sel]; app.v3.select(b ? app.story : null, b?.Code, b ? null : app.part);
   const missing = geos.reduce((a, g) => a + (g.WithoutGeometry || 0) + (g.Error ? 1 : 0), 0), drawn = geos.reduce((a, g) => a + (g.Beams || []).length, 0);
-  app.hint3d = drawn ? `${TOUCH ? 'Một ngón để xoay · hai ngón để phóng · chạm một dầm để xem thép' : 'Kéo để xoay · cuộn để phóng · bấm một dầm để xem bê tông, thanh thép, đai · bấm chỗ trống để ra ngoài'}${missing ? ' · ' + missing + ' dòng chưa có hình học' : ''}` : 'Chưa có dầm nào có hình học (cần đọc hình học từ ETABS trước).';
-  if (!drawn) setNote(host, app.hint3d, false);
+  app.hint3d = drawn ? `${TOUCH ? 'Một ngón để xoay · hai ngón để phóng · chạm một dầm để xem thép, một vách hoặc sàn để xem kích thước' : 'Kéo để xoay · cuộn để phóng · bấm một dầm để xem thép, một cột, vách hoặc sàn để xem kích thước · bấm chỗ trống để ra ngoài'}${missing ? ' · ' + missing + ' dòng chưa có hình học' : ''}` : 'Chưa có dầm nào có hình học (cần đọc hình học từ ETABS trước).';
+  if (!drawn && !hasPlan(story)) setNote(host, app.hint3d, false); else if (!drawn) app.hint3d = 'Tầng này chỉ có cột, vách, sàn.';
   app.v3.start();
   if (!b) drawForces3d(null);
   refreshBars();
@@ -475,7 +509,7 @@ function drawBar3d(spans = app.barSpans || 1, loading = false) {
   bar.hidden = false;
   const data = app.force && app.forces[app.story], axis = code && app.barsWhole ? app.rebar[app.story]?.Axes?.find((a) => a.Beams.includes(code))?.Beams || [code] : code ? [code] : null;
   if (app.hint3d) { const caption = forceNote(data, axis); setNote($('view3d'), caption || app.hint3d, !!caption); }
-  const lead = (can('noiLuc') ? seg('pm', [['', 'Không biểu đồ'], ...forceModes()], app.force) : '') + (data ? forceBar(data, axis) : '');
+  const lead = (forceModes().length + partModes().length ? seg('pm', [['', 'Dầm'], ...partModes(), ...forceModes()], app.force || partMode()) : '') + (data ? forceBar(data, axis) : '') + (partMode() ? partBar(partPicture()) : '');
   if (!code) { bar.innerHTML = lead; return; }
   const line = app.bars[app.story]?.[code];
   if (!line) { bar.innerHTML = lead + `<span class="dim">${loading ? 'Đang đọc thanh thép…' : ''}</span>`; return; }
@@ -541,12 +575,13 @@ const commands = [
   { t: 'Đăng nhập', when: () => account.state === 'out' || (account.state === 'none' && app.alone), f: () => gate.signIn('', !!app.pack) },
   { t: 'Dự án của tôi, đăng xuất', when: () => account.state === 'in', f: () => gate.projects(!!app.pack) },
   { t: 'Đọc dcviet đang chạy', when: () => !app.alone && account.state === 'none', f: async () => { app.pack = null; app.demo = false; forget(); app.story = null; await load(); } },
-  ...['M', 'V', 'T'].map((k) => ({ t: 'Biểu đồ ' + FORCES[k].name.toLowerCase().replace(/ ([mvt]\d?)$/, (x) => x.toUpperCase()), when: () => can('noiLuc'), f: () => { if (app.view === 'steel') app.view = 'map'; app.planSteel = false; app.force = k; render(); } })),
+  ...['M', 'V', 'T'].map((k) => ({ t: 'Biểu đồ ' + FORCES[k].name.toLowerCase().replace(/ ([mvt]\d?)$/, (x) => x.toUpperCase()), when: () => can('noiLuc'), f: () => { if (app.view === 'steel') app.view = 'map'; setMode(k); render(); } })),
+  ...[['vert', 'Xem cột, vách: tiết diện'], ['slab', 'Xem sàn: bề dày, diện tích']].map(([k, t]) => ({ t, when: () => partsOf(k).length > 0, f: () => { if (app.view === 'steel') app.view = 'map'; setMode(k); render(); } })),
   { t: 'Xem mô hình 3D', f: () => { app.view = '3d'; render(); } },
-  { t: 'Mặt bằng: ghi thép trên dầm', when: () => can('thep'), f: () => { app.view = 'map'; app.planSteel = true; app.force = ''; render(); } },
+  { t: 'Mặt bằng: ghi thép trên dầm', when: () => can('thep'), f: () => { app.view = 'map'; setMode('steel'); render(); } },
   { t: 'Xem kỹ dầm đang chọn', when: () => can('thep'), f: () => openBeam() },
   { t: 'Xem thép dầm', when: () => can('thep'), f: () => { app.view = 'steel'; render(); } },
-  { t: 'Xem bản đồ dầm', f: () => { app.view = 'map'; render(); } },
+  { t: 'Xem bản đồ dầm', f: () => { app.view = 'map'; app.partMode = ''; render(); } },
   { t: 'Chuyển sang dữ liệu minh họa', f: () => { app.pack = null; forget(); demoData(); app.demo = true; app.note = 'minh họa'; app.story = app.ws.SelectedStory; render(); } },
 ];
 let pi = 0;
