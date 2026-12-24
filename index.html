@@ -6,6 +6,13 @@
 <!-- No script but the page's own files (and the import map below, by its hash): what a view package holds is only ever shown as text. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LXXKMipVXrS/zV+vrD51EZm1f8PkyQ0FEFIz3tPBlM8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>dcviet · Tổng quan</title>
+<meta name="theme-color" content="#05070b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/app-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/app-touch-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="dcviet">
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/"}}</script>
 </head>
@@ -52,6 +59,7 @@
 <footer class="bar bottom" id="stats"></footer>
 
 <div class="bwin" id="beamwin" hidden></div>
+<dialog class="shelf" id="shelf"></dialog>
 <div class="say" id="say" role="status" hidden></div>
 <div class="palette" id="palette" hidden>
   <input id="cmd" placeholder="Gõ lệnh…  (Esc để đóng)" autocomplete="off">

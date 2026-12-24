@@ -271,7 +271,8 @@ export function createBeamWindow(host, { onClose, onStep }) {
     const at = e.target.closest('[data-at]'); if (at) cut(range[0] + Number(at.dataset.at) * (range[1] - range[0]));
   });
   new ResizeObserver(() => { if (!host.hidden && line) { resize(); elevation(); section(); } }).observe(q('.bw'));
-  function close() { if (host.hidden) return; host.hidden = true; cancelAnimationFrame(raf); raf = 0; say(null); light(null); onClose?.(); }
+  let back = null; // the back button of an Android phone closes this window, not the app
+  function close() { if (host.hidden) return; host.hidden = true; back?.destroy(); back = null; cancelAnimationFrame(raf); raf = 0; say(null); light(null); onClose?.(); }
 
   return {
     get isOpen() { return !host.hidden; }, close, light, setShow,
@@ -279,6 +280,7 @@ export function createBeamWindow(host, { onClose, onStep }) {
     open({ title, sub, line: next, switches, step, show: s }) {
       const f = line && !host.hidden ? (x - range[0]) / (range[1] - range[0]) : 0.5;
       line = { ...next, Concrete: join(next.Concrete || []) }; host.hidden = false;
+      if (!back && 'CloseWatcher' in window && matchMedia('(pointer: coarse)').matches) { back = new CloseWatcher(); back.onclose = () => { back = null; close(); }; }
       const c = line.Concrete || [], span = c.length ? c : [{ X0: 0, X1: Math.max(...line.Sets.flatMap((v) => points(v).map((p) => p[0]))), Y0: -150, Y1: 150, Z0: -600, Z1: 0 }];
       range = [Math.min(...span.map((b) => b.X0)), Math.max(...span.map((b) => b.X1)), Math.min(...span.map((b) => b.Z0)), Math.max(...span.map((b) => b.Z1)), Math.max(...span.map((b) => b.Y1 - b.Y0))];
       const run = line.Sets.filter((v) => !isTie(v)).flatMap((v) => points(v).map((p) => p[0])); reach = [Math.min(range[0], ...run), Math.max(range[1], ...run)];

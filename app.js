@@ -7,6 +7,7 @@ import { demoBars, demoForces } from './demo-bars.js';
 import { FORCES, TINT, diagramOf, readAt, fmt } from './forces.js';
 import { createBeamWindow } from './beamwin.js';
 import { openPackage, EXTENSION } from './package.js';
+import { isKept, isInstalled, isApple, keepPage, pageIsKept, install, shelf } from './offline.js';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const OVERALL = ['notcalculated', 'incomplete', 'passed', 'failed', 'stale'];
@@ -17,11 +18,13 @@ const OVERALL_VN = { passed: 'Đạt', failed: 'Không đạt', stale: 'Cần t�
 const GROUPS = [['TopMomentTorsion', 'Trên M–T'], ['TopCrack', 'Trên nứt'], ['BottomMomentTorsion', 'Dưới M–T'], ['BottomCrack', 'Dưới nứt'], ['ShearTorsion', 'Cắt–xoắn']];
 
 const TOUCH = matchMedia('(pointer: coarse)').matches; // a phone or a tablet: other words for the gestures
-const app = { ws: null, tables: {}, geo: {}, slabs: {}, rebar: {}, steelGroup: null, planSteel: false, forces: {}, force: '', forceOwn: false, vert: {}, bars: {}, show: { concrete: 'soft', Top: true, Bottom: true, Side: true, ClosedTie: true, CrossTie: true }, barsWhole: false, plan: null, story: null, sel: null, demo: false, note: '', view: 'map', v3: null };
+const app = { ws: null, tables: {}, geo: {}, slabs: {}, rebar: {}, steelGroup: null, planSteel: false, forces: {}, force: '', forceOwn: false, vert: {}, bars: {}, show: { concrete: 'soft', Top: true, Bottom: true, Side: true, ClosedTie: true, CrossTie: true }, barsWhole: false, plan: null, story: null, sel: null, demo: false, note: '', view: 'map', v3: null,
+  alone: null }; // alone: no dcviet behind this page (a plain web host, the app on a phone); null until known
 
 /** One answer of dcviet: from the open view package, else from the running program through the relay. */
 async function tool(name, args) {
   if (app.pack) return app.pack.answer(name, args);
+  if (isKept()) throw Object.assign(new Error('Trang này không nối với dcviet.'), { status: 404 });
   const r = await fetch('/api/tool', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, arguments: args || {} }) });
   const j = await r.json().catch(() => ({ error: 'Trang này không nối với dcviet.' })); // a plain web host has no relay
   if (!r.ok) throw Object.assign(new Error(j.error || r.status), { status: r.status });
@@ -70,6 +73,13 @@ async function showPackage(blob, name, url = '') {
   catch (e) { say(e.message); return false; }
   forget(); app.story = null; app.sel = null; await load(); return true;
 }
+/** A package the reader chose: shown, and kept on this device for the next visit where the page has no dcviet to read. */
+async function openChosen(blob, name) {
+  $('shelf').close(); if (!await showPackage(blob, name)) return;
+  if (app.alone === false) return;
+  try { await shelf.put(blob, app.pack, $('projName').textContent); say('Đã giữ gói trên máy này: lần sau mở trang là thấy, kể cả khi mất mạng.'); }
+  catch { say('Trình duyệt không cho giữ gói trên máy này: lần sau phải mở lại tệp.'); }
+}
 let saying = 0;
 function say(text) { const el = $('say'); el.textContent = text; el.hidden = false; clearTimeout(saying); saying = setTimeout(() => { el.hidden = true; }, 6000); }
 
@@ -78,12 +88,16 @@ async function load() {
   try {
     const ws = await tool('workspace__state');
     if (app.pack !== from) return; // a package was opened while dcviet was still answering
-    app.ws = ws;
+    app.ws = ws; if (!app.pack) app.alone = false;
     app.demo = false; app.note = app.pack ? 'gói xem · ' + when(app.pack.builtAt) : 'đang đọc dcviet';
   } catch (e) {
     if (app.pack !== from) return;
-    // No dcviet behind this page (a relay without a token, a plain web host): the package put beside the page, when there is one.
-    if ([503, 404, 405, 501].includes(e.status)) {
+    // No dcviet behind this page (a relay without a token, a plain web host): the package last opened on this device, else the one put beside the page, when there is one.
+    app.alone = [503, 404, 405, 501].includes(e.status);
+    if (app.alone) {
+      if (e.status !== 503) keepPage(); // the relay of dcviet is always there with its files: nothing to keep
+      const last = (await shelf.all().catch(() => []))[0]; if (app.pack !== from) return;
+      if (last && await showPackage(new Blob([last.bytes]), last.name)) return;
       const r = await fetch('goi.dcvview').catch(() => null);
       if (r?.ok && await showPackage(await r.blob(), 'goi' + EXTENSION, 'goi.dcvview')) return;
       e.status = 503;
@@ -498,7 +512,8 @@ const commands = [
     forget(); await load();
   } },
   { t: 'Mở gói xem ' + EXTENSION, f: () => $('packFile').click() },
-  { t: 'Đọc dcviet đang chạy', f: async () => { app.pack = null; app.demo = false; forget(); app.story = null; await load(); } },
+  { t: 'Gói trên máy này, cài trang như app', when: () => app.alone, f: () => openShelf(true) },
+  { t: 'Đọc dcviet đang chạy', when: () => !app.alone, f: async () => { app.pack = null; app.demo = false; forget(); app.story = null; await load(); } },
   ...['M', 'V', 'T'].map((k) => ({ t: 'Biểu đồ ' + FORCES[k].name.toLowerCase().replace(/ ([mvt]\d?)$/, (x) => x.toUpperCase()), f: () => { if (app.view === 'steel') app.view = 'map'; app.planSteel = false; app.force = k; render(); } })),
   { t: 'Xem mô hình 3D', f: () => { app.view = '3d'; render(); } },
   { t: 'Mặt bằng: ghi thép trên dầm', f: () => { app.view = 'map'; app.planSteel = true; app.force = ''; render(); } },
@@ -510,7 +525,7 @@ const commands = [
 let pi = 0;
 function drawPalette() {
   const q = $('cmd').value.toLowerCase();
-  const items = [...commands, ...(app.ws?.Stories || []).map((s) => ({ t: 'Đi tới ' + s.Name, f: async () => { await loadStory(s.Name); render(); } }))].filter((c) => c.t.toLowerCase().includes(q));
+  const items = [...commands.filter((c) => !c.when || c.when()), ...(app.ws?.Stories || []).map((s) => ({ t: 'Đi tới ' + s.Name, f: async () => { await loadStory(s.Name); render(); } }))].filter((c) => c.t.toLowerCase().includes(q));
   pi = Math.min(pi, Math.max(0, items.length - 1));
   $('cmdList').innerHTML = items.map((c, i) => `<li class="${i === pi ? 'on' : ''}" data-i="${i}">${esc(c.t)}</li>`).join('');
   return items;
@@ -518,6 +533,7 @@ function drawPalette() {
 function openPalette() { $('palette').hidden = false; $('cmd').value = ''; pi = 0; drawPalette(); $('cmd').focus(); }
 function closePalette() { $('palette').hidden = true; }
 document.addEventListener('keydown', async (e) => {
+  if ($('shelf').open) return; // the sheet closes itself
   if (e.key === 'Escape' && $('palette').hidden && app.win?.isOpen) return app.win.close();
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); return $('palette').hidden ? openPalette() : closePalette(); }
   if ($('palette').hidden) return;
@@ -544,11 +560,35 @@ async function refreshShown() {
   } catch { if (!app.pack) { app.note = 'chưa đọc lại được dcviet'; render(); } } finally { refreshing = false; }
 }
 // A view package: chosen from the button, or dropped anywhere on the page.
-$('openPack').addEventListener('click', () => $('packFile').click());
-$('packFile').addEventListener('change', async (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) await showPackage(f, f.name); });
+$('openPack').addEventListener('click', () => openShelf());
+// The sheet of the packages kept here: open one, delete one, choose a file, install the page. With nothing to show in it, the button goes straight to the file.
+async function openShelf(always = false) {
+  const kept = app.alone === false ? [] : await shelf.all().catch(() => []), apple = isApple() && !isInstalled(), offline = await pageIsKept(), el = $('shelf');
+  if (!always && !kept.length && !(app.alone && (install.possible || apple))) return $('packFile').click();
+  const mb = (n) => (n / 1048576).toLocaleString('vi-VN', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + ' MB';
+  el.innerHTML = `<div tabindex="-1" autofocus><header><b>Gói xem trên máy này</b><button data-act="close" aria-label="Đóng">×</button></header>`
+    + (kept.length ? `<ul>${kept.map((k, i) => `<li><button class="open" data-act="open" data-i="${i}"><b>${esc(k.project)}</b><span>xuất ${esc(when(new Date(k.built)))} · ${mb(k.bytes.byteLength)}</span></button><button class="del" data-act="del" data-i="${i}" aria-label="Xóa gói ${esc(k.project)}">Xóa</button></li>`).join('')}</ul>` : '<p class="dim">Chưa có gói nào.</p>')
+    + `<button class="main" data-act="file">Chọn tệp ${EXTENSION}</button>`
+    + (install.possible ? '<button class="main alt" data-act="install">Cài lên máy như một app</button>' : '')
+    + (apple ? '<p class="dim">Cài lên iPhone, iPad: mở trang này bằng Safari, bấm <b>Chia sẻ</b> › <b>Thêm vào MH chính</b>. App giữ gói riêng với Safari: mở app rồi chọn lại tệp một lần.</p>' : '')
+    + `<p class="dim">${offline ? 'Trang đã sẵn sàng chạy khi mất mạng.' : 'Trang chưa sẵn sàng chạy khi mất mạng.'} Gói chỉ nằm trên máy này, không gửi đi đâu, không có mật khẩu: ai dùng máy này mở trang là xem được.</p></div>`;
+  el.onclick = async (e) => {
+    if (e.target === el) return el.close();
+    const b = e.target.closest('[data-act]'), k = kept[b?.dataset.i]; if (!b) return;
+    if (b.dataset.act === 'close') el.close();
+    else if (b.dataset.act === 'file') $('packFile').click();
+    else if (b.dataset.act === 'install') { await install.ask(); el.close(); }
+    else if (b.dataset.act === 'open') await openChosen(new Blob([k.bytes]), k.name);
+    else if (b.textContent !== 'Xóa hẳn?') { b.textContent = 'Xóa hẳn?'; b.classList.add('sure'); } // the second press deletes
+    else { await shelf.remove(k.key); if (app.pack && String(app.pack.projectId || app.pack.name) === k.key) { app.pack = null; forget(); app.story = null; await load(); } await openShelf(true); }
+  };
+  if (!el.open) el.showModal();
+}
+install.changed = () => { if ($('shelf').open) openShelf(true); };
+$('packFile').addEventListener('change', async (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) await openChosen(f, f.name); });
 addEventListener('dragover', (e) => { if (e.dataTransfer?.types?.includes('Files')) { e.preventDefault(); document.body.classList.add('dropping'); } });
 addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('dropping'); });
-addEventListener('drop', async (e) => { document.body.classList.remove('dropping'); const f = e.dataTransfer?.files?.[0]; if (!f) return; e.preventDefault(); await showPackage(f, f.name); });
+addEventListener('drop', async (e) => { document.body.classList.remove('dropping'); const f = e.dataTransfer?.files?.[0]; if (!f) return; e.preventDefault(); await openChosen(f, f.name); });
 
 addEventListener('focus', refreshShown); document.addEventListener('visibilitychange', refreshShown);
 
