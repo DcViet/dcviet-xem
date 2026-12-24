@@ -7,6 +7,8 @@ import { demoBars, demoForces } from './demo-bars.js';
 import { FORCES, TINT, diagramOf, readAt, fmt } from './forces.js';
 import { createBeamWindow } from './beamwin.js';
 import { isLight, switchTheme, tinted, tone } from './theme.js';
+import { account, askAccount, projectPackage } from './account.js';
+import { createGate } from './gate.js';
 import { openPackage, EXTENSION } from './package.js';
 import { isKept, isInstalled, isApple, keepPage, pageIsKept, install, shelf } from './offline.js';
 const $ = (id) => document.getElementById(id);
@@ -72,11 +74,12 @@ const when = (d) => d.toLocaleString('vi-VN', { day: '2-digit', month: '2-digit'
 async function showPackage(blob, name, url = '') {
   try { app.pack = await openPackage(blob, name); app.pack.url = url; }
   catch (e) { say(e.message); return false; }
-  forget(); app.story = null; app.sel = null; await load(); return true;
+  $('say').hidden = true; forget(); app.story = null; app.sel = null; await load(); return true;
 }
 /** A package the reader chose: shown, and kept on this device for the next visit where the page has no dcviet to read. */
 async function openChosen(blob, name) {
   $('shelf').close(); if (!await showPackage(blob, name)) return;
+  app.project = null; if (gate.isOpen) gate.close();
   if (app.alone === false) return;
   try { await shelf.put(blob, app.pack, $('projName').textContent); say('Đã giữ gói trên máy này: lần sau mở trang là thấy, kể cả khi mất mạng.'); }
   catch { say('Trình duyệt không cho giữ gói trên máy này: lần sau phải mở lại tệp.'); }
@@ -138,7 +141,8 @@ function render() {
   $('projName').textContent = w.ProjectName || (w.File || '').replace(/\.[^.]+$/, '') || 'Dự án chưa đặt tên';
   $('projMeta').textContent = [w.ProjectNumber, (w.Stories || []).length + ' tầng'].filter(Boolean).join(' · ');
   $('modeNote').textContent = app.note; $('modeNote').className = 'live' + (app.demo ? ' demo' : app.pack ? ' pack' : ''); $('modeNote').title = app.pack ? `${app.pack.name} · dcviet ${app.pack.app}: dữ liệu tại lúc xuất, không đổi theo dcviet` : '';
-  $('openPack').hidden = !(app.pack || app.demo || !(w.Stories || []).length);
+  drawWho();
+  $('openPack').hidden = account.state === 'in' || !(app.pack || app.demo || !(w.Stories || []).length);
   document.title = 'dcviet · ' + (w.ProjectName || 'Tổng quan');
 
   $('cardEtabs').innerHTML = status(w.EtabsConnected ? 'ok' : 'idle', 'ETABS', (app.pack ? '' : kv('Kết nối', w.EtabsConnected ? 'đang nối' : 'không')) + kv('Dầm đã nhập', w.ImportedBeams) + (w.Model ? `<p class="dim path" title="${esc(w.Model)}">${esc(w.Model)}</p>` : ''));
@@ -507,7 +511,7 @@ async function selectBeam(story, code) {
 
 /** Light to dark and back: the drawings are made again in the other colours, from what is already read. The camera, the zoom and the picked beam stay. */
 async function retone() {
-  switchTheme(); app.v3made = null; app.v3force = null; app.v3?.relight(); render(); if (app.win?.isOpen) await openBeam();
+  switchTheme(); app.v3made = null; app.v3force = null; app.v3?.relight(); if (!app.ws) return; render(); if (app.win?.isOpen) await openBeam();
 }
 $('tone').addEventListener('click', retone);
 
@@ -516,13 +520,16 @@ const commands = [
   { t: 'Đổi sang chế độ sáng', when: () => !isLight(), f: retone },
   { t: 'Đổi sang chế độ tối', when: isLight, f: retone },
   { t: 'Làm mới dữ liệu', f: async () => {
+    if (app.project) return openProject(app.project.id, app.project.name).then(() => say('Đã đọc lại bản đăng mới nhất.'), (e) => (account.state === 'out' ? gate.signIn('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.') : say(e.message)));
     if (app.pack && !app.pack.url) return say('Gói xem không tự đổi. Muốn số mới, xuất lại gói từ dcviet rồi mở gói đó.');
     if (app.pack) { const r = await fetch(app.pack.url).catch(() => null); if (r?.ok) await showPackage(await r.blob(), app.pack.name, app.pack.url); else say('Chưa tải lại được gói xem.'); return; }
     forget(); await load();
   } },
   { t: 'Mở gói xem ' + EXTENSION, f: () => $('packFile').click() },
   { t: 'Gói trên máy này, cài trang như app', when: () => app.alone, f: () => openShelf(true) },
-  { t: 'Đọc dcviet đang chạy', when: () => !app.alone, f: async () => { app.pack = null; app.demo = false; forget(); app.story = null; await load(); } },
+  { t: 'Đăng nhập', when: () => account.state === 'out' || (account.state === 'none' && app.alone), f: () => gate.signIn('', !!app.pack) },
+  { t: 'Dự án của tôi, đăng xuất', when: () => account.state === 'in', f: () => gate.projects(!!app.pack) },
+  { t: 'Đọc dcviet đang chạy', when: () => !app.alone && account.state === 'none', f: async () => { app.pack = null; app.demo = false; forget(); app.story = null; await load(); } },
   ...['M', 'V', 'T'].map((k) => ({ t: 'Biểu đồ ' + FORCES[k].name.toLowerCase().replace(/ ([mvt]\d?)$/, (x) => x.toUpperCase()), f: () => { if (app.view === 'steel') app.view = 'map'; app.planSteel = false; app.force = k; render(); } })),
   { t: 'Xem mô hình 3D', f: () => { app.view = '3d'; render(); } },
   { t: 'Mặt bằng: ghi thép trên dầm', f: () => { app.view = 'map'; app.planSteel = true; app.force = ''; render(); } },
@@ -542,7 +549,7 @@ function drawPalette() {
 function openPalette() { $('palette').hidden = false; $('cmd').value = ''; pi = 0; drawPalette(); $('cmd').focus(); }
 function closePalette() { $('palette').hidden = true; }
 document.addEventListener('keydown', async (e) => {
-  if ($('shelf').open) return; // the sheet closes itself
+  if ($('shelf').open || gate.isOpen) return; // these close themselves
   if (e.key === 'Escape' && $('palette').hidden && app.win?.isOpen) return app.win.close();
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); return $('palette').hidden ? openPalette() : closePalette(); }
   if ($('palette').hidden) return;
@@ -568,6 +575,30 @@ async function refreshShown() {
     }
   } catch { if (!app.pack) { app.note = 'chưa đọc lại được dcviet'; render(); } } finally { refreshing = false; }
 }
+// Sign-in: only where a sign-in server stands behind the page. The rest of the page does not know where a package came from.
+/** Shows the package last published for a project. Throws with a message for the reader; the screen then stays as it was. It is not kept on this device: who may see it is the server's to say each time. */
+async function openProject(id, name) {
+  const blob = await projectPackage(id); if (!await showPackage(blob, name)) throw new Error('Không mở được gói của dự án này. Báo kỹ sư phụ trách đăng lại.');
+  app.project = { id, name }; try { sessionStorage.setItem('dcviet-project', JSON.stringify(app.project)); } catch { /* the list is shown again after a reload */ }
+}
+const gate = createGate($('gate'), {
+  project: openProject, file: () => $('packFile').click(), theme: retone,
+  left() { try { sessionStorage.removeItem('dcviet-project'); } catch { /* nothing kept */ } location.reload(); }, // nothing of the project stays in the memory of the page
+});
+$('who').addEventListener('click', () => (account.state === 'in' ? gate.projects(!!app.pack) : gate.signIn('', !!app.pack)));
+/** The round button of the person signed in (the first letter of the given name), or the way back to the sign-in screen. */
+function drawWho() {
+  const el = $('who'), name = account.user?.name || account.user?.email || ''; el.hidden = account.state === 'none'; el.classList.toggle('text', account.state === 'out');
+  el.textContent = account.state === 'out' ? 'Đăng nhập' : name.trim().split(/\s+/).pop().slice(0, 1).toUpperCase(); el.title = name ? name + ' · dự án, đăng xuất' : ''; if (name) el.setAttribute('aria-label', el.title); else el.removeAttribute('aria-label');
+}
+async function start() {
+  if (isKept() || await askAccount() === 'none') { if (location.hash === '#dang-nhap') gate.signIn(); return load(); }
+  app.alone = false; if (account.state === 'out') return gate.signIn();
+  let last = null; try { last = JSON.parse(sessionStorage.getItem('dcviet-project')); } catch { /* none */ }
+  if (last?.id) try { return await openProject(last.id, last.name); } catch { /* no longer shared, or the server is away: the list says */ }
+  await gate.projects();
+}
+addEventListener('hashchange', () => { if (location.hash === '#dang-nhap' && account.state === 'none') gate.signIn(); });
 // A view package: chosen from the button, or dropped anywhere on the page.
 $('openPack').addEventListener('click', () => openShelf());
 // The sheet of the packages kept here: open one, delete one, choose a file, install the page. With nothing to show in it, the button goes straight to the file.
@@ -602,4 +633,5 @@ addEventListener('drop', async (e) => { document.body.classList.remove('dropping
 addEventListener('focus', refreshShown); document.addEventListener('visibilitychange', refreshShown);
 
 addEventListener('pointermove', (e) => { document.documentElement.style.setProperty('--mx', e.clientX + 'px'); document.documentElement.style.setProperty('--my', e.clientY + 'px'); }, { passive: true });
-if (new URLSearchParams(location.search).has('demo')) { app.view = new URLSearchParams(location.search).get('view') === '3d' ? '3d' : 'map'; demoData(); app.demo = true; app.note = 'minh họa'; app.story = app.ws.SelectedStory; render(); } else load();
+if (new URLSearchParams(location.search).has('demo')) { app.view = new URLSearchParams(location.search).get('view') === '3d' ? '3d' : 'map'; demoData(); app.demo = true; app.note = 'minh họa'; app.story = app.ws.SelectedStory; render(); } else start();
+
