@@ -1,8 +1,9 @@
 // Real plan of one story (SVG): slabs, beams, columns and walls at their true coordinates. Drawing only: every number comes from dcviet.
 // ETABS (x, y) -> SVG (x, -y) so that +Y points up the screen. Zoom with the wheel, pan by dragging, click a beam to select it.
 import { TINT, CURVE, fmt } from './forces.js';
+import { tone, tinted } from './theme.js';
 const NS = 'http://www.w3.org/2000/svg';
-const COLORS = { passed: '#32f0a4', failed: '#ff5468', stale: '#ffb340', incomplete: '#ffb340', notcalculated: '#6b7789' };
+const COLORS = tinted({ passed: '#32f0a4', failed: '#ff5468', stale: '#ffb340', incomplete: '#ffb340', notcalculated: '#6b7789' });
 const el = (name, attrs = {}, parent) => { const e = document.createElementNS(NS, name); for (const k in attrs) e.setAttribute(k, attrs[k]); parent?.appendChild(e); return e; };
 const stateOf = (v) => String(typeof v === 'number' ? ['notcalculated', 'incomplete', 'passed', 'failed', 'stale'][v] : v || 'notcalculated').toLowerCase();
 const pts = (s) => String(s || '').split('|').map((p) => p.split(';').map(Number)).filter((p) => p.length === 2 && p.every(Number.isFinite));
@@ -42,12 +43,12 @@ export function createPlan(host, { onPick, onHover }) {
       area.dataset.code = b.Code;
     }
     const line = el('g', { transform: at, opacity: faint ? 0.12 : 0.95 }, gLine);
-    for (const v of [d.hi, d.lo]) el('path', { d: 'M' + path(d.s.map((s, i) => [s, v[i]])), fill: 'none', stroke: CURVE, 'stroke-width': 1.2, 'vector-effect': 'non-scaling-stroke' }, line);
+    for (const v of [d.hi, d.lo]) el('path', { d: 'M' + path(d.s.map((s, i) => [s, v[i]])), fill: 'none', stroke: tone(CURVE), 'stroke-width': 1.2, 'vector-effect': 'non-scaling-stroke' }, line);
     if (faint) return;
     const x1 = b.StartX, y1 = -b.StartY, ux = (b.EndX - x1) / len, uy = (-b.EndY - y1) / len;
     for (const [s, v] of d.tops) {
       const off = v * k + Math.sign(v) * 60, g2 = el('g', { 'font-size': 200, 'text-anchor': 'middle' }, gVal), str = fmt(v);
-      const t = el('text', { x: 0, y: 70, fill: '#ffffff', 'font-weight': 700, stroke: '#070b12', 'stroke-width': 60, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, g2); t.textContent = str;
+      const t = el('text', { x: 0, y: 70, fill: tone('#ffffff'), 'font-weight': 700, stroke: tone('#070b12'), 'stroke-width': 60, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, g2); t.textContent = str;
       values.push({ g: g2, chars: str.length, room: len, size: Math.abs(v), ux, uy, inward: s < d.L * 0.12 ? 1 : s > d.L * 0.88 ? -1 : 0, /* at a support the two spans each keep their value on their own side */ x: x1 + ux * X(s) - uy * off, y: y1 + uy * X(s) + ux * off });
     }
   }
@@ -56,12 +57,12 @@ export function createPlan(host, { onPick, onHover }) {
   function setData(data, selCode) {
     svg.replaceChildren(); beamEls = []; notes = []; values = []; noteScale = 0; if (data.reframe) cancelAnimationFrame(glide); // a redraw of the same story must not stop a glide halfway
     const all = [];
-    const gSlab = el('g', {}, svg), gGlow = el('use', { href: '#gBeam', style: 'filter:blur(7px);opacity:.75;pointer-events:none' }, svg), gBeam = el('g', { id: 'gBeam' }, svg), gVert = el('g', {}, svg), gFill = el('g', { style: 'cursor:pointer' }, svg), gLine = el('g', { 'pointer-events': 'none' }, svg), gText = el('g', { 'font-family': 'JetBrains Mono, Cascadia Mono, Consolas, monospace', 'font-size': 220, 'pointer-events': 'none', fill: '#a9b8cd' }, svg), gVal = el('g', { 'font-family': 'JetBrains Mono, Cascadia Mono, Consolas, monospace', 'pointer-events': 'none' }, svg);
+    const gSlab = el('g', {}, svg), gGlow = el('use', { href: '#gBeam', style: 'filter:blur(7px);opacity:var(--glow,.75);pointer-events:none' }, svg), gBeam = el('g', { id: 'gBeam' }, svg), gVert = el('g', {}, svg), gFill = el('g', { style: 'cursor:pointer' }, svg), gLine = el('g', { 'pointer-events': 'none' }, svg), gText = el('g', { 'font-family': 'JetBrains Mono, Cascadia Mono, Consolas, monospace', 'font-size': 220, 'pointer-events': 'none', fill: tone('#a9b8cd') }, svg), gVal = el('g', { 'font-family': 'JetBrains Mono, Cascadia Mono, Consolas, monospace', 'pointer-events': 'none' }, svg);
     for (const s of data.slabs || []) {
       const p = pts(s.Corners); if (p.length < 3) continue;
       let d = 'M' + p.map(([x, y]) => `${x} ${-y}`).join('L') + 'Z';
       for (const h of s.Openings || []) { const hp = pts(h); if (hp.length >= 3) d += 'M' + hp.map(([x, y]) => `${x} ${-y}`).join('L') + 'Z'; }
-      el('path', { d, 'fill-rule': 'evenodd', fill: '#2a4a7a', 'fill-opacity': 0.16, stroke: '#4f78b8', 'stroke-opacity': 0.55, 'stroke-width': 1, 'stroke-dasharray': '3 4', 'vector-effect': 'non-scaling-stroke' }, gSlab);
+      el('path', { d, 'fill-rule': 'evenodd', fill: tone('#2a4a7a'), 'fill-opacity': 0.16, stroke: tone('#4f78b8'), 'stroke-opacity': 0.55, 'stroke-width': 1, 'stroke-dasharray': '3 4', 'vector-effect': 'non-scaling-stroke' }, gSlab);
       p.forEach(([x, y]) => all.push([x, -y]));
     }
     for (const b of data.beams || []) {
@@ -85,7 +86,7 @@ export function createPlan(host, { onPick, onHover }) {
         const d = data.force.of(b.Code), faint = data.dim?.has(b.Code);
         if (d) drawForce(b, d, data.force.scale(d), len, g.getAttribute('transform'), gFill, gLine, gVal, faint);
         if (!data.dim) continue; // the whole story: the diagrams alone, the name is under the mouse
-        if (!faint) note(len / 2, 0, 150, 8, [[55, data.nameOf ? data.nameOf(b.Code) : b.Code || '', '#ffffff']], len);
+        if (!faint) note(len / 2, 0, 150, 8, [[55, data.nameOf ? data.nameOf(b.Code) : b.Code || '', tone('#ffffff')]], len);
         continue;
       }
       const st = data.steel?.[b.Code], title = data.nameOf ? data.nameOf(b.Code) : b.Code || '';
@@ -94,12 +95,12 @@ export function createPlan(host, { onPick, onHover }) {
       if (st && data.steelCodes?.has(b.Code)) {
         // Three positions Trái · Giữa · Phải at 1/6, 1/2, 5/6 of the length from end I (spec PDO-R31 a): top lines on the screen-upper side, bottom lines and the stirrup on the lower side.
         const size = 150, step = 190, room = len / 3;
-        note(len / 2, 0, size, 8, [[55, title, '#ffffff']], len);
+        note(len / 2, 0, size, 8, [[55, title, tone('#ffffff')]], len);
         if (!st.HasRebar) note(len / 2, -1, size, 9, [[-60, 'Chưa nhập thép']], len);
         else (st.Positions || []).forEach((q, i) => {
           const x = len * [1 / 6, 1 / 2, 5 / 6][i], top = q.Top || [], bottom = q.Bottom || [];
-          note(x, -1, size, 9, top.map((t, k) => [-60 - (top.length - 1 - k) * step, t, q.TopDiffers ? '#ffa03a' : '']), room);
-          note(x, 1, size, 9, [...bottom.map((t, k) => [200 + k * step, t, q.BottomDiffers ? '#5cb0ff' : '']), [200 + bottom.length * step, q.Stirrup || 'đai: –', q.StirrupChanges ? '#e0b48a' : '', q.StirrupChanges]], room);
+          note(x, -1, size, 9, top.map((t, k) => [-60 - (top.length - 1 - k) * step, t, q.TopDiffers ? tone('#ffa03a') : '']), room);
+          note(x, 1, size, 9, [...bottom.map((t, k) => [200 + k * step, t, q.BottomDiffers ? tone('#5cb0ff') : '']), [200 + bottom.length * step, q.Stirrup || 'đai: –', q.StirrupChanges ? tone('#e0b48a') : '', q.StirrupChanges]], room);
         });
       }
     }
@@ -107,13 +108,13 @@ export function createPlan(host, { onPick, onHover }) {
       const x1 = w.StartX, y1 = -w.StartY, x2 = w.EndX, y2 = -w.EndY, len = Math.hypot(x2 - x1, y2 - y1); if (len < 1) continue;
       const g = el('g', { transform: `translate(${x1} ${y1}) rotate(${(Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI})` }, gVert);
       const t = Math.max(w.Thickness || 200, 100);
-      el('rect', { x: 0, y: -t / 2, width: len, height: t, fill: '#dbe6f6', 'fill-opacity': 0.85 }, g);
+      el('rect', { x: 0, y: -t / 2, width: len, height: t, fill: tone('#dbe6f6'), 'fill-opacity': 0.85 }, g);
       all.push([x1, y1], [x2, y2]);
     }
     for (const c of data.columns || []) {
       const g = el('g', { transform: `translate(${c.CenterX} ${-c.CenterY}) rotate(${-(c.Rotation || 0)})` }, gVert);
-      if (c.Shape === 'Circular') el('circle', { r: (c.Depth || 400) / 2, fill: '#dbe6f6', 'fill-opacity': 0.9 }, g);
-      else el('rect', { x: -(c.Depth || 400) / 2, y: -(c.Width || 400) / 2, width: c.Depth || 400, height: c.Width || 400, fill: '#dbe6f6', 'fill-opacity': 0.9 }, g);
+      if (c.Shape === 'Circular') el('circle', { r: (c.Depth || 400) / 2, fill: tone('#dbe6f6'), 'fill-opacity': 0.9 }, g);
+      else el('rect', { x: -(c.Depth || 400) / 2, y: -(c.Width || 400) / 2, width: c.Depth || 400, height: c.Width || 400, fill: tone('#dbe6f6'), 'fill-opacity': 0.9 }, g);
       all.push([c.CenterX, -c.CenterY]);
     }
     if (all.length) {

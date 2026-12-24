@@ -1,11 +1,13 @@
 // Force diagrams of the beams (beam__force-diagrams), prepared once for the plan and for the 3D view. The values are the ones dcviet returned; only the picture is worked out here:
 // where a curve meets the axis and the bounds of the regions, so that each piece takes the tint of its own check (rule of the plan of dcviet, PDO-R38).
+import { tinted } from './theme.js';
+
 export const FORCES = {
   M: { hi: 'MomentMax', lo: 'MomentMin', unit: 'kN.m', name: 'Mô men M3', over: 'phía trên dầm: M âm, căng thớ trên' },
   V: { hi: 'ShearMax', lo: 'ShearMin', unit: 'kN', name: 'Lực cắt V2', over: 'phía trên dầm: V âm' },
   T: { hi: 'TorsionMax', lo: 'TorsionMin', unit: 'kN.m', name: 'Xoắn T', over: 'phía trên dầm: T âm' },
 };
-export const TINT = { passed: '#32f0a4', failed: '#ff5468', none: '#4da3ff' };
+export const TINT = tinted({ passed: '#32f0a4', failed: '#ff5468', none: '#4da3ff' });
 export const CURVE = '#cfe4ff';
 export const fmt = (v) => ((Math.sign(v) * Math.round(Math.abs(v) * 10)) / 10).toLocaleString('vi-VN', { maximumFractionDigits: 1 }).replace('-', '−');
 const stateOf = (v) => { const s = String(typeof v === 'number' ? ['missingdata', 'passed', 'failed', 'skipped'][v] : v || '').toLowerCase(); return s === 'passed' || s === 'failed' ? s : 'none'; };

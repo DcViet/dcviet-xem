@@ -6,6 +6,7 @@ import { ROLES } from './cage3d.js';
 import { demoBars, demoForces } from './demo-bars.js';
 import { FORCES, TINT, diagramOf, readAt, fmt } from './forces.js';
 import { createBeamWindow } from './beamwin.js';
+import { isLight, switchTheme, tinted, tone } from './theme.js';
 import { openPackage, EXTENSION } from './package.js';
 import { isKept, isInstalled, isApple, keepPage, pageIsKept, install, shelf } from './offline.js';
 const $ = (id) => document.getElementById(id);
@@ -235,11 +236,11 @@ document.addEventListener('click', async (e) => {
 });
 
 // ---- Thép: as the plan "Tô theo Bố trí thép" of dcviet shows it (spec plan-display-options.md PDO-R31, R32). The comparison with the continuous neighbour is dcviet's own (beam__rebar-overview). ----
-const JOINT = {
+const JOINT = tinted({
   BothDiffer: { vn: 'Khác dầm kề: thép trên và dưới', color: '#c58bff' }, TopDiffers: { vn: 'Khác dầm kề: thép trên', color: '#ffa03a' },
   BottomDiffers: { vn: 'Khác dầm kề: thép dưới', color: '#4da3ff' }, Same: { vn: 'Giống dầm kề (trên, dưới)', color: '#3ddc84' },
   NoNeighbour: { vn: 'Không có dầm kề liên tục', color: '#3fd0d0' }, NoBars: { vn: 'Chưa nhập thép dọc', color: '#8a94a8' }, NotEntered: { vn: 'Chưa nhập thép', color: '#6b7789' },
-};
+});
 const JOINT_ORDER = ['BothDiffer', 'TopDiffers', 'BottomDiffers', 'Same', 'NoNeighbour', 'NoBars', 'NotEntered'];
 async function rebarOf(story) {
   if (app.rebar[story]) return app.rebar[story];
@@ -346,7 +347,7 @@ async function refreshPlan() {
       steelCodes = new Set(selAxis.Beams);
       ov.forEach((x) => { colors[x.Code] = jointOf(x).color; });
       dim = new Set(ov.filter((x) => !steelCodes.has(x.Code)).map((x) => x.Code));
-      bar = `<span class="chip2" style="--c:#7df3ff"><b>Trục ${selAxis.Number}</b>${esc(axisName(selAxis))}</span>` + steelChips(ov.filter((x) => steelCodes.has(x.Code)), null);
+      bar = `<span class="chip2" style="--c:var(--accent)"><b>Trục ${selAxis.Number}</b>${esc(axisName(selAxis))}</span>` + steelChips(ov.filter((x) => steelCodes.has(x.Code)), null);
     } else { // overview (PDO-R32 b): one colour per axis, no steel text, the axis name on its longest span
       axisLabels = {};
       for (const ax of axes) {
@@ -363,7 +364,7 @@ async function refreshPlan() {
     const data = app.forces[story], beams = app.geo[story].Beams, axis = b ? app.rebar[story]?.Axes?.find((ax) => ax.Beams.includes(b.Code))?.Beams || [b.Code] : null, some = axis ? beams.filter((g) => axis.includes(g.Code)) : beams;
     const long = Math.max(1, ...some.map((g) => Math.hypot(g.EndX - g.StartX, g.EndY - g.StartY))), high = axis ? Math.min(2200, Math.max(900, long * 0.28)) : 1900, peak = forcePeak(data, axis);
     force = { of: (c) => data.of(c, app.force), scale: (d) => (app.forceOwn ? high * (axis ? 1 : 0.7) / (d.peak || 1) : high / (peak || 1)) };
-    colors = Object.fromEntries(beams.map((g) => [g.Code, '#5f7596']));
+    colors = Object.fromEntries(beams.map((g) => [g.Code, tone('#5f7596')]));
     if (axis) { zoomTo = new Set(axis); dim = new Set(beams.filter((g) => !zoomTo.has(g.Code)).map((g) => g.Code)); }
     bar = forceBar(data, axis); caption = forceNote(data, axis);
   }
@@ -504,8 +505,16 @@ async function selectBeam(story, code) {
   render();
 }
 
+/** Light to dark and back: the drawings are made again in the other colours, from what is already read. The camera, the zoom and the picked beam stay. */
+async function retone() {
+  switchTheme(); app.v3made = null; app.v3force = null; app.v3?.relight(); render(); if (app.win?.isOpen) await openBeam();
+}
+$('tone').addEventListener('click', retone);
+
 // Command palette: the only "control" surface, so the screen stays free of buttons.
 const commands = [
+  { t: 'Đổi sang chế độ sáng', when: () => !isLight(), f: retone },
+  { t: 'Đổi sang chế độ tối', when: isLight, f: retone },
   { t: 'Làm mới dữ liệu', f: async () => {
     if (app.pack && !app.pack.url) return say('Gói xem không tự đổi. Muốn số mới, xuất lại gói từ dcviet rồi mở gói đó.');
     if (app.pack) { const r = await fetch(app.pack.url).catch(() => null); if (r?.ok) await showPackage(await r.blob(), app.pack.name, app.pack.url); else say('Chưa tải lại được gói xem.'); return; }

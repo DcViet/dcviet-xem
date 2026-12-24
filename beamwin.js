@@ -2,6 +2,7 @@
 // Pure drawing of beam__rebar-model (frame: X from end I, Y to the right, Z up from the top face, mm). The section is the 3D model cut at one X: no bar is placed or counted here by any rule.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
+import { tone } from './theme.js';
 import { buildCage, join, setText, ROLES } from './cage3d.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -71,8 +72,8 @@ export function createBeamWindow(host, { onClose, onStep }) {
     if (cage) { drop(cage.group); drop(plane); }
     cage = buildCage(line); scene.add(cage.group);
     const h = (range[3] - range[2]) * 0.001 + 0.16, b = range[4] * 0.001 + 0.16;
-    plane = new THREE.Mesh(new THREE.PlaneGeometry(b, h), new THREE.MeshBasicMaterial({ color: 0x7df3ff, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })); plane.rotation.y = Math.PI / 2; plane.renderOrder = 3;
-    plane.add(new THREE.LineSegments(new THREE.EdgesGeometry(plane.geometry), new THREE.LineBasicMaterial({ color: 0x7df3ff }))); scene.add(plane);
+    plane = new THREE.Mesh(new THREE.PlaneGeometry(b, h), new THREE.MeshBasicMaterial({ color: tone(0x7df3ff), transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })); plane.rotation.y = Math.PI / 2; plane.renderOrder = 3;
+    plane.add(new THREE.LineSegments(new THREE.EdgesGeometry(plane.geometry), new THREE.LineBasicMaterial({ color: tone(0x7df3ff) }))); scene.add(plane);
   }
   function frame() {
     // Back away until the eight corners of the beam, bars in the supports included, are inside the picture.
@@ -178,8 +179,8 @@ export function createBeamWindow(host, { onClose, onStep }) {
       const y = Z(points(s)[Math.floor(points(s).length / 2)][2]), a = X(Math.max(l.X0, reach[0])), b = X(Math.min(l.X1, reach[1]));
       g += `<rect x="${a}" y="${y - 5}" width="${Math.max(1, b - a)}" height="10" rx="3" class="lapb${l.NeedsEngineer ? ' warn' : ''}"/>`;
     }
-    tops.forEach((r, i) => { for (const d of settle(r.items)) g += dim(d, y0 - 9 - i * step, d.lap?.NeedsEngineer ? '#ffcf5a' : hex('Top')); });
-    lows.forEach((r, i) => { for (const d of settle(r.items)) g += dim(d, yb + 20 + i * step, d.lap?.NeedsEngineer ? '#ffcf5a' : hex('Bottom')); });
+    tops.forEach((r, i) => { for (const d of settle(r.items)) g += dim(d, y0 - 9 - i * step, d.lap?.NeedsEngineer ? tone('#ffcf5a') : hex('Top')); });
+    lows.forEach((r, i) => { for (const d of settle(r.items)) g += dim(d, yb + 20 + i * step, d.lap?.NeedsEngineer ? tone('#ffcf5a') : hex('Bottom')); });
     for (const [list, sign] of [[left, -1], [right, 1]]) {
       const edge = sign < 0 ? X(reach[0]) - 6 : X(reach[1]) + 6;
       list.forEach((h, i) => {

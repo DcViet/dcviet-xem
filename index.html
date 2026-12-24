@@ -10,9 +10,11 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/app-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/app-touch-180.png">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="dcviet">
+<script src="theme-early.js"></script>
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/"}}</script>
 </head>
@@ -30,6 +32,7 @@
   <span class="chip" id="chipStd">TCVN 5574:2018</span>
   <span class="sep"></span>
   <span class="live" id="modeNote"></span>
+  <button class="tone" id="tone" title="Chế độ sáng / tối" aria-label="Chế độ sáng / tối"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
   <button class="openpack" id="openPack" hidden>Mở gói xem</button>
   <input type="file" id="packFile" hidden>
 </header>

@@ -4,8 +4,9 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
 import { buildCage, setText } from './cage3d.js';
 import { TINT, CURVE, fmt } from './forces.js';
+import { tone, tinted, isLight } from './theme.js';
 
-const COLORS = { passed: 0x32f0a4, failed: 0xff5468, stale: 0xffb340, incomplete: 0xffb340, notcalculated: 0x8fa0ba };
+const COLORS = tinted({ passed: 0x32f0a4, failed: 0xff5468, stale: 0xffb340, incomplete: 0xffb340, notcalculated: 0x8fa0ba });
 const M = 0.001; // mm -> m (scene unit). ETABS is Z-up, three.js Y-up: (x, y, z) -> (x, z, -y).
 const toScene = (x, y, z) => new THREE.Vector3(x * M, z * M, -y * M);
 
@@ -21,9 +22,12 @@ export function createView3d(host, { onPick, onHover }) {
   controls.autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches; controls.autoRotateSpeed = 0.55;
   controls.addEventListener('start', () => { controls.autoRotate = false; });
   scene.fog = new THREE.FogExp2(0x070a10, 0.006);
-  scene.add(new THREE.HemisphereLight(0x9fc0ff, 0x0a0f18, 0.9));
+  const sky = new THREE.HemisphereLight(0x9fc0ff, 0x0a0f18, 0.9); scene.add(sky);
   const sun = new THREE.DirectionalLight(0xbfd6ff, 1.1); sun.position.set(30, 60, 20); scene.add(sun);
   const rim = new THREE.DirectionalLight(0xa78bfa, 0.8); rim.position.set(-40, 25, -30); scene.add(rim);
+  /** The haze and the lights of the light or dark page; what is drawn takes its colours when it is built. */
+  function relight() { scene.fog.color.setHex(tone(0x070a10)); sky.groundColor.setHex(tone(0x0a0f18)); sky.color.setHex(isLight() ? 0xffffff : 0x9fc0ff); sky.intensity = isLight() ? 1.6 : 0.9; rim.intensity = isLight() ? 0.3 : 0.8; }
+  relight();
 
   const root = new THREE.Group(), detail = new THREE.Group(), forces = new THREE.Group(); scene.add(root, detail, forces);
   let curtains = [], labels = [];
@@ -48,7 +52,7 @@ export function createView3d(host, { onPick, onHover }) {
     const cp = b.CardinalPoint, up = cp >= 1 && cp <= 3 ? h / 2 : (cp >= 4 && cp <= 6) || cp === 10 || cp === 11 ? 0 : -h / 2;
     mesh.position.copy(s.clone().add(e).multiplyScalar(0.5)).add(new THREE.Vector3(0, up, 0));
     mesh.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir.normalize());
-    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: 0xdff4ff, transparent: true, opacity: faded ? 0.1 : 0.4 }));
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: tone(0xdff4ff), transparent: true, opacity: faded ? 0.1 : 0.4 }));
     mesh.add(edges);
     mesh.userData = { a: s, b: e, story, code: b.Code, section: `${b.Width}×${b.Height}`, state, baseColor: color, faded };
     return mesh;
@@ -64,14 +68,14 @@ export function createView3d(host, { onPick, onHover }) {
     });
     const t = Math.max(0.05, (slab.ThicknessMm || 150) * M);
     const mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false }),
-      new THREE.MeshStandardMaterial({ color: 0x4f78b8, emissive: 0x1a3a70, emissiveIntensity: 0.5, transparent: true, opacity: faded ? 0.05 : 0.18, depthWrite: false, side: THREE.DoubleSide }));
+      new THREE.MeshStandardMaterial({ color: tone(0x4f78b8), emissive: tone(0x1a3a70), emissiveIntensity: 0.5, transparent: true, opacity: faded ? 0.05 : 0.18, depthWrite: false, side: THREE.DoubleSide }));
     mesh.rotation.x = -Math.PI / 2; // plan (x, y) -> scene (x, -z)
     mesh.position.y = z * M - t;    // slab top at the story level
     return mesh;
   }
 
   function verticalMesh(v, faded) {
-    const mat = new THREE.MeshStandardMaterial({ color: v.Kind === 'Wall' ? 0xb4c2d8 : 0xc7d4e8, roughness: 0.5, metalness: 0.2, transparent: true, opacity: faded ? 0.1 : 0.82 });
+    const mat = new THREE.MeshStandardMaterial({ color: v.Kind === 'Wall' ? tone(0xb4c2d8) : tone(0xc7d4e8), roughness: 0.5, metalness: 0.2, transparent: true, opacity: faded ? 0.1 : 0.82 });
     const height = Math.max(0.01, (v.TopZ - v.BottomZ) * M); let mesh;
     if (v.Kind === 'Wall') {
       const a = toScene(v.StartX, v.StartY, 0), c = toScene(v.EndX, v.EndY, 0), len = a.distanceTo(c); if (len < 1e-6) return null;
@@ -83,7 +87,7 @@ export function createView3d(host, { onPick, onHover }) {
       mesh.position.set(v.CenterX * M, (v.BottomZ + v.TopZ) / 2 * M, -v.CenterY * M);
       mesh.rotation.y = (v.Rotation || 0) * Math.PI / 180; // plan rotation, counter-clockwise seen from above
     }
-    mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: 0xdff4ff, transparent: true, opacity: faded ? 0.06 : 0.28 })));
+    mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: tone(0xdff4ff), transparent: true, opacity: faded ? 0.06 : 0.28 })));
     return mesh;
   }
 
@@ -99,7 +103,7 @@ export function createView3d(host, { onPick, onHover }) {
     }
     if (!box.isEmpty()) {
       const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
-      const grid = new THREE.GridHelper(Math.max(size.x, size.z) * 1.6 + 10, 40, 0x3f6f9c, 0x1b2a40);
+      const grid = new THREE.GridHelper(Math.max(size.x, size.z) * 1.6 + 10, 40, tone(0x3f6f9c), tone(0x1b2a40));
       grid.position.set(c.x, box.min.y - 0.01, c.z); root.add(grid);
       if (framed !== activeStory) { const near = active.isEmpty() ? box : active; frame(near.getCenter(new THREE.Vector3()), near.getSize(new THREE.Vector3())); framed = activeStory; }
     }
@@ -169,11 +173,11 @@ export function createView3d(host, { onPick, onHover }) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(areas[state], 3));
       forces.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: TINT[state], transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false })));
     }
-    if (curve.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(curve, 3)); forces.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: CURVE, transparent: true, opacity: 0.95 }))); }
+    if (curve.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(curve, 3)); forces.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: tone(CURVE), transparent: true, opacity: 0.95 }))); }
     labels.sort((p, q) => Math.abs(q.v) - Math.abs(p.v));
     for (const l of labels) {
       const cv = document.createElement('canvas'), x = cv.getContext('2d'), font = '700 26px "JetBrains Mono","Cascadia Mono",Consolas,monospace'; x.font = font;
-      cv.width = Math.ceil(x.measureText(l.text).width) + 12; cv.height = 36; x.font = font; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 8; x.strokeStyle = '#070b12'; x.strokeText(l.text, 6, 19); x.fillStyle = '#fff'; x.fillText(l.text, 6, 19);
+      cv.width = Math.ceil(x.measureText(l.text).width) + 12; cv.height = 36; x.font = font; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 8; x.strokeStyle = tone('#070b12'); x.strokeText(l.text, 6, 19); x.fillStyle = tone('#ffffff'); x.fillText(l.text, 6, 19);
       l.w = cv.width / 2; l.h = cv.height / 2;
       const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace;
       l.sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, sizeAttenuation: false, depthTest: false, fog: false })); l.sprite.position.copy(l.pos); l.sprite.renderOrder = 5; l.sprite.center.set(0.5, l.sign > 0 ? 1.1 : -0.1); forces.add(l.sprite);
@@ -229,8 +233,8 @@ export function createView3d(host, { onPick, onHover }) {
       m.visible = !drawn.has(m.userData.story + '\u0000' + m.userData.code); m.material.depthWrite = !quiet;
       const on = selectedKey && selectedKey === m.userData.story + '\u0000' + m.userData.code;
       if (m.userData.faded) continue;
-      const own = curtains.length ? 0x5f7596 : m.userData.baseColor; // beside the diagrams, which carry the check, the beam itself is neutral (as on the plan)
-      m.material.color.setHex(own); m.material.emissive?.setHex(on ? 0xffffff : own);
+      const own = curtains.length ? tone(0x5f7596) : m.userData.baseColor; // beside the diagrams, which carry the check, the beam itself is neutral (as on the plan)
+      m.material.color.setHex(own); m.material.emissive?.setHex(on ? (isLight() ? 0x00a3c7 : 0xffffff) : own);
       m.material.emissiveIntensity = on ? 0.7 : 0.28;
     }
   }
@@ -299,7 +303,7 @@ export function createView3d(host, { onPick, onHover }) {
 
   function loop() { if (!running) return; step(); controls.update(); placeLabels(); renderer.render(scene, camera); raf = requestAnimationFrame(loop); }
   return {
-    setData, select, resize, setDetail, setForces, setShow, light,
+    setData, select, resize, relight, setDetail, setForces, setShow, light,
     reframe() { framed = false; },
     start() { if (!running) { running = true; resize(); loop(); } },
     stop() { running = false; cancelAnimationFrame(raf); },

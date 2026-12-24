@@ -1,11 +1,12 @@
 // The concrete and the bars of one beam (beam__rebar-model), drawn at their real size. Pure drawing: every line, bend, hook and place is dcviet's own.
 // Frame of the data, mm: X from end I to end J, Y to the right looking from I to J, Z up from the top face. Local scene axes: x = X, y = Z, z = Y.
 import * as THREE from 'three';
+import { tone, tinted } from './theme.js';
 
-export const ROLES = {
+export const ROLES = tinted({
   Top: { vn: 'Thép trên', color: 0x5aa9ff }, Bottom: { vn: 'Thép dưới', color: 0xff9a4a }, Side: { vn: 'Thép giữa', color: 0xb6dd4e },
   ClosedTie: { vn: 'Đai', color: 0xc9d3e4 }, CrossTie: { vn: 'Đai C', color: 0xc08bff },
-};
+});
 const M = 0.001, SIDES = 8;
 
 /** A tube round a line of points: a ring at each point, turned as little as possible from the one before, and a flat cap at both ends. */
@@ -53,9 +54,9 @@ export function buildCage(line) {
   g.add(concrete, edges);
   for (const b of boxes) {
     const geo = new THREE.BoxGeometry((b.X1 - b.X0) * M, (b.Z1 - b.Z0) * M, (b.Y1 - b.Y0) * M), at = [((b.X0 + b.X1) / 2 - cx) * M, ((b.Z0 + b.Z1) / 2 - cz) * M, ((b.Y0 + b.Y1) / 2 - cy) * M];
-    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x9fb4d0, roughness: 0.9, transparent: true, opacity: 0.13, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: tone(0x9fb4d0), roughness: 0.9, transparent: true, opacity: 0.13, depthWrite: false, fog: false, side: THREE.DoubleSide }));
     m.position.set(...at); m.renderOrder = 2; concrete.add(m);
-    const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0xcfe6ff, transparent: true, opacity: 0.45, fog: false }));
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: tone(0xcfe6ff), transparent: true, opacity: 0.45, fog: false }));
     e.position.set(...at); edges.add(e);
   }
   const mat4 = new THREE.Matrix4();
