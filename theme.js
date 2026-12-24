@@ -5,7 +5,7 @@ export const isLight = () => root.dataset.theme === 'light';
 
 const LIGHT = {
   '#32f0a4': '#08804f', '#ff5468': '#cf2338', '#ffb340': '#a86400', '#8fa0ba': '#7d8da6', // passed, failed, to calculate again, not calculated (3D)
-  '#4da3ff': '#1768c4', '#5aa9ff': '#1768c4', '#5cb0ff': '#1768c4', '#ffa03a': '#a65000', '#ff9a4a': '#a65000', '#b6dd4e': '#5c7d0c', '#c9d3e4': '#55627a', '#c08bff': '#7a3fd0', // bars
+  '#4da3ff': '#1768c4', '#5aa9ff': '#1768c4', '#5cb0ff': '#1768c4', '#5b9bd5': '#2f6fae', '#ffa03a': '#a65000', '#ff9a4a': '#a65000', '#b6dd4e': '#5c7d0c', '#c9d3e4': '#55627a', '#c08bff': '#7a3fd0', // bars
   '#c58bff': '#7a3fd0', '#3ddc84': '#14804a', '#3fd0d0': '#08777d', '#8a94a8': '#626d80', '#e0b48a': '#80552a', '#ffcf5a': '#8a6500', // comparison with the next beam, laps to look at
   '#ffffff': '#0f1a2a', '#a9b8cd': '#3d4a60', '#070b12': '#ffffff', '#cfe4ff': '#23405f', '#5f7596': '#8496b0', '#7df3ff': '#00708a', // texts and their halo, diagram line, quiet beam, accent
   '#2a4a7a': '#8fb0dc', '#4f78b8': '#6f93c6', '#1a3a70': '#7f9fcb', '#dbe6f6': '#46556d', '#b4c2d8': '#8d9bb0', '#c7d4e8': '#7c8aa0', // slabs, walls, columns

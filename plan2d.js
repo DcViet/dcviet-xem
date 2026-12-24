@@ -3,7 +3,7 @@
 import { TINT, CURVE, fmt } from './forces.js';
 import { tone, tinted } from './theme.js';
 const NS = 'http://www.w3.org/2000/svg';
-const COLORS = tinted({ passed: '#32f0a4', failed: '#ff5468', stale: '#ffb340', incomplete: '#ffb340', notcalculated: '#6b7789' });
+const COLORS = tinted({ passed: '#32f0a4', failed: '#ff5468', stale: '#ffb340', incomplete: '#ffb340', notcalculated: '#6b7789', plain: '#5b9bd5' }); // plain: this reader is not given the check results
 const el = (name, attrs = {}, parent) => { const e = document.createElementNS(NS, name); for (const k in attrs) e.setAttribute(k, attrs[k]); parent?.appendChild(e); return e; };
 const stateOf = (v) => String(typeof v === 'number' ? ['notcalculated', 'incomplete', 'passed', 'failed', 'stale'][v] : v || 'notcalculated').toLowerCase();
 const pts = (s) => String(s || '').split('|').map((p) => p.split(';').map(Number)).filter((p) => p.length === 2 && p.every(Number.isFinite));

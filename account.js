@@ -25,7 +25,12 @@ export async function signIn(email, password) {
   catch (e) { throw e.status === 401 ? failure('Email hoặc mật khẩu không đúng.', 401) : e.status === 429 ? failure('Thử sai nhiều lần. Đợi một phút rồi thử lại.', 429) : e; }
 }
 export async function signOut() { await call('DELETE', 'session'); account.state = 'out'; account.user = null; }
-/** The projects this person may see: [{ id, name, number, builtUtc }]. */
+/** The projects this person may see: [{ id, name, number, builtUtc, role, manages }]; role is a name to show, manages: may change who sees it. */
 export const projects = async () => (await (await call('GET', 'projects')).json()).projects || [];
-/** The view package last published for a project. */
+/** The view package last published for a project, holding only what this person's role may see (the server filters it). */
 export const projectPackage = async (id) => (await call('GET', `projects/${encodeURIComponent(id)}/package`)).blob();
+/** Who sees a project, for its manager: { people: [{ email, name, role, manages }], roles: [{ id, name, sees }] }. The changes answer with the new list. */
+const peoplePath = (id, email) => `projects/${encodeURIComponent(id)}/people` + (email ? '/' + encodeURIComponent(email) : '');
+export const peopleOf = async (id) => (await call('GET', peoplePath(id))).json();
+export const setPerson = async (id, email, role) => (await call('PUT', peoplePath(id, email), { role })).json();
+export const removePerson = async (id, email) => (await call('DELETE', peoplePath(id, email))).json();

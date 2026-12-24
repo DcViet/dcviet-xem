@@ -6,7 +6,7 @@ import { buildCage, setText } from './cage3d.js';
 import { TINT, CURVE, fmt } from './forces.js';
 import { tone, tinted, isLight } from './theme.js';
 
-const COLORS = tinted({ passed: 0x32f0a4, failed: 0xff5468, stale: 0xffb340, incomplete: 0xffb340, notcalculated: 0x8fa0ba });
+const COLORS = tinted({ passed: 0x32f0a4, failed: 0xff5468, stale: 0xffb340, incomplete: 0xffb340, notcalculated: 0x8fa0ba, plain: 0x5b9bd5 }); // plain: this reader is not given the check results
 const M = 0.001; // mm -> m (scene unit). ETABS is Z-up, three.js Y-up: (x, y, z) -> (x, z, -y).
 const toScene = (x, y, z) => new THREE.Vector3(x * M, z * M, -y * M);
 

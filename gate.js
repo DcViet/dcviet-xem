@@ -1,5 +1,5 @@
-// The screen in front of the page: sign in, then choose a project. Drawing and typing only; the server is in account.js.
-import { account, signIn, signOut, projects } from './account.js';
+// The screen in front of the page: sign in, choose a project, and for the manager of a project: who sees it. Drawing and typing only; the server is in account.js.
+import { account, signIn, signOut, projects, peopleOf, setPerson, removePerson } from './account.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const GLYPH = '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M4 5h16M4 19h16M12 5v14"/><path d="M7 9l-3 3 3 3M17 9l3 3-3 3"/></svg>';
 
@@ -24,7 +24,7 @@ export function createGate(host, on) {
     host.innerHTML = `<div class="gate-art">${picture()}</div><section class="gate-card" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="gateTitle"><header><span class="brand">${GLYPH}<b>dcviet</b></span><button type="button" class="tone" data-act="theme" title="Chế độ sáng / tối" aria-label="Chế độ sáng / tối"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button></header>${inner}</section>`;
     lock(true); host.querySelector('.gate-card').focus({ preventScroll: true }); // the keys (Esc, Tab) work from here, and a screen reader reads the title
   };
-  const say = (text) => { const e = host.querySelector('.gate-say'); if (e) { e.textContent = text || ''; e.hidden = !text; } };
+  const say = (text, good = false) => { const e = host.querySelector('.gate-say'); if (e) { e.textContent = text || ''; e.hidden = !text; e.classList.toggle('good', good); if (text) e.scrollIntoView({ block: 'nearest' }); } };
   const busy = (button, text) => { const was = button.textContent; button.textContent = text; button.disabled = true; return () => { button.textContent = was; button.disabled = false; }; };
 
   function signInFace(message = '', canClose = false) {
@@ -48,11 +48,45 @@ export function createGate(host, on) {
     const box = host.querySelector('.gate-list');
     try { list = await projects(); } catch (e) { if (account.state === 'out') return signInFace('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.'); box.innerHTML = '<button type="button" class="quiet" data-act="again">Đọc lại danh sách</button>'; return say(e.message); }
     const day = (t) => { const d = new Date(t); return Number.isNaN(d.getTime()) ? '' : 'đăng ' + d.toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
-    if (box.isConnected) box.innerHTML = list.length ? list.map((p, i) => `<button type="button" class="proj" data-act="open" data-i="${i}"><b>${esc(p.name)}</b><span>${esc([p.number, day(p.builtUtc)].filter(Boolean).join(' · '))}</span></button>`).join('') : '<p class="dim">Chưa có dự án nào được chia sẻ cho bạn. Hỏi kỹ sư phụ trách để được thêm vào.</p>';
+    if (box.isConnected) box.innerHTML = list.length ? list.map((p, i) => `<div class="row"><button type="button" class="proj" data-act="open" data-i="${i}"><b>${esc(p.name)}</b><span>${esc([p.role, p.number, day(p.builtUtc)].filter(Boolean).join(' · '))}</span></button>${p.manages ? `<button type="button" class="side" data-act="share" data-i="${i}" aria-label="Chia sẻ dự án ${esc(p.name)}">Chia sẻ</button>` : ''}</div>`).join('') : '<p class="dim">Chưa có dự án nào được chia sẻ cho bạn. Hỏi kỹ sư phụ trách để được thêm vào.</p>';
+  }
+
+  // ---- Who sees a project ----
+  let shared = null, team = { people: [], roles: [] }, wasClosable = false;
+  const options = (now) => team.roles.map((r) => `<option value="${esc(r.id)}"${r.id === now ? ' selected' : ''}>${esc(r.name)}</option>`).join('');
+  const expired = () => (account.state === 'out' ? (signInFace('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.'), true) : false);
+  async function shareFace(p) {
+    shared = p; wasClosable = closable; closable = false;
+    frame(`<h1 id="gateTitle">Chia sẻ</h1><p class="dim">${esc(p.name)}</p><p class="gate-say" role="alert" hidden></p><div class="gate-list people" aria-live="polite"><p class="dim">Đang đọc danh sách…</p></div>
+      <form novalidate data-form="add" hidden><label for="addMail">Thêm người bằng email</label><input id="addMail" name="email" type="email" autocomplete="off" autocapitalize="none" spellcheck="false">
+        <label for="addRole">Vai trò</label><select id="addRole" name="role"></select><p class="dim sees"></p><button class="go" type="submit">Thêm vào dự án</button></form>
+      <button type="button" class="quiet" data-act="list">Quay lại danh sách dự án</button>`);
+    try { team = await peopleOf(p.id); } catch (e) { if (expired()) return; host.querySelector('.people').innerHTML = ''; return say(e.message); }
+    if (shared !== p || !host.querySelector('.people')) return;
+    host.querySelector('#addRole').innerHTML = '<option value="">Chọn vai trò</option>' + options(null); host.querySelector('[data-form=add]').hidden = false; drawPeople();
+  }
+  function drawPeople() {
+    host.querySelector('.people').innerHTML = team.people.map((m, i) => { const me = m.email === account.user?.email;
+      return `<div class="row person"><span><b>${esc(m.name || m.email)}</b><small>${esc(m.email)}${m.manages ? ' · quản lý' : ''}</small></span>${me ? `<em>${esc(team.roles.find((r) => r.id === m.role)?.name)}</em>` : `<select data-person="${i}" aria-label="Vai trò của ${esc(m.name || m.email)}">${options(m.role)}</select><button type="button" class="side" data-act="drop" data-i="${i}" aria-label="Bỏ ${esc(m.name || m.email)} khỏi dự án">Bỏ</button>`}</div>`; }).join('');
+  }
+  host.addEventListener('change', async (e) => {
+    if (e.target.id === 'addRole') { const r = team.roles.find((x) => x.id === e.target.value); host.querySelector('.sees').textContent = r ? 'Xem được: ' + r.sees.join('; ') + '.' : ''; return; }
+    const m = team.people[e.target.dataset.person]; if (!m) return; e.target.disabled = true; say('');
+    try { team = await setPerson(shared.id, m.email, e.target.value); drawPeople(); say(`Đã đổi vai trò của ${m.name || m.email}. Có hiệu lực từ lần mở dự án kế tiếp.`, true); }
+    catch (x) { if (!expired()) { drawPeople(); say(x.message); } }
+  });
+  async function addPerson(f) {
+    const mail = f.email.value.trim().toLowerCase(), role = f.role.value, had = team.people.find((m) => m.email === mail); say('');
+    if (!mail || !f.email.checkValidity()) { say('Nhập email, ví dụ ten@congty.vn.'); return f.email.focus(); }
+    if (had) { say('Người này đã có trong dự án. Đổi vai trò ở danh sách phía trên.'); return f.email.focus(); }
+    if (!role) { say('Chọn vai trò.'); return f.role.focus(); }
+    const done = busy(f.querySelector('.go'), 'Đang thêm…');
+    try { team = await setPerson(shared.id, mail, role); drawPeople(); f.reset(); host.querySelector('.sees').textContent = ''; say(`Đã thêm ${mail}.`, true); } catch (x) { if (expired()) return; say(x.message); }
+    done();
   }
 
   host.addEventListener('submit', async (e) => {
-    e.preventDefault(); const f = e.target, mail = f.email.value.trim(), pass = f.password.value; say('');
+    e.preventDefault(); if (e.target.dataset.form === 'add') return addPerson(e.target); const f = e.target, mail = f.email.value.trim(), pass = f.password.value; say('');
     if (!mail || !f.email.checkValidity()) { say('Nhập email, ví dụ ten@congty.vn.'); return f.email.focus(); }
     if (!pass) { say('Nhập mật khẩu.'); return f.password.focus(); }
     const done = busy(f.querySelector('.go'), 'Đang đăng nhập…');
@@ -66,10 +100,17 @@ export function createGate(host, on) {
     else if (act === 'file') on.file();
     else if (act === 'back') close();
     else if (act === 'again') projectsFace(closable);
+    else if (act === 'share') shareFace(list[b.dataset.i]);
+    else if (act === 'list') projectsFace(wasClosable);
+    else if (act === 'drop') {
+      const m = team.people[b.dataset.i]; if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Bỏ hẳn?'; return; } // the second press takes the right away
+      b.disabled = true; say('');
+      try { team = await removePerson(shared.id, m.email); drawPeople(); say(`Đã bỏ ${m.name || m.email} khỏi dự án.`, true); } catch (x) { if (!expired()) { drawPeople(); say(x.message); } }
+    }
     else if (act === 'open') {
-      const p = list[b.dataset.i]; say(''); b.classList.add('wait'); host.querySelectorAll('.proj').forEach((x) => { x.disabled = true; });
+      const p = list[b.dataset.i]; say(''); b.classList.add('wait'); host.querySelectorAll('.row button').forEach((x) => { x.disabled = true; });
       try { await on.project(p.id, p.name); close(); }
-      catch (x) { if (account.state === 'out') return signInFace('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.'); b.classList.remove('wait'); host.querySelectorAll('.proj').forEach((y) => { y.disabled = false; }); say(x.message); }
+      catch (x) { if (account.state === 'out') return signInFace('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.'); b.classList.remove('wait'); host.querySelectorAll('.row button').forEach((y) => { y.disabled = false; }); say(x.message); }
     } else if (act === 'out') {
       const done = busy(b, 'Đang đăng xuất…');
       try { await signOut(); on.left(); } catch (x) { done(); say(x.message); } // still signed in: say so rather than look signed out
@@ -77,9 +118,10 @@ export function createGate(host, on) {
   });
   addEventListener('keydown', (e) => {
     if (host.hidden) return;
+    if (e.key === 'Escape' && host.querySelector('.people')) return projectsFace(wasClosable);
     if (e.key === 'Escape' && closable) { e.stopPropagation(); return close(); }
     if (e.key !== 'Tab') return; // the page behind is out of reach while this screen is up
-    const all = [...host.querySelectorAll('button,input')].filter((x) => !x.matches(':disabled') && x.offsetParent), first = all[0], last = all[all.length - 1];
+    const all = [...host.querySelectorAll('button,input,select')].filter((x) => !x.matches(':disabled') && x.offsetParent), first = all[0], last = all[all.length - 1];
     if (!host.contains(document.activeElement)) { e.preventDefault(); first.focus(); } else if (e.shiftKey && (document.activeElement === first || document.activeElement.matches('.gate-card'))) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   });
   function close() { lock(false); host.innerHTML = ''; }
