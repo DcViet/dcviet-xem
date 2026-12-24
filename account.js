@@ -3,9 +3,9 @@
 export const account = { state: 'none', user: null }; // none: no sign-in server behind this page · out: not signed in · in: signed in
 
 const failure = (message, status) => Object.assign(new Error(message), { status });
-async function call(method, path, body) {
-  let r;
-  try { r = await fetch('/api/' + path, { method, cache: 'no-store', credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body && JSON.stringify(body) }); }
+async function call(method, path, body, headers = {}) {
+  let r; const file = body instanceof Blob;
+  try { r = await fetch('/api/' + path, { method, cache: 'no-store', credentials: 'same-origin', headers: { ...(body && { 'Content-Type': file ? 'application/octet-stream' : 'application/json' }), ...headers }, body: body && (file ? body : JSON.stringify(body)) }); }
   catch { throw failure('Không nối được máy chủ. Kiểm tra mạng rồi thử lại.', 0); }
   if (r.ok) return r;
   const told = await r.json().then((j) => (typeof j?.error === 'string' ? j.error : ''), () => '');
@@ -25,12 +25,34 @@ export async function signIn(email, password) {
   catch (e) { throw e.status === 401 ? failure('Email hoặc mật khẩu không đúng.', 401) : e.status === 429 ? failure('Thử sai nhiều lần. Đợi một phút rồi thử lại.', 429) : e; }
 }
 export async function signOut() { await call('DELETE', 'session'); account.state = 'out'; account.user = null; }
-/** The projects this person may see: [{ id, name, number, builtUtc, role, manages }]; role is a name to show, manages: may change who sees it. */
+/** The projects this person may see: [{ id, name, number, role, manages, version, builtUtc, issuedUtc }]; role is a name to show; version: the one this person is given, null when none is issued for them yet. */
 export const projects = async () => (await (await call('GET', 'projects')).json()).projects || [];
-/** The view package last published for a project, holding only what this person's role may see (the server filters it). */
+/** The view package of a project for this person (the last published, or for construction the last issued), holding only what this person's role may see (the server filters it). */
 export const projectPackage = async (id) => (await call('GET', `projects/${encodeURIComponent(id)}/package`)).blob();
-/** Who sees a project, for its manager: { people: [{ email, name, role, manages }], roles: [{ id, name, sees }] }. The changes answer with the new list. */
+/** Who sees a project, for its manager: { people: [{ email, name, role, manages, pending, canInvite }], roles: [{ id, name, sees, issuedOnly }] }. The changes answer with the new list, and with the code of a one-time
+ *  link (invite) when the person has no account yet: it is told once and kept nowhere. right: { role, manages }. */
 const peoplePath = (id, email) => `projects/${encodeURIComponent(id)}/people` + (email ? '/' + encodeURIComponent(email) : '');
 export const peopleOf = async (id) => (await call('GET', peoplePath(id))).json();
-export const setPerson = async (id, email, role) => (await call('PUT', peoplePath(id, email), { role })).json();
+export const setPerson = async (id, email, right) => (await call('PUT', peoplePath(id, email), right)).json();
+export const inviteAgain = async (id, email) => (await call('POST', peoplePath(id, email) + '/invite', {})).json();
 export const removePerson = async (id, email) => (await call('DELETE', peoplePath(id, email))).json();
+/** An invitation by its one-time code: { email, name, known }; known: the account exists and only gets a new password. */
+export const invitation = async (token) => (await call('POST', 'invite', { token })).json();
+export async function acceptInvitation(token, name, password) { account.user = (await (await call('POST', 'invite', { token, name, password })).json()).user; account.state = 'in'; }
+export const changePassword = (old, password) => call('POST', 'password', { old, password });
+/** The versions of a project for its manager, newest first: [{ n, builtUtc, uploadedUtc, by, beams: { passed, failed ... }, issuedUtc, issuedBy }]. */
+const versionPath = (id) => `projects/${encodeURIComponent(id)}/versions`;
+export const versionsOf = async (id) => (await call('GET', versionPath(id))).json();
+export const publishVersion = async (id, file) => (await call('POST', versionPath(id), file)).json();
+export const issueVersion = async (id, n, yes) => (await call(yes ? 'PUT' : 'DELETE', `${versionPath(id)}/${n}/issue`)).json();
+export const createProject = async (file, name) => (await call('POST', 'projects', file, { 'X-File-Name': encodeURIComponent(name) })).json();
+
+let ear = null;
+/** Keeps an ear on the server for the open project: told({ role, version }) at once and at every change of what this person is given (role null: no longer shared; version null: none issued).
+ *  lost() when the session has ended. Another project, or null, ends the last one. */
+export function watchProject(id, told, lost) {
+  ear?.close(); ear = null; if (!id) return;
+  const e = ear = new EventSource(`/api/projects/${encodeURIComponent(id)}/events`);
+  e.onmessage = (m) => { if (ear === e) told(JSON.parse(m.data)); };
+  e.onerror = async () => { if (e.readyState !== EventSource.CLOSED || ear !== e) return; ear = null; account.state = 'none'; if (await askAccount() === 'out') lost(); else told({ role: null, version: null }); }; // a server that is only away is tried again by the browser itself
+}

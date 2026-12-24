@@ -1,24 +1,25 @@
 // Keeps the page's own files on the device, so that it opens without a network. Registered only on a plain web host (offline.js), never on the page of a running dcviet.
 // The two lines below are filled in when the page is published (dang-trang.ps1): BUILD names this set of files, FILES holds the SHA-256 of each one. Empty = keep nothing.
-const BUILD = '5513d6814648';
+const BUILD = '766ac6aac07f';
 const FILES = {
-  'account.js': '1ba3013d6d3f7e104291180f059f3d838c792ebb8d8bc8f0206e87999e45dc84',
-  'app.js': 'bf83873aade434a2c5cd4c864a53ce05e4e20d5fcca18301d261ce395853bb35',
+  'account.js': '185a87ae29b763c763ee8f564052793e22727a4d9c7cf6c304f6d8c6440a3b4d',
+  'app.js': 'cd02a9669d18f3b2806c605a80a174726d7bf73720dcf29e541193690f070990',
   'beamwin.js': '0de469734988b603caa44b31f0c312e9a78c13571bba417f57f362e36c8c6573',
   'cage3d.js': 'cb849cdc0800e15981a7f70f0a6fc79f35ded002e2a60edd22d1c379e599bbe5',
   'demo-bars.js': 'e157d8f0fe687406a998988f6e6f6ae4bb854ee06086251308ce6ef72f941516',
   'forces.js': '34bf66fcdc65fd23d2f25620aef4c3a83db4ddb752f9213ceeb0e3168537eb6a',
-  'gate.js': '4ffcff6eda3ca3bca98de61851cbbdb5292c38197abfc27207fa73ce51c1fc20',
+  'gate.js': 'db53c4de218512c7739de02b85ebebba66517186cc7e478cc3103c698e18e03b',
   'icons/app-192.png': '4fd170002944ed32ec34f9c2ec5fcce16ff6b4937bd51ebc32d59312b04773c0',
   'icons/app-512.png': '821e282ea3e99a52255f2a18883abaabb2405d2352372a26b5dc3692689c9df4',
   'icons/app-maskable-512.png': 'd0ea37b01cc26640573a7530447a550a76b1875cb5f96da0e8b01a15568db212',
   'icons/app-touch-180.png': 'b220e173ab78c42dfd435606fc956dec0ccd9a9daf64224a76095106037e4701',
   'index.html': '9a4d35e95b4c9cf1b82d9e09205cac05e55d6e97da27fca636e934e8ac451743',
+  'manage.js': 'e3a4fb283b291cecd886de863ddbdc1052343c2474e62b1d379e829355c3450e',
   'manifest.webmanifest': 'e2f25fd7f7fc4005c3757103572418a0c866669837801c55b06353a7adb2e9a4',
   'offline.js': '175c307529c6891dccfeaa38bc86341b31998b073ed4f4fca9f0c2a1ffacc042',
-  'package.js': '65b02485def04bdd6e6d3ec92260d75e1fc5992dd1759d4c896b9f4558e3138c',
+  'package.js': '0f91a223b8309698c3cd8bc1085e731f690537be9b9238de734a8ff49d0fa575',
   'plan2d.js': '31b94ea2eeea00fb0b88ed1608391c6f0dedb0a782998bea68948114e7749d5a',
-  'style.css': '42c6ec51fa7be0a75c7b0eadee7fbe110eace322bfeeff7e11b95936abb6a983',
+  'style.css': 'efb9fdb62ad8b88148a207f984dbfcda0983909a480d9e1bc9f26b2ce639c3b5',
   'theme.js': '9ec9b76ebdb9d3e6255ad452f8133947b8451f57a1ac90aa2a244a70d8cca5a9',
   'theme-early.js': '7f6fab0be4b0c151c6989d17d609d504289341db1927314f3bab543d07ed0ff7',
   'vendor/three/LICENSE': '8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc',

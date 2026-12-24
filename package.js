@@ -26,7 +26,7 @@ export async function openPackage(blob, name) {
   const copy = (o) => structuredClone(o); // the page writes on what it is given (the check state of a beam): the package stays as read
   return {
     name, builtAt: new Date(root.builtUtc), app: root.app || '', projectId: root.projectId,
-    access: root.access && Array.isArray(root.access.parts) ? { name: String(root.access.name || ''), note: String(root.access.note || ''), parts: root.access.parts.map(String) } : null, // the part of the project a sign-in server gave to this role; null: everything
+    access: root.access && Array.isArray(root.access.parts) ? { role: String(root.access.role || ''), name: String(root.access.name || ''), version: Number(root.access.version) || null, issued: root.access.issuedUtc ? new Date(root.access.issuedUtc) : null, note: String(root.access.note || ''), parts: root.access.parts.map(String) } : null, // the part of the project a sign-in server gave to this role; null: everything
     /** Answers like the relay: the same tool names, arguments and objects. */
     answer(tool, args = {}) {
       const whole = own(project, tool); if (whole) return copy(whole);

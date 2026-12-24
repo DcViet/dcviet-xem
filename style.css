@@ -379,3 +379,12 @@ body.gated{overflow:hidden}
 .gate-say.good{color:var(--ok)}
 .caution{margin:6px 0 10px;color:var(--warn);line-height:1.5}
 @media (max-width:480px){.gate-card{padding:20px 18px}.gate .person{flex-wrap:wrap}.gate .person>span{flex:1 1 100%}.gate .person select{flex:1;max-width:none;font-size:16px}}
+/* the manager's screen: versions, invitations */
+.gate h2{margin:20px 0 8px;font:700 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.gate .wide{width:100%;min-height:44px;margin-top:8px}.gate .new{margin-top:4px}
+.gate .versions,.gate .people{max-height:none}.gate .versions .person{flex-wrap:nowrap}.gate .versions .person small{white-space:normal}
+.gate mark{margin-left:6px;padding:1px 8px;border-radius:999px;background:rgb(var(--okc,50 240 164)/.14);color:var(--ok);font:700 10.5px var(--mono)}.gate mark.old{background:none;color:var(--dim);font-weight:400}
+.gate .invite{padding:10px 12px;border:1px solid rgb(var(--a,125 243 255)/.35);border-radius:12px;background:rgb(var(--a,125 243 255)/.06)}.gate .invite label{line-height:1.5;margin-bottom:8px}.gate .invite input{margin:0;font-size:13px}
+.gate .proj:disabled{cursor:default}
+.gate-card>footer{flex-wrap:wrap}.gate-card>footer .acts{display:flex;gap:8px;flex-wrap:wrap}
+.gate .people .person{flex-wrap:wrap}.gate .people .person>span{flex:1 1 100%}.gate .people .person select{flex:1 1 0;min-width:0;max-width:none}

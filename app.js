@@ -7,7 +7,7 @@ import { demoBars, demoForces } from './demo-bars.js';
 import { FORCES, TINT, diagramOf, readAt, fmt } from './forces.js';
 import { createBeamWindow } from './beamwin.js';
 import { isLight, switchTheme, tinted, tone } from './theme.js';
-import { account, askAccount, projectPackage } from './account.js';
+import { account, askAccount, projectPackage, watchProject } from './account.js';
 import { createGate } from './gate.js';
 import { openPackage, EXTENSION } from './package.js';
 import { isKept, isInstalled, isApple, keepPage, pageIsKept, install, shelf } from './offline.js';
@@ -82,7 +82,7 @@ async function showPackage(blob, name, url = '') {
 /** A package the reader chose: shown, and kept on this device for the next visit where the page has no dcviet to read. */
 async function openChosen(blob, name) {
   $('shelf').close(); if (!await showPackage(blob, name)) return;
-  app.project = null; if (gate.isOpen) gate.close();
+  app.project = null; watchProject(null); if (gate.isOpen) gate.close();
   if (app.alone === false) return;
   try { await shelf.put(blob, app.pack, $('projName').textContent); say('Đã giữ gói trên máy này: lần sau mở trang là thấy, kể cả khi mất mạng.'); }
   catch { say('Trình duyệt không cho giữ gói trên máy này: lần sau phải mở lại tệp.'); }
@@ -96,7 +96,7 @@ async function load() {
     const ws = await tool('workspace__state');
     if (app.pack !== from) return; // a package was opened while dcviet was still answering
     app.ws = ws; if (!app.pack) app.alone = false;
-    app.demo = false; app.note = app.pack ? (app.pack.access?.name || 'gói xem') + ' · ' + when(app.pack.builtAt) : 'đang đọc dcviet';
+    app.demo = false; app.note = app.pack ? (app.pack.access?.version ? `${app.pack.access.name} · bản ${app.pack.access.version}` : (app.pack.access?.name || 'gói xem') + ' · ' + when(app.pack.builtAt)) : 'đang đọc dcviet';
   } catch (e) {
     if (app.pack !== from) return;
     // No dcviet behind this page (a relay without a token, a plain web host): the package last opened on this device, else the one put beside the page, when there is one.
@@ -151,7 +151,7 @@ function render() {
   document.title = 'dcviet · ' + (w.ProjectName || 'Tổng quan');
 
   $('cardEtabs').hidden = $('cardRevit').hidden = !can('noiBo'); $('cardChecks').hidden = $('cardLegend').hidden = !can('ketQua');
-  const access = app.pack?.access; $('cardAccess').hidden = !access; if (access) $('cardAccess').innerHTML = `<h3>Quyền xem</h3><p><b>${esc(access.name)}</b></p>` + caution();
+  const access = app.pack?.access; $('cardAccess').hidden = !access; if (access) $('cardAccess').innerHTML = `<h3>Quyền xem</h3><p><b>${esc(access.name)}</b></p>` + (access.version ? `<p class="dim">Bản ${access.version} · xuất ${esc(when(app.pack.builtAt))} · ${access.issued ? 'phát hành ' + esc(when(access.issued)) : 'chưa phát hành cho thi công'}</p>` : '') + caution();
   $('cardEtabs').innerHTML = status(w.EtabsConnected ? 'ok' : 'idle', 'ETABS', (app.pack ? '' : kv('Kết nối', w.EtabsConnected ? 'đang nối' : 'không')) + kv('Dầm đã nhập', w.ImportedBeams) + (w.Model ? `<p class="dim path" title="${esc(w.Model)}">${esc(w.Model)}</p>` : ''));
   $('cardRevit').innerHTML = status(w.RevitSession ? 'ok' : 'idle', 'Revit', (app.pack ? '' : kv('Kết nối', w.RevitSession || 'không')) + kv('Dầm đã đọc', w.RevitBeamsRead));
   $('cardMat').innerHTML = status('info', 'Thiết kế', kv('Bê tông', w.Concrete) + kv('Thép dọc', w.LongitudinalSteel) + kv('Đai', [w.StirrupSteel1, w.StirrupSteel2].filter(Boolean).join(' / ')) + kv('Lớp bảo vệ', w.Cover != null ? w.Cover + ' mm' : null) + (can('noiLuc') ? kv('Tổ hợp ULS', w.UlsCombo) + kv('F1 / F2', [w.F1Combo, w.F2Combo].filter(Boolean).join(' / ')) : ''));
@@ -531,7 +531,7 @@ const commands = [
   { t: 'Đổi sang chế độ sáng', when: () => !isLight(), f: retone },
   { t: 'Đổi sang chế độ tối', when: isLight, f: retone },
   { t: 'Làm mới dữ liệu', f: async () => {
-    if (app.project) return openProject(app.project.id, app.project.name).then(() => say('Đã đọc lại bản đăng mới nhất.'), (e) => (account.state === 'out' ? gate.signIn('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.') : say(e.message)));
+    if (app.project) return openProject(app.project.id, app.project.name, true).then(() => say('Đã đọc lại bản đăng mới nhất.'), (e) => (account.state === 'out' ? gate.signIn('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.') : say(e.message)));
     if (app.pack && !app.pack.url) return say('Gói xem không tự đổi. Muốn số mới, xuất lại gói từ dcviet rồi mở gói đó.');
     if (app.pack) { const r = await fetch(app.pack.url).catch(() => null); if (r?.ok) await showPackage(await r.blob(), app.pack.name, app.pack.url); else say('Chưa tải lại được gói xem.'); return; }
     forget(); await load();
@@ -588,13 +588,24 @@ async function refreshShown() {
 }
 // Sign-in: only where a sign-in server stands behind the page. The rest of the page does not know where a package came from.
 /** Shows the package last published for a project. Throws with a message for the reader; the screen then stays as it was. It is not kept on this device: who may see it is the server's to say each time. */
-async function openProject(id, name) {
+async function openProject(id, name, keep = false) {
+  const at = keep ? { story: app.story, code: beamsOf()[app.sel]?.Code, win: app.win?.isOpen } : null;
   const blob = await projectPackage(id); if (!await showPackage(blob, name)) throw new Error('Không mở được gói của dự án này. Báo kỹ sư phụ trách đăng lại.');
-  app.project = { id, name }; try { sessionStorage.setItem('dcviet-project', JSON.stringify(app.project)); } catch { /* the list is shown again after a reload */ }
+  if (at?.story && (app.ws.Stories || []).some((s) => s.Name === at.story && s.TableBeams)) { await loadStory(at.story); const i = beamsOf().findIndex((b) => b.Code === at.code); app.sel = i < 0 ? null : i; render(); if (at.win) await openBeam(); }
+  app.project = { id, name }; if (!keep) watchProject(id, serverTold, () => leave('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.')); try { sessionStorage.setItem('dcviet-project', JSON.stringify(app.project)); } catch { /* the list is shown again after a reload */ }
+}
+/** Leaves the project for good: the page starts again, so that nothing of it stays in memory, and says why. */
+function leave(why = '') { watchProject(null); try { sessionStorage.removeItem('dcviet-project'); if (why) sessionStorage.setItem('dcviet-why', why); } catch { /* it starts again without a word */ } location.reload(); }
+/** The server has another version, or another right, for the project on the screen: shown in place, on the same story and beam. */
+async function serverTold({ role, version }) {
+  const open = app.project, now = app.pack?.access; if (!open || !now) return;
+  if (!role) return leave('Dự án này không còn được chia sẻ cho bạn.'); if (!version) return leave('Bản phát hành đã được thu hồi. Hiện chưa có bản nào để xem.');
+  if (role === now.role && version === now.version) return;
+  try { await openProject(open.id, open.name, true); say(role !== now.role ? `Quyền của bạn vừa đổi: ${app.pack.access.name}.` : version > now.version ? `Có bản ${version}: trang vừa cập nhật.` : `Bản ${now.version} đã được thu hồi: trang quay về bản ${version}.`); } catch (e) { say(e.message); }
 }
 const gate = createGate($('gate'), {
   project: openProject, file: () => $('packFile').click(), theme: retone,
-  left() { try { sessionStorage.removeItem('dcviet-project'); } catch { /* nothing kept */ } location.reload(); }, // nothing of the project stays in the memory of the page
+  left: () => leave(),
 });
 $('who').addEventListener('click', () => (account.state === 'in' ? gate.projects(!!app.pack) : gate.signIn('', !!app.pack)));
 /** The round button of the person signed in (the first letter of the given name), or the way back to the sign-in screen. */
@@ -604,12 +615,14 @@ function drawWho() {
 }
 async function start() {
   if (isKept() || await askAccount() === 'none') { if (location.hash === '#dang-nhap') gate.signIn(); return load(); }
-  app.alone = false; if (account.state === 'out') return gate.signIn();
+  app.alone = false; let why = ''; try { why = sessionStorage.getItem('dcviet-why') || ''; sessionStorage.removeItem('dcviet-why'); } catch { /* no word */ }
+  const code = /^#moi=([\w-]+)$/.exec(location.hash)?.[1]; if (code) { history.replaceState(null, '', location.pathname); return gate.invite(code); } // the code does not stay in the address bar
+  if (account.state === 'out') return gate.signIn(why);
   let last = null; try { last = JSON.parse(sessionStorage.getItem('dcviet-project')); } catch { /* none */ }
   if (last?.id) try { return await openProject(last.id, last.name); } catch { /* no longer shared, or the server is away: the list says */ }
-  await gate.projects();
+  await gate.projects(false, why);
 }
-addEventListener('hashchange', () => { if (location.hash === '#dang-nhap' && account.state === 'none') gate.signIn(); });
+addEventListener('hashchange', () => { if (location.hash === '#dang-nhap' && account.state === 'none') gate.signIn(); else if (location.hash.startsWith('#moi=') && account.state !== 'none') location.reload(); });
 // A view package: chosen from the button, or dropped anywhere on the page.
 $('openPack').addEventListener('click', () => openShelf());
 // The sheet of the packages kept here: open one, delete one, choose a file, install the page. With nothing to show in it, the button goes straight to the file.
