@@ -1,0 +1,178 @@
+// Real plan of one story (SVG): slabs, beams, columns and walls at their true coordinates. Drawing only: every number comes from dcviet.
+// ETABS (x, y) -> SVG (x, -y) so that +Y points up the screen. Zoom with the wheel, pan by dragging, click a beam to select it.
+import { TINT, CURVE, fmt } from './forces.js';
+const NS = 'http://www.w3.org/2000/svg';
+const COLORS = { passed: '#32f0a4', failed: '#ff5468', stale: '#ffb340', incomplete: '#ffb340', notcalculated: '#6b7789' };
+const el = (name, attrs = {}, parent) => { const e = document.createElementNS(NS, name); for (const k in attrs) e.setAttribute(k, attrs[k]); parent?.appendChild(e); return e; };
+const stateOf = (v) => String(typeof v === 'number' ? ['notcalculated', 'incomplete', 'passed', 'failed', 'stale'][v] : v || 'notcalculated').toLowerCase();
+const pts = (s) => String(s || '').split('|').map((p) => p.split(';').map(Number)).filter((p) => p.length === 2 && p.every(Number.isFinite));
+
+export function createPlan(host, { onPick, onHover }) {
+  const svg = el('svg', { width: '100%', height: '100%' }); svg.style.touchAction = 'none'; svg.style.cursor = 'grab';
+  host.appendChild(svg);
+  let vb = null, beamEls = [], notes = [], values = [], noteScale = 0, dragging = null, moved = false, glide = 0;
+  const setVb = () => { svg.setAttribute('viewBox', vb.map((n) => +n.toFixed(1)).join(' ')); fitNotes(); };
+  // A note keeps a readable size on the screen at every zoom (never below its px), and hides where it would run over the end of its beam.
+  function fitNotes() {
+    const mmPerPx = vb[2] / Math.max(1, host.clientWidth); if (mmPerPx === noteScale) return; noteScale = mmPerPx;
+    for (const n of notes) {
+      const want = Math.max(1, (n.px * mmPerPx) / n.size), most = n.room == null ? want : n.room / ((n.chars + 0.8) * n.size * 0.6);
+      const k = Math.min(want, most), fits = k >= want || (k * n.size) / mmPerPx >= 7; // shrinks to 7 px to stay on its beam, then hides
+      n.g.setAttribute('display', fits ? 'inline' : 'none'); if (fits) n.g.setAttribute('transform', `${n.at} scale(${k.toFixed(3)})`);
+    }
+    placeValues(mmPerPx);
+  }
+
+  // The values of the diagrams, the largest first: one that would stand on another, or that is wider than its beam, waits for a closer view.
+  function placeValues(mmPerPx) {
+    const taken = [];
+    for (const v of values) {
+      const k = (10 * mmPerPx) / 200, w = v.chars * 0.62 * 200 * k, h = 12 * mmPerPx, along = v.inward * (Math.abs(v.ux) * w + Math.abs(v.uy) * h) * 0.55, x = v.x + v.ux * along, y = v.y + v.uy * along, b = [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
+      const free = w < v.room * 0.95 && taken.every((o) => b[0] > o[2] || b[2] < o[0] || b[1] > o[3] || b[3] < o[1]);
+      v.g.setAttribute('display', free ? 'inline' : 'none'); if (free) { taken.push(b); v.g.setAttribute('transform', `translate(${x} ${y}) scale(${k.toFixed(3)})`); }
+    }
+  }
+  /** The diagram of one beam on its own axis, in the frame of dcviet's plan: x from I to J, ordinate = value × k to the right of I→J, so that M < 0 stands above a beam that runs in +X. */
+  function drawForce(b, d, k, len, at, gFill, gLine, gVal, faint) {
+    const g = el('g', { transform: at }, gFill), X = (s) => (s / d.L) * len, path = (p) => p.map(([s, v]) => `${X(s).toFixed(1)} ${(v * k).toFixed(1)}`).join('L');
+    if (faint) g.setAttribute('opacity', 0.12);
+    for (const state of Object.keys(TINT)) {
+      const own = d.pieces.filter((p) => p.state === state); if (!own.length) continue;
+      const area = el('path', { d: own.map((p) => `M${X(p.pts[0][0]).toFixed(1)} 0L${path(p.pts)}L${X(p.pts[p.pts.length - 1][0]).toFixed(1)} 0Z`).join(''), fill: TINT[state], 'fill-opacity': 0.27 }, g);
+      area.dataset.code = b.Code;
+    }
+    const line = el('g', { transform: at, opacity: faint ? 0.12 : 0.95 }, gLine);
+    for (const v of [d.hi, d.lo]) el('path', { d: 'M' + path(d.s.map((s, i) => [s, v[i]])), fill: 'none', stroke: CURVE, 'stroke-width': 1.2, 'vector-effect': 'non-scaling-stroke' }, line);
+    if (faint) return;
+    const x1 = b.StartX, y1 = -b.StartY, ux = (b.EndX - x1) / len, uy = (-b.EndY - y1) / len;
+    for (const [s, v] of d.tops) {
+      const off = v * k + Math.sign(v) * 60, g2 = el('g', { 'font-size': 200, 'text-anchor': 'middle' }, gVal), str = fmt(v);
+      const t = el('text', { x: 0, y: 70, fill: '#ffffff', 'font-weight': 700, stroke: '#070b12', 'stroke-width': 60, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, g2); t.textContent = str;
+      values.push({ g: g2, chars: str.length, room: len, size: Math.abs(v), ux, uy, inward: s < d.L * 0.12 ? 1 : s > d.L * 0.88 ? -1 : 0, /* at a support the two spans each keep their value on their own side */ x: x1 + ux * X(s) - uy * off, y: y1 + uy * X(s) + ux * off });
+    }
+  }
+
+  /** data: { beams, columns, walls, slabs }, selCode: code of the selected beam */
+  function setData(data, selCode) {
+    svg.replaceChildren(); beamEls = []; notes = []; values = []; noteScale = 0; if (data.reframe) cancelAnimationFrame(glide); // a redraw of the same story must not stop a glide halfway
+    const all = [];
+    const gSlab = el('g', {}, svg), gGlow = el('use', { href: '#gBeam', style: 'filter:blur(7px);opacity:.75;pointer-events:none' }, svg), gBeam = el('g', { id: 'gBeam' }, svg), gVert = el('g', {}, svg), gFill = el('g', { style: 'cursor:pointer' }, svg), gLine = el('g', { 'pointer-events': 'none' }, svg), gText = el('g', { 'font-family': 'JetBrains Mono, Cascadia Mono, Consolas, monospace', 'font-size': 220, 'pointer-events': 'none', fill: '#a9b8cd' }, svg), gVal = el('g', { 'font-family': 'JetBrains Mono, Cascadia Mono, Consolas, monospace', 'pointer-events': 'none' }, svg);
+    for (const s of data.slabs || []) {
+      const p = pts(s.Corners); if (p.length < 3) continue;
+      let d = 'M' + p.map(([x, y]) => `${x} ${-y}`).join('L') + 'Z';
+      for (const h of s.Openings || []) { const hp = pts(h); if (hp.length >= 3) d += 'M' + hp.map(([x, y]) => `${x} ${-y}`).join('L') + 'Z'; }
+      el('path', { d, 'fill-rule': 'evenodd', fill: '#2a4a7a', 'fill-opacity': 0.16, stroke: '#4f78b8', 'stroke-opacity': 0.55, 'stroke-width': 1, 'stroke-dasharray': '3 4', 'vector-effect': 'non-scaling-stroke' }, gSlab);
+      p.forEach(([x, y]) => all.push([x, -y]));
+    }
+    for (const b of data.beams || []) {
+      const x1 = b.StartX, y1 = -b.StartY, x2 = b.EndX, y2 = -b.EndY, len = Math.hypot(x2 - x1, y2 - y1); if (len < 1) continue;
+      const w = Math.max(b.Width || 300, 120);
+      const g = el('g', { transform: `translate(${x1} ${y1}) rotate(${(Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI})`, style: 'cursor:pointer' }, gBeam);
+      const c = data.colors?.[b.Code] || COLORS[stateOf(b.Overall)] || COLORS.notcalculated;
+      if (data.dim?.has(b.Code)) g.setAttribute('opacity', 0.15);
+      const r = el('rect', { x: 0, y: -w / 2, width: len, height: w, fill: c, 'fill-opacity': 0.3, stroke: c, 'stroke-width': 1.6, 'vector-effect': 'non-scaling-stroke' }, g);
+      g.dataset.code = b.Code; r.dataset.code = b.Code; beamEls.push({ r, code: b.Code, c, b });
+      all.push([x1, y1], [x2, y2]);
+      const ang = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI, flipped = ang > 89.9 || ang < -90.1, up = flipped ? 1 : -1;
+      // A note stands at x along the beam, on its screen-upper (side -1), screen-lower (1) edge or on its axis (0), upright: each line is [dy, text, colour, bold] in that frame.
+      const note = (x, side, size, px, lines, room) => {
+        const shown = lines.filter((l) => l[1]); if (!shown.length) return;
+        const g = el('g', { 'font-size': size, 'text-anchor': 'middle' }, gText);
+        for (const [dy, str, color, bold] of shown) { const t = el('text', { x: 0, y: dy }, g); t.textContent = str; if (color) t.setAttribute('fill', color); if (color || bold) t.setAttribute('font-weight', 700); }
+        notes.push({ g, size, px, room, chars: Math.max(...shown.map((l) => l[1].length)), at: `translate(${x1} ${y1}) rotate(${ang}) translate(${x} ${side * -up * (w / 2)})${flipped ? ' rotate(180)' : ''}` });
+      };
+      if (data.force) {
+        const d = data.force.of(b.Code), faint = data.dim?.has(b.Code);
+        if (d) drawForce(b, d, data.force.scale(d), len, g.getAttribute('transform'), gFill, gLine, gVal, faint);
+        if (!data.dim) continue; // the whole story: the diagrams alone, the name is under the mouse
+        if (!faint) note(len / 2, 0, 150, 8, [[55, data.nameOf ? data.nameOf(b.Code) : b.Code || '', '#ffffff']], len);
+        continue;
+      }
+      const st = data.steel?.[b.Code], title = data.nameOf ? data.nameOf(b.Code) : b.Code || '';
+      if (data.axisLabels?.[b.Code]) note(len / 2, -1, 190, 9, [[-60, data.axisLabels[b.Code]]]);
+      else if (!st) note(len / 2, -1, 220, 8.5, [[-60, title]], len);
+      if (st && data.steelCodes?.has(b.Code)) {
+        // Three positions Trái · Giữa · Phải at 1/6, 1/2, 5/6 of the length from end I (spec PDO-R31 a): top lines on the screen-upper side, bottom lines and the stirrup on the lower side.
+        const size = 150, step = 190, room = len / 3;
+        note(len / 2, 0, size, 8, [[55, title, '#ffffff']], len);
+        if (!st.HasRebar) note(len / 2, -1, size, 9, [[-60, 'Chưa nhập thép']], len);
+        else (st.Positions || []).forEach((q, i) => {
+          const x = len * [1 / 6, 1 / 2, 5 / 6][i], top = q.Top || [], bottom = q.Bottom || [];
+          note(x, -1, size, 9, top.map((t, k) => [-60 - (top.length - 1 - k) * step, t, q.TopDiffers ? '#ffa03a' : '']), room);
+          note(x, 1, size, 9, [...bottom.map((t, k) => [200 + k * step, t, q.BottomDiffers ? '#5cb0ff' : '']), [200 + bottom.length * step, q.Stirrup || 'đai: –', q.StirrupChanges ? '#e0b48a' : '', q.StirrupChanges]], room);
+        });
+      }
+    }
+    for (const w of data.walls || []) {
+      const x1 = w.StartX, y1 = -w.StartY, x2 = w.EndX, y2 = -w.EndY, len = Math.hypot(x2 - x1, y2 - y1); if (len < 1) continue;
+      const g = el('g', { transform: `translate(${x1} ${y1}) rotate(${(Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI})` }, gVert);
+      const t = Math.max(w.Thickness || 200, 100);
+      el('rect', { x: 0, y: -t / 2, width: len, height: t, fill: '#dbe6f6', 'fill-opacity': 0.85 }, g);
+      all.push([x1, y1], [x2, y2]);
+    }
+    for (const c of data.columns || []) {
+      const g = el('g', { transform: `translate(${c.CenterX} ${-c.CenterY}) rotate(${-(c.Rotation || 0)})` }, gVert);
+      if (c.Shape === 'Circular') el('circle', { r: (c.Depth || 400) / 2, fill: '#dbe6f6', 'fill-opacity': 0.9 }, g);
+      else el('rect', { x: -(c.Depth || 400) / 2, y: -(c.Width || 400) / 2, width: c.Depth || 400, height: c.Width || 400, fill: '#dbe6f6', 'fill-opacity': 0.9 }, g);
+      all.push([c.CenterX, -c.CenterY]);
+    }
+    if (all.length) {
+      const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
+      const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+      const pad = Math.max(maxX - minX, maxY - minY) * 0.04 + 400;
+      if (!vb || data.reframe) vb = [minX - pad, minY - pad, maxX - minX + 2 * pad, maxY - minY + 2 * pad];
+      fit();
+    }
+    values.sort((p, q) => q.size - p.size);
+    select(selCode);
+    if (vb) setVb();
+  }
+  function fit() { // keep the viewBox aspect equal to the host so the plan is not stretched
+    const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight), cx = vb[0] + vb[2] / 2, cy = vb[1] + vb[3] / 2;
+    const k = Math.max(vb[2] / w, vb[3] / h); vb = [cx - (w * k) / 2, cy - (h * k) / 2, w * k, h * k];
+  }
+  /** Glides to the given beams (null = the whole plan), so that their notes can be read. */
+  function focus(codes, more = 0) {
+    const some = codes ? beamEls.filter((e) => codes.has(e.code)) : beamEls; if (!vb || !some.length) return;
+    const xs = some.flatMap(({ b }) => [b.StartX, b.EndX]), ys = some.flatMap(({ b }) => [-b.StartY, -b.EndY]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), pad = Math.max(x1 - x0, y1 - y0) * (codes ? 0.12 : 0.04) + (codes ? 900 : 400) + more;
+    const from = vb.slice(); vb = [x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad]; fit(); const to = vb.slice();
+    cancelAnimationFrame(glide);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return setVb();
+    const t0 = performance.now(), run = (t) => { const p = Math.min(1, Math.max(0, (t - t0) / 650)), e = 1 - Math.pow(1 - p, 4); vb = from.map((v, i) => v + (to[i] - v) * e); if (p >= 1) fit(); setVb(); if (p < 1) glide = requestAnimationFrame(run); };
+    vb = from; glide = requestAnimationFrame(run);
+  }
+  function select(code) { for (const e of beamEls) { const on = code && e.code === code; e.r.setAttribute('fill-opacity', on ? 0.75 : 0.3); e.r.setAttribute('stroke-width', on ? 3.2 : 1.6); } }
+
+  svg.addEventListener('wheel', (ev) => {
+    ev.preventDefault(); if (!vb) return; cancelAnimationFrame(glide);
+    const r = svg.getBoundingClientRect(), f = Math.exp(ev.deltaY * 0.0015);
+    const mx = vb[0] + ((ev.clientX - r.left) / r.width) * vb[2], my = vb[1] + ((ev.clientY - r.top) / r.height) * vb[3];
+    vb = [mx - (mx - vb[0]) * f, my - (my - vb[1]) * f, vb[2] * f, vb[3] * f]; setVb();
+  }, { passive: false });
+  // Two fingers: pinch to zoom about the point between them, and move with it.
+  const fingers = new Map(); let pinch = null;
+  const span = () => { const [a, b] = [...fingers.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)) }; };
+  const lift = (ev) => { fingers.delete(ev.pointerId); if (fingers.size < 2) pinch = null; };
+  svg.addEventListener('pointerdown', (ev) => { cancelAnimationFrame(glide); fingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); if (fingers.size === 2 && vb) { pinch = { ...span(), vb: vb.slice() }; dragging = null; return svg.setPointerCapture(ev.pointerId); } if (fingers.size > 2) return; dragging = { x: ev.clientX, y: ev.clientY, vb: vb?.slice(), code: ev.target?.dataset?.code || null }; moved = false; svg.setPointerCapture(ev.pointerId); svg.style.cursor = 'grabbing'; });
+  svg.addEventListener('pointermove', (ev) => {
+    if (fingers.has(ev.pointerId)) fingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (pinch) {
+      const now = span(), r = svg.getBoundingClientRect(), f = pinch.d / now.d, w = pinch.vb[2] * f, h = pinch.vb[3] * f;
+      const px = pinch.vb[0] + ((pinch.x - r.left) / r.width) * pinch.vb[2], py = pinch.vb[1] + ((pinch.y - r.top) / r.height) * pinch.vb[3];
+      vb = [px - ((now.x - r.left) / r.width) * w, py - ((now.y - r.top) / r.height) * h, w, h]; return setVb();
+    }
+    if (dragging && vb) {
+      const dx = ev.clientX - dragging.x, dy = ev.clientY - dragging.y; if (Math.hypot(dx, dy) > 4) moved = true;
+      const r = svg.getBoundingClientRect(); vb = [dragging.vb[0] - (dx / r.width) * vb[2], dragging.vb[1] - (dy / r.height) * vb[3], vb[2], vb[3]]; setVb(); return;
+    }
+    const code = ev.target?.dataset?.code; const e = beamEls.find((x) => x.code === code);
+    const at = () => { const r = svg.getBoundingClientRect(), x = vb[0] + ((ev.clientX - r.left) / r.width) * vb[2], y = -(vb[1] + ((ev.clientY - r.top) / r.height) * vb[3]), dx = e.b.EndX - e.b.StartX, dy = e.b.EndY - e.b.StartY; return Math.min(1, Math.max(0, ((x - e.b.StartX) * dx + (y - e.b.StartY) * dy) / (dx * dx + dy * dy))); };
+    onHover?.(e ? { along: at(), code: e.code, section: `${e.b.Width}×${e.b.Height}`, state: stateOf(e.b.Overall), x: ev.clientX, y: ev.clientY } : null);
+  });
+  svg.addEventListener('pointercancel', (ev) => { lift(ev); dragging = null; });
+  svg.addEventListener('pointerup', (ev) => { lift(ev); svg.style.cursor = 'grab'; const was = dragging; dragging = null; if (was && !moved) onPick?.(was.code); });
+  svg.addEventListener('pointerleave', () => onHover?.(null));
+  new ResizeObserver(() => { if (vb) { noteScale = 0; fit(); setVb(); } }).observe(host);
+  return { setData, select, focus, reframe() { vb = null; } };
+}

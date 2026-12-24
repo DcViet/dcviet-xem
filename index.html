@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- No script but the page's own files (and the import map below, by its hash): what a view package holds is only ever shown as text. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LXXKMipVXrS/zV+vrD51EZm1f8PkyQ0FEFIz3tPBlM8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>dcviet · Tổng quan</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/"}}</script>
+</head>
+<body class="boot">
+<div class="atmos"></div>
+<div class="grid-bg"></div>
+<div class="grain"></div>
+<div class="vignette"></div>
+
+<header class="bar top" id="top">
+  <span class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="#7df3ff" stroke-width="1.6" stroke-linecap="round"><path d="M4 5h16M4 19h16M12 5v14"/><path d="M7 9l-3 3 3 3M17 9l3 3-3 3" stroke="#a78bfa"/></svg><b>dcviet</b></span>
+  <span class="sep"></span>
+  <b id="projName">—</b><span class="dim" id="projMeta"></span>
+  <span class="sep"></span>
+  <span class="chip" id="chipStd">TCVN 5574:2018</span>
+  <span class="sep"></span>
+  <span class="live" id="modeNote"></span>
+  <button class="openpack" id="openPack" hidden>Mở gói xem</button>
+  <input type="file" id="packFile" hidden>
+</header>
+
+<aside class="col left">
+  <section class="card" id="cardEtabs"></section>
+  <section class="card" id="cardRevit"></section>
+  <section class="card" id="cardMat"></section>
+</aside>
+
+<main class="canvas">
+  <nav class="tabs" id="stories"></nav>
+  <div class="plan" id="plan"></div>
+  <div class="planreal" id="planreal" hidden></div>
+  <div class="steel" id="steel" hidden></div>
+  <div class="view3d" id="view3d" hidden></div>
+  <div class="tip" id="tip" hidden></div>
+  <div class="empty" id="empty" hidden>Chưa có bảng thiết kế cho tầng này.</div>
+</main>
+
+<aside class="col right">
+  <section class="card" id="cardChecks"></section>
+  <section class="card grow" id="cardBeam"><h3>Dầm</h3><p class="dim">Chọn một dầm trên bản đồ để xem chi tiết.</p></section>
+  <section class="card legend nocount" id="cardLegend"></section>
+</aside>
+
+<footer class="bar bottom" id="stats"></footer>
+
+<div class="bwin" id="beamwin" hidden></div>
+<div class="say" id="say" role="status" hidden></div>
+<div class="palette" id="palette" hidden>
+  <input id="cmd" placeholder="Gõ lệnh…  (Esc để đóng)" autocomplete="off">
+  <ul id="cmdList"></ul>
+</div>
+<div class="hint dim"><kbd>Ctrl K</kbd>lệnh</div>
+<script src="app.js" type="module"></script>
+</body>
+</html>
