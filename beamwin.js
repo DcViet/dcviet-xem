@@ -2,7 +2,7 @@
 // Pure drawing of beam__rebar-model (frame: X from end I, Y to the right, Z up from the top face, mm). The section is the 3D model cut at one X: no bar is placed or counted here by any rule.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import { tone } from './theme.js';
+import { isPaper, tone } from './theme.js';
 import { buildCage, join, setText, ROLES } from './cage3d.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -65,11 +65,12 @@ export function createBeamWindow(host, { onClose, onStep }) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); stage.appendChild(renderer.domElement);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.02, 200), controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 0.3;
-  scene.add(new THREE.HemisphereLight(0xcfe0ff, 0x182030, 1.3)); const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(4, 8, 6); scene.add(sun);
+  const sky = new THREE.HemisphereLight(0xcfe0ff, 0x182030, 1.3); scene.add(sky); const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(4, 8, 6); scene.add(sun);
   const ray = new THREE.Raycaster(), pt = new THREE.Vector2();
   const drop = (o) => { o.traverse((m) => { m.geometry?.dispose?.(); m.material?.dispose?.(); m.isInstancedMesh && m.dispose(); }); scene.remove(o); };
   function build() {
     if (cage) { drop(cage.group); drop(plane); }
+    sky.color.setHex(isPaper() ? 0xffffff : 0xcfe0ff); sky.groundColor.setHex(isPaper() ? 0xa9bfe3 : 0x182030); sky.intensity = isPaper() ? 2 : 1.3; // on paper the bars keep their own colour
     cage = buildCage(line); scene.add(cage.group);
     const h = (range[3] - range[2]) * 0.001 + 0.16, b = range[4] * 0.001 + 0.16;
     plane = new THREE.Mesh(new THREE.PlaneGeometry(b, h), new THREE.MeshBasicMaterial({ color: tone(0x7df3ff), transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })); plane.rotation.y = Math.PI / 2; plane.renderOrder = 3;

@@ -7,14 +7,23 @@ export const FORCES = {
   V: { hi: 'ShearMax', lo: 'ShearMin', unit: 'kN', name: 'Lực cắt V2', over: 'phía trên dầm: V âm' },
   T: { hi: 'TorsionMax', lo: 'TorsionMin', unit: 'kN.m', name: 'Xoắn T', over: 'phía trên dầm: T âm' },
 };
+/** The forces of the other elements. dir: the local axis of the column or the wall the force acts along (V) or bends in the plane of (M); P and T have none. */
+export const PART_FORCES = {
+  vert: {
+    P: { hi: 'AxialMax', lo: 'AxialMin', unit: 'kN', name: 'Lực dọc P', over: 'P âm: nén' }, M2: { hi: 'Moment2Max', lo: 'Moment2Min', unit: 'kN.m', name: 'Mô men M2', over: 'vẽ theo phương trục 3', dir: 3 }, M3: { hi: 'Moment3Max', lo: 'Moment3Min', unit: 'kN.m', name: 'Mô men M3', over: 'vẽ theo phương trục 2', dir: 2 },
+    V2: { hi: 'Shear2Max', lo: 'Shear2Min', unit: 'kN', name: 'Lực cắt V2', over: 'vẽ theo phương trục 2', dir: 2 }, V3: { hi: 'Shear3Max', lo: 'Shear3Min', unit: 'kN', name: 'Lực cắt V3', over: 'vẽ theo phương trục 3', dir: 3 }, T: { hi: 'TorsionMax', lo: 'TorsionMin', unit: 'kN.m', name: 'Xoắn T', over: '' },
+  },
+  // Per metre of the strip's width. dcviet divides the strip force of SAFE by the width at the station; the page only shows the quotient.
+  slab: { M: { hi: 'MomentMax', lo: 'MomentMin', unit: 'kN.m/m', name: 'Mô men M trên 1 m rộng', over: 'M âm vẽ lên trên, căng thớ trên' }, V: { hi: 'ShearMax', lo: 'ShearMin', unit: 'kN/m', name: 'Lực cắt V trên 1 m rộng', over: 'V âm vẽ lên trên' } },
+};
 export const TINT = tinted({ passed: '#32f0a4', failed: '#ff5468', none: '#4da3ff' });
 export const CURVE = '#cfe4ff';
 export const fmt = (v) => ((Math.sign(v) * Math.round(Math.abs(v) * 10)) / 10).toLocaleString('vi-VN', { maximumFractionDigits: 1 }).replace('-', '−');
 const stateOf = (v) => { const s = String(typeof v === 'number' ? ['missingdata', 'passed', 'failed', 'skipped'][v] : v || '').toLowerCase(); return s === 'passed' || s === 'failed' ? s : 'none'; };
 
 /** One beam and one force: { L, s, hi, lo, peak, pieces: [{ state, pts: [[station, value]] }], tops: [[station, value]] }, or null when dcviet has no such values. Stations in m from end I. */
-export function diagramOf(line, kind) {
-  const f = FORCES[kind], s = line?.Stations, hi = line?.[f.hi], lo = line?.[f.lo];
+export function diagramOf(line, kind, f = FORCES[kind]) {
+  const s = line?.Stations, hi = line?.[f.hi], lo = line?.[f.lo];
   if (!s?.length || hi?.length !== s.length || lo?.length !== s.length) return null;
   const L = s[s.length - 1]; if (!(L > 0)) return null;
   const pieces = [], bounds = line.Bounds || [0, L / 4, (3 * L) / 4, L];
@@ -45,8 +54,7 @@ export function diagramOf(line, kind) {
 }
 
 /** What dcviet has at the station nearest to a place along the beam (0…1 from end I): a value read, not one between two stations. */
-export function readAt(d, kind, along) {
+export function readAt(d, kind, along, f = FORCES[kind]) {
   let i = 0; d.s.forEach((v, k) => { if (Math.abs(v - along * d.L) < Math.abs(d.s[i] - along * d.L)) i = k; });
-  const f = FORCES[kind];
   return `trạm ${d.s[i].toLocaleString('vi-VN', { maximumFractionDigits: 2 })} m · ${kind} ${d.hi[i] === d.lo[i] ? fmt(d.hi[i]) : `max ${fmt(d.hi[i])} · min ${fmt(d.lo[i])}`} ${f.unit}`;
 }

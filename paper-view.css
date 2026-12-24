@@ -1,0 +1,51 @@
+/* The console in the ruled frames of the outer pages (on trial; spec docs/specs/web-style.md, section 5): square corners, ruled heads, the numbers in a title strip. Its ground stays the one of style.css, dark or light:
+   no squared paper behind a drawing. What is shown and where it stands stay as in style.css. */
+:root[data-sheet=paper]{--r:0px; --display:"Helvetica Neue","Inter","Arial Nova",Arial,sans-serif; --mono:"JetBrains Mono","Cascadia Mono","SF Mono",Consolas,monospace;
+  --panel:#0b111b; --panel2:#0b111b; --sheet:#121b2a; --pen:#46597a; --line2:#46597a; --line:rgba(150,180,220,.24); --dim:#93a1b8; --faint:#93a1b8; --accent:#6cb2ff; --accent2:#6cb2ff; --violet:#6cb2ff; --a:108 178 255; --v:108 178 255; --soft:rgba(108,178,255,.12)}
+:root[data-sheet=paper][data-theme=light]{
+  --panel:#fff; --panel2:#fff; --line:rgba(27,60,134,.32); --line2:#1b3c86; --ink:#14213d; --dim:#4a5877; --faint:#4a5877;
+  --ok:#0b7a4b; --bad:#c4261d; --warn:#a86400; --info:#1c54a8; --idle:#6f85ad; --accent:#1c54a8; --accent2:#1c54a8; --violet:#1c54a8;
+  --a:28 84 168; --v:28 84 168; --g:27 60 134; --w:255 255 255; --hi:20 33 61; --okc:11 122 75; --badc:196 38 29; --warnc:168 100 0;
+  --topd:184 57 10; --botd:28 84 168; --top:20 33 61; --bot:20 33 61; --con:169 191 227; --edge:27 60 134; --dimn:27 60 134; --look:138 82 0; --sb:169 191 227; --bd:20 33 61; --glow:0;
+  --pen:#1b3c86; --sheet:#f5f9fe; --soft:rgba(28,84,168,.09)}
+:root[data-sheet=paper]{
+  /* no glass, glow or round corners */
+  & body>:not(.gate,.intro),& body>:not(.gate,.intro) :not(.dot,.who,.bardata b,.live,.planreal,.view3d,.steel){border-radius:0;box-shadow:none;text-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+  & :is(.card,.planreal,.view3d,.steel)::before,& :is(.planreal,.view3d)::after{content:none}
+  & :is(.bar,.card){background:var(--panel);border-color:var(--pen)}
+  & .brand svg{filter:none}& .brand b{background:none;color:var(--accent);font:700 15px var(--mono);letter-spacing:0}
+  & .live::before{animation:none}& .dot{box-shadow:none}
+  & .card h3{margin:-13px -15px 10px;padding:7px 15px;border-bottom:1px solid var(--pen);background:var(--sheet);color:var(--accent);font-size:11px;font-weight:700;letter-spacing:.04em}& .card h3::before{opacity:1;font-weight:700}
+  & :is(.sect,.pos h4,.stat span,.ringtxt small,.steel th,.ptab th,.bw h4,.hint){letter-spacing:.04em}& :is(.sect,.bw h4){opacity:1;font-weight:700}
+  & .kv{border-bottom:1px solid rgb(var(--g,150 180 220)/.14)}& .kv:last-child{border-bottom:0}
+  & :is(.stat b,.bcode,.ringtxt b,.bw-t b){font-weight:700;letter-spacing:-.03em}& .stat b{font-size:22px}& .bcode{font-size:22px}& .ringtxt b{font-size:30px}
+  & .ring .seg{filter:none}& .ring .ring-bg{stroke:rgb(var(--g,150 180 220)/.12)}& .bar-chart{background:rgb(var(--g,150 180 220)/.12);height:8px;gap:0}
+  & :is(.led,.pos){background:none}& .led.f{background:rgb(var(--badc,255 84 104)/.07);border-color:var(--bad)}& .led i{border-radius:50%}
+  & .badge{padding:3px 9px;letter-spacing:.04em}
+  /* stories and views: ruled cells, the one shown is solid */
+  & .tabs{gap:0;padding-bottom:12px}& .tabs button{margin:0 -1px -1px 0;padding:5px 13px;border:1px solid rgb(var(--g,150 180 220)/.5);background:var(--panel);color:var(--ink)}
+  & .tabs button:hover{background:var(--sheet);color:var(--accent)}& .tabs button.on,& .tabs .v.on{background:var(--accent);border-color:var(--accent);color:rgb(var(--on,6 9 14));font-weight:700}& .tabs button.none{opacity:1;color:var(--dim)}
+  & .tabs .floor .eye{margin-left:0;border-left-color:transparent;color:var(--accent)}& .tabs .floor.off button:not(:hover){opacity:1;color:var(--dim);background:none}
+  & :is(.planreal,.view3d,.steel){border-color:var(--pen)}& .steel{background:var(--panel);box-shadow:none}&[data-theme=light] :is(.planreal,.view3d){box-shadow:none}
+  & .planbar .seg,& .bw .seg,& .bw-go{background:var(--panel);border-color:var(--pen)}& :is(.planbar .seg,.bw .seg,.bw-go) button+button{border-left:1px solid rgb(var(--g,150 180 220)/.3)}& :is(.planbar .seg,.bw .seg,.bw-go) button.on{background:var(--accent);color:rgb(var(--on,6 9 14))}
+  & .chip2{background:var(--panel);border-color:var(--c)}& .chip{border-color:rgb(var(--g,150 180 220)/.5);color:var(--ink)}
+  & :is(.planreal,.view3d) .note{letter-spacing:0;font-size:11px;font-style:italic}& :is(.planreal,.view3d) .note.read{background:var(--panel);border:1px solid rgb(var(--g,150 180 220)/.5);font-style:normal}
+  & .steel th{background:var(--sheet)}& .steel tr.axis td{background:var(--sheet)}& .steel tr.row.sel{background:rgb(var(--a)/.14)}& .steel td{border-bottom-color:rgb(var(--g,150 180 220)/.16)}
+  & .ptab td{border-top:1px solid rgb(var(--g,150 180 220)/.16)}& .ptab td i{border-radius:0}
+  & .tip{border-color:var(--pen)}& .say{border-color:var(--warn)}
+  & :is(.look,.who){background:var(--accent)}& .look{padding:7px 16px}& .planbar .look{padding:3px 13px}& .look:disabled{background:none}& .look:not(:disabled):hover{background:#b8390a;color:#fff}& .openpack{background:var(--panel);border-color:var(--pen);color:var(--accent);padding:5px 12px}& .openpack:hover{background:var(--soft)}
+  & :is(.palette,.shelf,.bw){border-color:var(--pen);background:var(--panel)}& .palette li.on{background:var(--accent);color:rgb(var(--on,6 9 14))}& .palette ul{padding:0}
+  & .bwin{background:rgb(var(--bd,3 6 11)/.45)}& .bw section{background:none;border-color:rgb(var(--g,150 180 220)/.5)}& .cutline{filter:none}& .bw .con{fill:var(--sheet);stroke:var(--pen);stroke-width:1.3}& .bw .bub{fill:var(--panel)}
+  & .bardata>div{border-radius:0}
+}
+/* a drawing sheet on a large screen: a ruled head, the numbers in the title strip at the bottom */
+@media (min-width:1101px){:root[data-sheet=paper]{
+  & .bar{left:16px;right:16px;transform:none;max-width:none;padding:0;gap:0;height:40px}
+  & .bar.top{top:16px;padding-right:7px}& .bar.top>*{align-self:center;margin-left:16px}& .bar.top .sep{align-self:stretch;height:auto;background:rgb(var(--g,150 180 220)/.5)}& .bar.top .chip{border:0;padding:0;font-size:12px}& .bar.top #projMeta{margin-left:10px}
+  & .bar.top :is(.tone,.openpack,.who){margin-left:10px}& .bar.top .tone{margin-left:auto}
+  & .bar.bottom{bottom:16px;background:var(--sheet)}& .stat{align-self:stretch;align-items:center;padding:0 22px}& .stat+.stat::before{top:0;bottom:0;background:rgb(var(--g,150 180 220)/.5)}& .stat b{font-size:19px}& .stat span{font-size:11px}
+  & .hint{right:32px;bottom:26px}
+  & .col{top:68px;bottom:68px;padding:0}& .col.left{left:16px}& .col.right{right:16px}& .canvas{left:298px;right:322px;top:68px;bottom:68px}
+  &:not(:has(.boot)) .bar{animation:none}& .boot .bar.top,& .boot .bar.bottom{animation-name:fade}
+}}
+@media (max-width:760px){:root[data-sheet=paper]{& .bar.top,& .bar.top:has(.openpack:not([hidden])){border-radius:0}& .planbar .look{padding:6px 14px}}}

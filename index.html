@@ -16,9 +16,11 @@
 <meta name="apple-mobile-web-app-title" content="dcviet">
 <script src="theme-early.js"></script>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="paper.css">
+<link rel="stylesheet" href="paper-view.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/"}}</script>
 </head>
-<body class="boot">
+<body class="boot deciding">
 <div class="atmos"></div>
 <div class="grid-bg"></div>
 <div class="grain"></div>
@@ -64,7 +66,8 @@
 <footer class="bar bottom" id="stats"></footer>
 
 <div class="bwin" id="beamwin" hidden></div>
-<div class="gate" id="gate" hidden></div>
+<div class="intro paper" id="intro" tabindex="-1" hidden></div>
+<div class="gate paper" id="gate" hidden></div>
 <dialog class="shelf" id="shelf"></dialog>
 <div class="say" id="say" role="status" hidden></div>
 <div class="palette" id="palette" hidden>

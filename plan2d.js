@@ -1,7 +1,7 @@
 // Real plan of one story (SVG): slabs, beams, columns and walls at their true coordinates. Drawing only: every number comes from dcviet.
 // ETABS (x, y) -> SVG (x, -y) so that +Y points up the screen. Zoom with the wheel, pan by dragging, click a beam to select it.
 import { TINT, CURVE, fmt } from './forces.js';
-import { tone, tinted } from './theme.js';
+import { isPaper, tone, tinted } from './theme.js';
 const NS = 'http://www.w3.org/2000/svg';
 const COLORS = tinted({ passed: '#32f0a4', failed: '#ff5468', stale: '#ffb340', incomplete: '#ffb340', notcalculated: '#6b7789', plain: '#5b9bd5' }); // plain: this reader is not given the check results
 const el = (name, attrs = {}, parent) => { const e = document.createElementNS(NS, name); for (const k in attrs) e.setAttribute(k, attrs[k]); parent?.appendChild(e); return e; };
@@ -19,7 +19,7 @@ const pts = (s) => String(s || '').split('|').map((p) => p.split(';').map(Number
 export function createPlan(host, { onPick, onHover }) {
   const svg = el('svg', { width: '100%', height: '100%' }); svg.style.touchAction = 'none'; svg.style.cursor = 'grab';
   host.appendChild(svg);
-  let vb = null, beamEls = [], notes = [], values = [], noteScale = 0, dragging = null, moved = false, glide = 0;
+  let vb = null, beamEls = [], strips = [], notes = [], values = [], noteScale = 0, dragging = null, moved = false, glide = 0;
   const setVb = () => { svg.setAttribute('viewBox', vb.map((n) => +n.toFixed(1)).join(' ')); fitNotes(); };
   // A note keeps a readable size on the screen at every zoom (never below its px), and hides where it would run over the end of its beam.
   function fitNotes() {
@@ -48,7 +48,7 @@ export function createPlan(host, { onPick, onHover }) {
     for (const state of Object.keys(TINT)) {
       const own = d.pieces.filter((p) => p.state === state); if (!own.length) continue;
       const area = el('path', { d: own.map((p) => `M${X(p.pts[0][0]).toFixed(1)} 0L${path(p.pts)}L${X(p.pts[p.pts.length - 1][0]).toFixed(1)} 0Z`).join(''), fill: TINT[state], 'fill-opacity': 0.27 }, g);
-      area.dataset.code = b.Code;
+      if (b.strip != null) area.dataset.strip = b.strip; else area.dataset.code = b.Code;
     }
     const line = el('g', { transform: at, opacity: faint ? 0.12 : 0.95 }, gLine);
     for (const v of [d.hi, d.lo]) el('path', { d: 'M' + path(d.s.map((s, i) => [s, v[i]])), fill: 'none', stroke: tone(CURVE), 'stroke-width': 1.2, 'vector-effect': 'non-scaling-stroke' }, line);
@@ -61,21 +61,54 @@ export function createPlan(host, { onPick, onHover }) {
     }
   }
 
-  /** data: { beams, verts: columns and walls, slabs, partMode: '' | 'vert' | 'slab', paint(part) → { color, off }, partNote(mode, part), part: the picked { mode, i }, partsOpen: whether they can be picked }, selCode: code of the selected beam */
+  /** A group of slab bars as on dcviet's sheet: one bar for all, its label above, the arrow across the spread zone, the lengths from the beam faces below. The picked group shows every bar. */
+  function drawRebar(r, gBand, gFill, mark) {
+    const x1 = r.StartX, y1 = -r.StartY, len = Math.hypot(r.EndX - x1, -r.EndY - y1), half = r.ZoneWidth / 2, up = r.Axis === 'Y'; if (len < 1) return;
+    const frame = { transform: `translate(${x1} ${y1})${up ? ' rotate(-90)' : ''}`, opacity: r.off ? 0.14 : 1 }, zone = el('g', frame, gBand), g = el('g', { ...frame, 'pointer-events': 'none' }, gFill), thin = { 'vector-effect': 'non-scaling-stroke' };
+    el('rect', { x: 0, y: -half, width: len, height: 2 * half, fill: r.color, 'fill-opacity': r.on ? 0.16 : 0.07, stroke: r.color, 'stroke-opacity': r.on ? 0.9 : 0.25, 'stroke-width': 1, ...thin }, zone).dataset.strip = r.strip;
+    const line = (a, b, c, d, w, stroke, more) => el('line', { x1: a, y1: b, x2: c, y2: d, stroke, 'stroke-width': w, ...thin, ...more }, g), quiet = tone('#a9b8cd');
+    if (r.on) for (let i = 0; i < r.Count; i++) { const y = (i - (r.Count - 1) / 2) * r.Spacing; line(0, y, len, y, 1, r.color, { opacity: 0.75 }); }
+    line(0, 0, len, 0, 3.4, r.color);
+    const at = r.Face === 'Top' ? -170 : 650; line(at, -half + 60, at, half - 60, 1, quiet);
+    for (const s of [-1, 1]) { el('path', { d: `M${at} ${s * half}l-55 ${-s * 210}h110Z`, fill: quiet }, g); line(at - 110, s * half, at + 110, s * half, 1, quiet); }
+    const room = [[r.LeftExtent, 0], [r.RightExtent, len - r.RightExtent]].filter(([l]) => l > 0), spans = r.Face === 'Top' ? room : [[len, 0]];
+    for (const [l, from] of spans) { line(from, 330, from + l, 330, 1, quiet); for (const x of [from, from + l]) { line(x, 60, x, 400, 1, quiet, { opacity: 0.6 }); line(x - 60, 390, x + 60, 270, 1.4, quiet); } }
+    if (r.off) return;
+    const on = (x, y) => (up ? [x1 + y, y1 - x] : [x1 + x, y1 + y]), deg = up ? -90 : 0;
+    mark(r.label, ...on(len / 2, 0), len * 1.25, r.color, deg, -75);
+    for (const [l, from] of spans) mark(String(Math.round(l)), ...on(from + l / 2, 330), l, quiet, deg, 235);
+    if (r.on) mark(String(Math.round(r.ZoneWidth)), ...on(at, half / 2), half, quiet, deg - 90, -60);
+  }
+
+  /** The section of a column or a wall (its words small, so that a close look is not covered by them) at its true place and size (vert-steel.js): concrete, ties, bars; its steel is written beside it. The shape under it is the one that is picked. */
+  function drawCage(c, gFill, mark) {
+    const deg = (-c.turn * 180) / Math.PI, g = el('g', { transform: `translate(${c.x} ${-c.y}) rotate(${deg}) scale(1 -1)`, opacity: c.off ? 0.16 : 1, 'pointer-events': 'none' }, gFill), sharp = { 'vector-effect': 'non-scaling-stroke' };
+    el('rect', { x: -c.Lx / 2, y: -c.Ly / 2, width: c.Lx, height: c.Ly, fill: c.color, 'fill-opacity': c.on ? 0.34 : 0.2, stroke: c.color, 'stroke-width': c.on ? 2.6 : 1.4, ...sharp }, g);
+    for (const t of c.Ties) el('path', { d: 'M' + t.Outline.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L'), fill: 'none', stroke: c.tieColor(t.Role), 'stroke-width': t.Diameter, 'stroke-linejoin': 'round' }, g);
+    if (c.Round) g.firstChild.setAttribute('rx', c.Lx / 2);
+    for (const b of c.Bars) if (b.Role !== 'Dowel') el('circle', { cx: b.X, cy: b.Y, r: b.Diameter / 2, fill: c.color, stroke: c.color, 'stroke-width': 0.8, ...sharp }, g);
+    if (c.off) return;
+    const quiet = tone('#a9b8cd');
+    if (c.Column) { const out = (Math.abs(Math.sin(c.turn)) * c.Lx + Math.abs(Math.cos(c.turn)) * c.Ly) / 2; mark(`${c.name} · ${c.main}`, c.x, -c.y - out, 3000, c.color, 0, -70, 36); mark(c.tie, c.x, -c.y + out, 3000, quiet, 0, 230, 30); return; }
+    const flat = deg > 89.9 ? deg - 180 : deg < -90.1 ? deg + 180 : deg, r = (flat * Math.PI) / 180, side = (s) => [c.x - Math.sin(r) * s * (c.Ly / 2), -c.y + Math.cos(r) * s * (c.Ly / 2)];
+    mark(`${c.name} · ${c.main}`, ...side(-1), c.Lx * 1.05, c.color, flat, -70, 36); mark(c.tie, ...side(1), c.Lx, quiet, flat, 230, 30);
+  }
+
+  /** data: { beams, verts: columns and walls, slabs, partMode: '' | 'vert' | 'slab', paint(part) → { color, off }, partNote(mode, part), part: the picked { mode, i }, partsOpen: whether they can be picked, marks: part → the size of its force, strips: the design strips with their diagrams (part-forces.js), rebars: the additional slab steel (slab-steel.js), cages: the sections of the columns and walls (vert-steel.js) }, selCode: code of the selected beam */
   function setData(data, selCode) {
     svg.replaceChildren(); beamEls = []; notes = []; values = []; noteScale = 0; if (data.reframe) cancelAnimationFrame(glide); // a redraw of the same story must not stop a glide halfway
     const all = [];
-    const gSlab = el('g', {}, svg), gGlow = el('use', { href: '#gBeam', style: 'filter:blur(7px);opacity:var(--glow,.75);pointer-events:none' }, svg), gBeam = el('g', { id: 'gBeam' }, svg), gVert = el('g', {}, svg), gFill = el('g', { style: 'cursor:pointer' }, svg), gLine = el('g', { 'pointer-events': 'none' }, svg), gText = el('g', { 'font-family': 'JetBrains Mono, Cascadia Mono, Consolas, monospace', 'font-size': 220, 'pointer-events': 'none', fill: tone('#a9b8cd') }, svg), gVal = el('g', { 'font-family': 'JetBrains Mono, Cascadia Mono, Consolas, monospace', 'pointer-events': 'none' }, svg);
+    const gSlab = el('g', {}, svg), gGlow = el('use', { href: '#gBeam', style: 'filter:blur(7px);opacity:var(--glow,.75);pointer-events:none' }, svg), gBeam = el('g', { id: 'gBeam' }, svg), gVert = el('g', {}, svg), gBand = el('g', { style: 'cursor:pointer' }, svg), gFill = el('g', { style: 'cursor:pointer' }, svg), gLine = el('g', { 'pointer-events': 'none' }, svg), gText = el('g', { 'font-family': 'JetBrains Mono, Cascadia Mono, Consolas, monospace', 'font-size': 220, 'pointer-events': 'none', fill: tone('#a9b8cd') }, svg), gVal = el('g', { 'font-family': 'JetBrains Mono, Cascadia Mono, Consolas, monospace', 'pointer-events': 'none' }, svg);
     const picked = (mode, i) => data.part?.mode === mode && data.part.i === i, open = (e, mode, i) => { if (data.partsOpen) { e.dataset.part = mode + ':' + i; e.style.cursor = 'pointer'; } };
     // A name of a part: upright, at x, y of the drawing, turned by deg; it hides where the part looks narrower than the text.
-    const mark = (text, x, y, room, color, deg = 0, base = 75) => { if (!text) return; const g = el('g', { 'font-size': 220, 'text-anchor': 'middle' }, gText), t = el('text', { x: 0, y: base, fill: color, 'font-weight': 700, stroke: tone('#070b12'), 'stroke-width': 50, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, g); t.textContent = text; notes.push({ g, size: 220, px: 10, room, chars: text.length, at: `translate(${x} ${y}) rotate(${deg})` }); };
+    const mark = (text, x, y, room, color, deg = 0, base = 75, size = 220) => { if (!text) return; const g = el('g', { 'font-size': size, 'text-anchor': 'middle' }, gText), t = el('text', { x: 0, y: (base * size) / 220, fill: color, 'font-weight': 700, stroke: tone('#070b12'), 'stroke-width': size * 0.23, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, g); t.textContent = text; notes.push({ g, size, px: 10, room, chars: text.length, at: `translate(${x} ${y}) rotate(${deg})` }); };
     // The largest first: a small slab inside the outline of another stays on top, to be seen and picked.
     for (const [i, s] of (data.slabs || []).map((s, i) => [i, s]).sort((a, b) => (b[1].AreaM2 || 0) - (a[1].AreaM2 || 0))) {
       const p = pts(s.Corners); if (p.length < 3) continue;
       let d = 'M' + p.map(([x, y]) => `${x} ${-y}`).join('L') + 'Z';
       for (const h of s.Openings || []) { const hp = pts(h); if (hp.length >= 3) d += 'M' + hp.map(([x, y]) => `${x} ${-y}`).join('L') + 'Z'; }
       const own = data.partMode === 'slab' ? data.paint(s) : null, on = picked('slab', i);
-      const shape = el('path', { d, 'fill-rule': 'evenodd', fill: own ? own.color : tone('#2a4a7a'), 'fill-opacity': own ? (own.off ? 0.05 : on ? 0.75 : 0.42) : on ? 0.5 : 0.16, stroke: on ? tone('#7df3ff') : own ? own.color : tone('#4f78b8'), 'stroke-opacity': on ? 1 : own ? (own.off ? 0.15 : 0.9) : 0.45, 'stroke-width': on ? 3 : 1, 'vector-effect': 'non-scaling-stroke' }, gSlab);
+      const shape = el('path', { d, 'fill-rule': 'evenodd', fill: own ? own.color : on && isPaper() ? '#a9bfe3' : tone('#2a4a7a'), 'fill-opacity': own ? (own.off ? 0.05 : on ? 0.75 : 0.42) : on ? 0.5 : 0.16, stroke: on ? tone('#7df3ff') : own ? own.color : isPaper() ? '#9db3da' : tone('#4f78b8'), 'stroke-opacity': on || isPaper() ? 1 : own ? (own.off ? 0.15 : 0.9) : 0.45, 'stroke-width': on ? 3 : 1, 'vector-effect': 'non-scaling-stroke' }, gSlab);
       if (s.Simulated) shape.setAttribute('stroke-dasharray', '3 4'); // drawn in dcviet, not in ETABS yet
       open(shape, 'slab', i);
       if (own && !own.off) { const h = heart(p); mark(data.partNote('slab', s), h.x, -h.y, h.room * 0.9, tone('#ffffff')); }
@@ -116,12 +149,12 @@ export function createPlan(host, { onPick, onHover }) {
         if (!st.HasRebar) note(len / 2, -1, size, 9, [[-60, 'Chưa nhập thép']], len);
         else (st.Positions || []).forEach((q, i) => {
           const x = len * [1 / 6, 1 / 2, 5 / 6][i], top = q.Top || [], bottom = q.Bottom || [];
-          note(x, -1, size, 9, top.map((t, k) => [-60 - (top.length - 1 - k) * step, t, q.TopDiffers ? tone('#ffa03a') : '']), room);
+          note(x, -1, size, 9, top.map((t, k) => [-60 - k * step, t, q.TopDiffers ? tone('#ffa03a') : '']), room); // layer 1 on the beam, the next ones outwards, as in dcviet (PDO-R31): one layer reads straight along the axis
           note(x, 1, size, 9, [...bottom.map((t, k) => [200 + k * step, t, q.BottomDiffers ? tone('#5cb0ff') : '']), [200 + bottom.length * step, q.Stirrup || 'đai: –', q.StirrupChanges ? tone('#e0b48a') : '', q.StirrupChanges]], room);
         });
       }
     }
-    const solid = (v, i, mode = data.partMode === 'vert' ? data.paint(v) : null) => ({ fill: picked('vert', i) ? tone('#7df3ff') : mode ? mode.color : tone('#dbe6f6'), 'fill-opacity': mode?.off ? 0.18 : 0.9, stroke: picked('vert', i) ? tone('#7df3ff') : 'transparent', 'stroke-width': picked('vert', i) ? 5 : 9, 'vector-effect': 'non-scaling-stroke' }); // the unseen edge makes a thin wall easier to pick
+    const solid = (v, i, mode = data.partMode === 'vert' ? data.paint(v) : null) => (data.cages ? { fill: data.bare?.(i) ? tone('#dbe6f6') : 'transparent', 'fill-opacity': picked('vert', i) ? 0.5 : 0.22, stroke: data.bare?.(i) && picked('vert', i) ? tone('#7df3ff') : 'transparent', 'stroke-width': 9, 'vector-effect': 'non-scaling-stroke' } : { fill: picked('vert', i) ? tone('#7df3ff') : mode ? mode.color : tone('#dbe6f6'), 'fill-opacity': mode?.off ? 0.18 : 0.9, stroke: picked('vert', i) ? tone('#7df3ff') : 'transparent', 'stroke-width': picked('vert', i) ? 5 : 9, 'vector-effect': 'non-scaling-stroke' }); // the unseen edge makes a thin wall easier to pick
     const named = (v) => data.partMode === 'vert' && !data.paint(v).off;
     for (const [i, w] of (data.verts || []).entries()) {
       if (w.Kind !== 'Wall') continue;
@@ -139,6 +172,20 @@ export function createPlan(host, { onPick, onHover }) {
       if (named(c)) mark(data.partNote('vert', c), c.CenterX, -c.CenterY - Math.hypot(c.Depth || 400, c.Width || 400) / 2, 2400, tone('#ffffff'), 0, -40);
       all.push([c.CenterX, -c.CenterY]);
     }
+    // A column or a wall carries its force as a disc, or as a bar in the direction the force acts; the value stands where its name would.
+    if (data.marks) for (const m of data.marks.values()) {
+      if (!(m.size > 0)) continue; const r = 220 + 1000 * m.size, look = { fill: TINT.none, 'fill-opacity': 0.3, stroke: TINT.none, 'stroke-width': 1.4, 'vector-effect': 'non-scaling-stroke' };
+      open(m.dir ? el('rect', { x: -r, y: -110, width: 2 * r, height: 220, transform: `translate(${m.x} ${-m.y}) rotate(${(-Math.atan2(m.dir[1], m.dir[0]) * 180) / Math.PI})`, ...look }, gFill) : el('circle', { cx: m.x, cy: -m.y, r: r * 0.75, ...look }, gFill), 'vert', m.i);
+    }
+    for (const c of data.cages || []) drawCage(c, gFill, mark);
+    strips = data.rebars || data.strips || [];
+    for (const r of data.rebars || []) drawRebar(r, gBand, gFill, mark);
+    for (const s of data.strips || []) {
+      const x1 = s.StartX, y1 = -s.StartY, len = Math.hypot(s.EndX - x1, -s.EndY - y1), deg = (Math.atan2(-s.EndY - y1, s.EndX - x1) * 180) / Math.PI, at = `translate(${x1} ${y1}) rotate(${deg})`; if (len < 1) continue;
+      const g = el('g', { transform: at, opacity: s.faint ? 0.25 : 1 }, gBand), band = el('rect', { x: 0, y: -s.WidthMm / 2, width: len, height: s.WidthMm, fill: TINT.none, 'fill-opacity': 0.07, stroke: TINT.none, 'stroke-opacity': 0.75, 'stroke-width': 1, 'stroke-dasharray': '6 4', 'vector-effect': 'non-scaling-stroke' }, g); band.dataset.strip = s.strip;
+      if (s.d) drawForce(s, s.d, s.k, len, at, gFill, gLine, gVal, s.faint);
+      if (!s.faint) { const turn = deg > 89.9 || deg < -90.1 ? 180 : 0, r = ((deg + turn) * Math.PI) / 180, off = s.WidthMm / 2 - 260; mark(s.Name, x1 + (s.EndX - x1) * 0.83 + Math.sin(r) * off, y1 + (-s.EndY - y1) * 0.83 - Math.cos(r) * off, len * 0.4, tone('#a9b8cd'), deg + turn); }
+    }
     if (all.length) {
       const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
       const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
@@ -150,9 +197,12 @@ export function createPlan(host, { onPick, onHover }) {
     select(selCode);
     if (vb) setVb();
   }
+  let fitted = null; // the box last asked for and what it became: a frame that changes size and changes back must not zoom out a little each time
   function fit() { // keep the viewBox aspect equal to the host so the plan is not stretched
+    if (fitted && vb.every((v, i) => Math.abs(v - fitted.got[i]) < 1)) vb = fitted.box.slice();
+    const box = vb.slice();
     const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight), cx = vb[0] + vb[2] / 2, cy = vb[1] + vb[3] / 2;
-    const k = Math.max(vb[2] / w, vb[3] / h); vb = [cx - (w * k) / 2, cy - (h * k) / 2, w * k, h * k];
+    const k = Math.max(vb[2] / w, vb[3] / h); vb = [cx - (w * k) / 2, cy - (h * k) / 2, w * k, h * k]; fitted = { box, got: vb.slice() };
   }
   /** Glides to the given beams (null = the whole plan), so that their notes can be read. */
   function focus(codes, more = 0) {
@@ -165,7 +215,7 @@ export function createPlan(host, { onPick, onHover }) {
     const t0 = performance.now(), run = (t) => { const p = Math.min(1, Math.max(0, (t - t0) / 650)), e = 1 - Math.pow(1 - p, 4); vb = from.map((v, i) => v + (to[i] - v) * e); if (p >= 1) fit(); setVb(); if (p < 1) glide = requestAnimationFrame(run); };
     vb = from; glide = requestAnimationFrame(run);
   }
-  function select(code) { for (const e of beamEls) { const on = code && e.code === code; e.r.setAttribute('fill-opacity', on ? 0.75 : 0.3); e.r.setAttribute('stroke-width', on ? 3.2 : 1.6); } }
+  function select(code) { for (const e of beamEls) { const on = code && e.code === code; e.r.setAttribute('fill-opacity', on ? 0.75 : 0.3); e.r.setAttribute('stroke-width', on ? 3.2 : 1.6); if (isPaper()) for (const k of ['fill', 'stroke']) e.r.setAttribute(k, on ? tone('#7df3ff') : e.c); } }
 
   svg.addEventListener('wheel', (ev) => {
     ev.preventDefault(); if (!vb) return; cancelAnimationFrame(glide);
@@ -174,11 +224,12 @@ export function createPlan(host, { onPick, onHover }) {
     vb = [mx - (mx - vb[0]) * f, my - (my - vb[1]) * f, vb[2] * f, vb[3] * f]; setVb();
   }, { passive: false });
   const partAt = (e) => { const [mode, i] = (e?.dataset?.part || '').split(':'); return mode ? { mode, i: Number(i) } : null; };
+  const stripAt = (e) => (e?.dataset?.strip == null ? null : Number(e.dataset.strip));
   // Two fingers: pinch to zoom about the point between them, and move with it.
   const fingers = new Map(); let pinch = null;
   const span = () => { const [a, b] = [...fingers.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)) }; };
   const lift = (ev) => { fingers.delete(ev.pointerId); if (fingers.size < 2) pinch = null; };
-  svg.addEventListener('pointerdown', (ev) => { cancelAnimationFrame(glide); fingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); if (fingers.size === 2 && vb) { pinch = { ...span(), vb: vb.slice() }; dragging = null; return svg.setPointerCapture(ev.pointerId); } if (fingers.size > 2) return; dragging = { x: ev.clientX, y: ev.clientY, vb: vb?.slice(), code: ev.target?.dataset?.code || null, part: partAt(ev.target) }; moved = false; svg.setPointerCapture(ev.pointerId); svg.style.cursor = 'grabbing'; });
+  svg.addEventListener('pointerdown', (ev) => { cancelAnimationFrame(glide); fingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); if (fingers.size === 2 && vb) { pinch = { ...span(), vb: vb.slice() }; dragging = null; return svg.setPointerCapture(ev.pointerId); } if (fingers.size > 2) return; dragging = { x: ev.clientX, y: ev.clientY, vb: vb?.slice(), code: ev.target?.dataset?.code || null, part: partAt(ev.target), strip: stripAt(ev.target) }; moved = false; svg.setPointerCapture(ev.pointerId); svg.style.cursor = 'grabbing'; });
   svg.addEventListener('pointermove', (ev) => {
     if (fingers.has(ev.pointerId)) fingers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
     if (pinch) {
@@ -190,12 +241,12 @@ export function createPlan(host, { onPick, onHover }) {
       const dx = ev.clientX - dragging.x, dy = ev.clientY - dragging.y; if (Math.hypot(dx, dy) > 4) moved = true;
       const r = svg.getBoundingClientRect(); vb = [dragging.vb[0] - (dx / r.width) * vb[2], dragging.vb[1] - (dy / r.height) * vb[3], vb[2], vb[3]]; setVb(); return;
     }
-    const code = ev.target?.dataset?.code; const e = beamEls.find((x) => x.code === code);
+    const code = ev.target?.dataset?.code, strip = stripAt(ev.target); const e = strip != null ? { b: strips.find((s) => s.strip === strip) } : beamEls.find((x) => x.code === code);
     const at = () => { const r = svg.getBoundingClientRect(), x = vb[0] + ((ev.clientX - r.left) / r.width) * vb[2], y = -(vb[1] + ((ev.clientY - r.top) / r.height) * vb[3]), dx = e.b.EndX - e.b.StartX, dy = e.b.EndY - e.b.StartY; return Math.min(1, Math.max(0, ((x - e.b.StartX) * dx + (y - e.b.StartY) * dy) / (dx * dx + dy * dy))); };
-    onHover?.(e ? { along: at(), code: e.code, section: `${e.b.Width}×${e.b.Height}`, state: stateOf(e.b.Overall), x: ev.clientX, y: ev.clientY } : partAt(ev.target) ? { part: partAt(ev.target), x: ev.clientX, y: ev.clientY } : null);
+    onHover?.(strip != null ? { strip, along: at(), x: ev.clientX, y: ev.clientY } : e ? { along: at(), code: e.code, section: `${e.b.Width}×${e.b.Height}`, state: stateOf(e.b.Overall), x: ev.clientX, y: ev.clientY } : partAt(ev.target) ? { part: partAt(ev.target), x: ev.clientX, y: ev.clientY } : null);
   });
   svg.addEventListener('pointercancel', (ev) => { lift(ev); dragging = null; });
-  svg.addEventListener('pointerup', (ev) => { lift(ev); svg.style.cursor = 'grab'; const was = dragging; dragging = null; if (was && !moved) onPick?.(was.code, was.part); });
+  svg.addEventListener('pointerup', (ev) => { lift(ev); svg.style.cursor = 'grab'; const was = dragging; dragging = null; if (was && !moved) onPick?.(was.code, was.part, was.strip); });
   svg.addEventListener('pointerleave', () => onHover?.(null));
   new ResizeObserver(() => { if (vb) { noteScale = 0; fit(); setVb(); } }).observe(host);
   return { setData, select, focus, reframe() { vb = null; } };

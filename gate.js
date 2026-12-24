@@ -1,28 +1,25 @@
 // The screen in front of the page: sign in, take up an invitation, choose a project; the manager's screen of a project is manage.js. Drawing and typing only; the server is in account.js.
 import { account, signIn, signOut, projects, invitation, acceptInvitation, changePassword, createProject } from './account.js';
 import { createManage } from './manage.js';
+import { onPaper } from './theme.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const GLYPH = '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round"><path d="M4 5h16M4 19h16M12 5v14"/><path d="M7 9l-3 3 3 3M17 9l3 3-3 3"/></svg>';
-
-/** A continuous beam with its bars and the shape of its moment: an ornament, not data. */
+/** A beam over two spans as dcviet notes it on a drawing: bars, stirrups, marks, sizes. An ornament, not data. */
 function picture() {
-  const spans = [[40, 330], [330, 700]], y0 = 150, y1 = 214; let ties = '', curve = 'M40 150';
-  for (const [a, b] of spans) {
-    const l = b - a, step = (t) => (t < 0.25 || t > 0.75 ? 9 : 18);
-    for (let x = a + 12; x < b - 8; x += step((x - a) / l)) ties += `M${x.toFixed(1)} ${y0 + 6}V${y1 - 6}`;
-  }
-  curve = 'M40 182C90 262 200 300 262 214S318 70 330 62C342 70 372 130 420 214S600 300 700 182';
-  return `<svg class="gate-pic" viewBox="0 0 740 340" fill="none" aria-hidden="true"><path class="p-sup" d="M28 ${y1}h24v60h-24zM318 ${y1}h24v60h-24zM688 ${y1}h24v60h-24z"/><path class="p-con" d="M28 ${y0}H712V${y1}H28z"/>
-    <path class="p-tie" d="${ties}"/><path class="p-top draw" pathLength="1" d="M36 ${y0 + 34}V${y0 + 8}H704V${y0 + 34}"/><path class="p-top draw" pathLength="1" d="M236 ${y0 + 15}H432"/><path class="p-bot draw" pathLength="1" d="M36 ${y1 - 8}H704"/><path class="p-bot draw" pathLength="1" d="M92 ${y1 - 15}H262M420 ${y1 - 15}H628"/>
-    <path class="p-m draw" pathLength="1" d="${curve}"/></svg>`;
+  const y0 = 120, y1 = 200, ends = [[52, 330], [354, 700]]; let ties = '';
+  for (const [a, b] of ends) for (let x = a + 8; x < b - 4; x += (x - a) / (b - a) < 0.25 || (x - a) / (b - a) > 0.74 ? 9 : 18) ties += `M${x.toFixed(1)} ${y0 + 7}V${y1 - 7}`;
+  const note = (n, kind, x, y, to, text) => `<path class="p-dim" d="M${to} ${kind === 'bot' ? y1 - 9 : kind === 'top' ? y0 + 9 : 160}V${y}H${x - 13}M${to - 4} ${(kind === 'bot' ? y1 - 9 : kind === 'top' ? y0 + 9 : 160) + 4}l8 -8"/><circle class="b-${kind}" cx="${x}" cy="${y}" r="13"/><text class="mid" x="${x}" y="${y}">${n}</text><text class="t-${kind}" x="${x + 20}" y="${y}">${text}</text>`;
+  const size = (a, b, text) => `<path class="p-dim" d="M${a - 8} 316H${b + 8}M${a} 286V324M${b} 286V324M${a - 5} 321l10 -10M${b - 5} 321l10 -10"/><text class="mid" x="${(a + b) / 2}" y="304">${text}</text>`;
+  return `<svg class="gate-pic" viewBox="0 0 752 340" fill="none" aria-hidden="true"><path class="p-sup" d="M28 ${y1}h24v64h-24zM330 ${y1}h24v64h-24zM700 ${y1}h24v64h-24z"/><path class="p-con" d="M28 ${y0}H724V${y1}H28z"/>
+    <path class="p-tie" d="${ties}"/><path class="p-top draw" pathLength="1" d="M36 ${y0 + 38}V${y0 + 9}H716V${y0 + 38}"/><path class="p-top draw" pathLength="1" d="M236 ${y0 + 17}H456"/><path class="p-bot draw" pathLength="1" d="M36 ${y1 - 9}H716"/><path class="p-bot draw" pathLength="1" d="M100 ${y1 - 17}H272M424 ${y1 - 17}H628"/>
+    ${note(1, 'top', 118, 74, 92, '2Ø20')}${note(2, 'top', 306, 74, 280, '3Ø20')}${note(5, 'tie', 552, 74, 526, 'Ø8a200')}${note(3, 'bot', 176, 240, 150, '3Ø22')}${note(4, 'bot', 520, 240, 494, '2Ø20')}${size(40, 342, '6 000')}${size(342, 712, '7 200')}</svg>`;
 }
 
-/** on: { project(id, name), file(), theme(), left() }; project answers when the project is on the screen, or throws with a message for the reader. */
+/** on: { project(id, name), file(), front(), left() }; front goes back to the opening page (left out where there is none); project answers when the project is on the screen, or throws with a message for the reader. */
 export function createGate(host, on) {
   let closable = false;
-  const lock = (yes) => { host.hidden = !yes; document.body.classList.toggle('gated', yes); };
+  const lock = (yes) => { host.hidden = !yes; document.body.classList.toggle('gated', yes); onPaper(yes || document.body.classList.contains('fronted')); };
   const frame = (inner) => {
-    host.innerHTML = `<div class="gate-art">${picture()}</div><section class="gate-card" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="gateTitle"><header><span class="brand">${GLYPH}<b>dcviet</b></span><button type="button" class="tone" data-act="theme" title="Chế độ sáng / tối" aria-label="Chế độ sáng / tối"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button></header>${inner}</section>`;
+    host.innerHTML = `<div class="sheet-frame"></div><div class="gate-art">${picture()}</div><section class="gate-card" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="gateTitle"><header><b>dcviet</b><span>chỉ xem</span></header>${inner}</section>`;
     lock(true); host.querySelector('.gate-card').focus({ preventScroll: true }); // the keys (Esc, Tab) work from here, and a screen reader reads the title
   };
   const say = (text, good = false) => { const e = host.querySelector('.gate-say'); if (e) { e.textContent = text || ''; e.hidden = !text; e.classList.toggle('good', good); if (text) e.scrollIntoView({ block: 'nearest' }); } };
@@ -37,7 +34,7 @@ export function createGate(host, on) {
         <label for="gatePass">Mật khẩu</label><span class="pass"><input id="gatePass" name="password" type="password" autocomplete="current-password" required><button type="button" data-act="eye" aria-pressed="false" aria-controls="gatePass">Hiện</button></span>
         <p class="gate-say" role="alert" hidden></p>
         <button class="go" type="submit">Đăng nhập</button></fieldset></form>
-      <button type="button" class="quiet" data-act="file">Mở gói .dcvview từ máy này</button>${closable ? '<button type="button" class="quiet" data-act="back">Quay lại trang xem</button>' : ''}`);
+      <button type="button" class="quiet" data-act="file">Mở gói .dcvview từ máy này</button>${closable ? '<button type="button" class="quiet" data-act="back">Quay lại trang xem</button>' : account.state === 'out' ? '<button type="button" class="quiet" data-act="front">Trang mở đầu</button>' : ''}`);
     say(message); if (!off) host.querySelector('#gateMail').focus({ preventScroll: true });
   }
 
@@ -97,19 +94,14 @@ export function createGate(host, on) {
   host.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return; const act = b.dataset.act;
     if (act === 'eye') { const i = host.querySelector('#' + b.getAttribute('aria-controls')), show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.textContent = show ? 'Ẩn' : 'Hiện'; b.setAttribute('aria-pressed', show); i.focus(); }
-    else if (act === 'theme') on.theme();
     else if (act === 'file') on.file();
     else if (act === 'back') close();
+    else if (act === 'front') { if (on.front()) close(); }
     else if (act === 'again') projectsFace(closable);
     else if (act === 'manage') { wasClosable = closable; closable = false; manage.open(list[b.dataset.i]); }
     else if (act === 'password') passwordFace();
     else if (act === 'newProject') host.querySelector('#newProject').click();
     else if (act === 'list') projectsFace(wasClosable);
-    else if (act === 'drop') {
-      const m = team.people[b.dataset.i]; if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Bỏ hẳn?'; return; } // the second press takes the right away
-      b.disabled = true; say('');
-      try { team = await removePerson(shared.id, m.email); drawPeople(); say(`Đã bỏ ${m.name || m.email} khỏi dự án.`, true); } catch (x) { if (!expired()) { drawPeople(); say(x.message); } }
-    }
     else if (act === 'open') {
       const p = list[b.dataset.i]; say(''); b.classList.add('wait'); host.querySelectorAll('.row button').forEach((x) => { x.disabled = true; });
       try { await on.project(p.id, p.name); close(); }
