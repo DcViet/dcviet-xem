@@ -1,11 +1,9 @@
-// Light and dark. Dark is the page as drawn: every colour in the code is its dark value, and tone() gives the light one in its place. Colours of the page itself are in style.css
+// Light and dark. Light is how the page opens; dark is how it was drawn: every colour in the code is its dark value, and tone() gives the light one in its place. Colours of the page itself are in style.css
 // (each rule holds its dark value, :root[data-theme=light] the light ones). A colour means the same in both: green passes, red fails, orange top bars, blue bottom bars.
 const root = document.documentElement;
 export const isLight = () => root.dataset.theme === 'light';
-// On trial (spec WST, section 5): the console in the ruled frames of the outer pages, on its own dark or light ground. data-sheet beside data-theme, rules in paper-view.css.
-export const isRuled = () => root.dataset.sheet === 'paper';
-/** The drawings in ink: ruled frames on the light ground. On the dark ground they keep their colours. */
-export const isPaper = () => isRuled() && isLight();
+/** The drawings in ink, on the light ground (spec WST, section 5). On the dark ground they keep their colours. */
+export const isPaper = isLight;
 
 const LIGHT = {
   '#32f0a4': '#08804f', '#ff5468': '#cf2338', '#ffb340': '#a86400', '#8fa0ba': '#7d8da6', // passed, failed, to calculate again, not calculated (3D)
@@ -26,7 +24,7 @@ const text = (n) => '#' + n.toString(16).padStart(6, '0');
 /** The colour as it is drawn now: a text ('#rrggbb') or a number (0xrrggbb), answered in the same kind. */
 export function tone(color) {
   if (!isLight()) return color;
-  const light = (isPaper() ? PAPER : LIGHT)[typeof color === 'number' ? text(color) : color]; if (!light) return color;
+  const light = PAPER[typeof color === 'number' ? text(color) : color]; if (!light) return color;
   return typeof color === 'number' ? parseInt(light.slice(1), 16) : light;
 }
 /** The same table with its colours (the values, or the "color" of each value) read through tone() every time. */
@@ -34,14 +32,13 @@ export const tinted = (table) => Object.defineProperties({}, Object.fromEntries(
   [key, typeof v === 'object' ? { enumerable: true, value: Object.defineProperty({ ...v }, 'color', { enumerable: true, get: () => tone(v.color) }) } : { enumerable: true, get: () => tone(v) }])));
 
 // The bar of the browser takes the colour of what is on the screen: the console, or the squared paper of the pages in front of it (paper.css).
-let front = false;
-const bar = () => document.querySelector('meta[name="theme-color"]')?.setAttribute('content', front ? '#e6eef8' : isLight() ? '#eef2f8' : '#05070b');
-export const onPaper = (yes) => { front = yes; bar(); };
-/** Dark to light and back; ruled: the frames, kept as they are when it is left out. */
-export function switchTheme(light = !isLight(), ruled = isRuled()) {
+const bar = () => document.querySelector('meta[name="theme-color"]')?.setAttribute('content', document.body?.matches('.gated,.fronted,.sited') ? '#e6eef8' : isLight() ? '#eef2f8' : '#05070b');
+/** A page came to the front or left it (its class is on the body by now). */
+export const onPaper = bar;
+/** Dark to light and back. */
+export function switchTheme(light = !isLight()) {
   if (light) root.dataset.theme = 'light'; else delete root.dataset.theme;
-  if (ruled) root.dataset.sheet = 'paper'; else delete root.dataset.sheet;
-  try { localStorage.setItem('dcviet-theme', light ? 'light' : 'dark'); localStorage.setItem('dcviet-frames', ruled ? 'ruled' : ''); } catch { /* not kept: the page opens dark next time */ }
+  try { localStorage.setItem('dcviet-theme', light ? 'light' : 'dark'); } catch { /* not kept: the page opens light next time */ }
   bar();
 }
 bar();

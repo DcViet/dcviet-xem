@@ -1,13 +1,13 @@
 {
-  "name": "dcviet xem",
+  "name": "dcviet",
   "short_name": "dcviet",
   "description": "Xem gói .dcvview của dcviet: mặt bằng, kết quả, thép, 3D, biểu đồ M, V, T. Chỉ đọc.",
   "lang": "vi",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#05070b",
-  "theme_color": "#05070b",
+  "background_color": "#e6eef8",
+  "theme_color": "#e6eef8",
   "icons": [
     { "src": "icons/app-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/app-512.png", "sizes": "512x512", "type": "image/png" },

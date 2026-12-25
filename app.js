@@ -3,7 +3,7 @@
 import { createView3d } from './view3d.js';
 import { createPlan } from './plan2d.js';
 import { ROLES } from './cage3d.js';
-import { demoBars, demoForces, demoMembers, demoSlabSteel, demoStrips, demoVertSteel } from './demo-bars.js';
+import { demoMembers, demoSlabSteel, demoStrips, demoVertSteel } from './demo-bars.js';
 import { slabSteel } from './slab-steel.js';
 import { fromDcviet, verticalSteel } from './vert-steel.js';
 import { partForces } from './part-forces.js';
@@ -11,10 +11,12 @@ import { OBJECTS, layersOf } from './layers.js';
 import { FORCES, PART_FORCES, TINT, diagramOf, readAt, fmt } from './forces.js';
 import { createBeamWindow } from './beamwin.js';
 import { pictureOf, groupChips, isCompared, noteOfPart, tipOfPart, partCard, summaryCard } from './parts.js';
-import { isLight, isRuled, switchTheme, tinted, tone } from './theme.js';
-import { account, askAccount, projectPackage, watchProject } from './account.js';
+import { isLight, switchTheme, tinted, tone } from './theme.js';
+import { account, askAccount, projectPackage, projects, seeAs, signOut, watchProject } from './account.js';
+import { ABOUT, HOME, PROJECTS, SAMPLE, SIGN_IN, VIEW, navMenu, personMenu, projectAt, readAddress, roleChooser, setBehind } from './nav.js';
 import { createGate } from './gate.js';
 import { createIntro } from './intro.js';
+import { SITE_PAGES, createSite } from './site.js';
 import { openPackage, EXTENSION } from './package.js';
 import { isKept, isInstalled, isApple, keepPage, pageIsKept, install, shelf } from './offline.js';
 const $ = (id) => document.getElementById(id);
@@ -45,33 +47,17 @@ async function tool(name, args) {
   return j;
 }
 
-function demoData() {
-  const stories = ['Tầng 1', 'Tầng 2', 'Tầng 3', 'Mái'];
-  const gx = [0, 6000, 12000, 18000], gy = [0, 5000, 10000, 15000];
-  const lines = []; // [x1, y1, x2, y2]
-  for (const y of gy) for (let i = 0; i < 3; i++) lines.push([gx[i], y, gx[i + 1], y]);
-  for (const x of gx) for (let j = 0; j < 3; j++) lines.push([x, gy[j], x, gy[j + 1]]);
-  const mk = (s, i) => {
-    const ov = ['passed', 'passed', 'passed', 'passed', 'failed', 'stale', 'incomplete'][(i * 5 + i % 3 + s.length) % 11 % 7];
-    const g = Object.fromEntries(GROUPS.map(([k], j) => [k, ov === 'passed' ? 1 : ov === 'failed' ? (j === 3 ? 2 : 1) : 0]));
-    return { Code: 'B' + (s.length * 10 + i), EtabsName: String(100 + i), Story: s, Width: 300 + (i % 3) * 50, Height: 600 + (i % 4) * 50, Length: Math.hypot(lines[i][2] - lines[i][0], lines[i][3] - lines[i][1]), IsLocked: i % 9 === 0, Overall: ov, Groups: g, WarningCount: ov === 'failed' ? 2 : 0 };
-  };
-  app.ws = { ProjectName: 'Nhà mẫu (dữ liệu minh họa)', ProjectNumber: 'DEMO', EtabsConnected: true, Model: 'demo.EDB', RevitBeamsRead: 0, UlsCombo: 'ULS1', F1Combo: 'SLS1', F2Combo: 'SLS2', ImportedBeams: 112, Concrete: 'B30', LongitudinalSteel: 'CB500-V', StirrupSteel1: 'CB240-T', StirrupSteel2: 'CB300-V', Cover: 30, LayerSpacing: 25, Stories: stories.map((n) => ({ Name: n, TableBeams: 24 })), SelectedStory: stories[0] };
-  const BAR = [['2Ø18', '3Ø20', '3Ø20+2Ø18'], ['2Ø16', '2Ø18', '3Ø18'], ['3Ø22', '4Ø22', '4Ø22+2Ø20']];
-  const demoClasses = ['Same', 'TopDiffers', 'Same', 'BottomDiffers', 'BothDiffer', 'Same', 'NoNeighbour', 'Same'];
-  const steelDemo = (i, b) => {
-    const cls = i % 11 === 10 ? 'NotEntered' : demoClasses[i % 8], t = BAR[i % 3];
-    const pos = ['Trái', 'Giữa', 'Phải'].map((n, k) => ({ Name: n, Top: cls === 'NotEntered' ? [] : ['T1 ' + t[0]], Bottom: cls === 'NotEntered' ? [] : ['B1 ' + (k === 1 ? t[2] : t[1])], Stirrup: cls === 'NotEntered' ? null : k === 1 ? 'Ø8-a200' : 'Ø8-a150', StirrupChanges: k !== 1 && cls !== 'NotEntered',
-      TopDiffers: k !== 1 && (cls === 'TopDiffers' || cls === 'BothDiffer'), BottomDiffers: k !== 1 && (cls === 'BottomDiffers' || cls === 'BothDiffer'), TopDiameterDiffers: false, BottomDiameterDiffers: false }));
-    return { Code: b.Code, EtabsLabel: b.EtabsName, Story: b.Story, Width: b.Width, Height: b.Height, Overall: b.Overall, HasRebar: cls !== 'NotEntered', JointClass: cls, Axis: Math.floor(i / 3) + 1, Positions: pos };
-  };
+/** The beams of the sample building: a view package dcviet itself wrote for a made-up building (dcvietTests/SiteSampleTests.cs), so its checks, bars and lengths are real answers of dcviet. */
+let sampleRead = null;
+const readSample = () => (sampleRead ??= fetch('nha-mau.bin').then(async (r) => { if (!r.ok) throw new Error('không tải được tệp dự án mẫu'); return openPackage(await r.blob(), 'dự án mẫu'); }).catch((e) => { sampleRead = null; throw e; }));
+/** pack: the package above. The columns, walls and slabs round its beams are made up here (their forces and steel too, until dcviet answers them). */
+function demoData(pack) {
+  app.sample = pack; app.ws = pack.answer('workspace__state'); app.ws.Stories.reverse(); // from the ground up
+  const stories = app.ws.Stories.map((s) => s.Name), gx = [0, 6000, 12000, 18000], gy = [0, 5000, 10000, 15000];
   const axes = ['1', '2', '3', '4'], rows = ['A', 'B', 'C', 'D'], at = (i, j) => rows[j] + '/' + axes[i];
   app.vert = Object.fromEntries(stories.map((s) => [s, []]));
   stories.forEach((s, k) => {
-    const z = (k + 1) * 3300, bs = lines.map((_, i) => mk(s, i));
-    app.geo[s] = { Story: s, ElevationMm: z, Beams: bs.map((b, i) => ({ Code: b.Code, EtabsLabel: b.EtabsName, Story: s, StartX: lines[i][0], StartY: lines[i][1], StartZ: z, EndX: lines[i][2], EndY: lines[i][3], EndZ: z, Width: b.Width, Height: b.Height, Overall: b.Overall })), WithoutGeometry: 0 };
-    const rb = bs.map((b, i) => steelDemo(i, b));
-    app.rebar[s] = { Story: s, Beams: rb, Axes: [...new Set(rb.map((x) => x.Axis))].map((n) => { const m = rb.filter((x) => x.Axis === n); const order = ['BothDiffer', 'TopDiffers', 'BottomDiffers', 'Same', 'NoNeighbour', 'NotEntered']; return { Number: n, Name: m[0].Code + (m.length > 1 ? ' … ' + m[m.length - 1].Code + ' (' + m.length + ' nhịp)' : ''), Class: order.find((c) => m.some((x) => x.JointClass === c)), DiameterDiffers: false, Beams: m.map((x) => x.Code) }; }) };
+    const z = (k + 1) * 3300; app.tables[s] = pack.answer('beam__table', { Story: s }); app.geo[s] = pack.answer('beam__geometry', { Story: s }); app.rebar[s] = pack.answer('beam__rebar-overview', { Story: s });
     app.slabs[s] = [];
     gx.forEach((x, i) => gy.forEach((y, j) => {
       const size = i % 3 && j % 3 ? 600 : 400, both = { Story: s, Material: 'B35', Grid: at(i, j), BottomZ: z - 3300, TopZ: z, Compare: (i + j) % 5 ? 'Khớp' : 'Lệch tiết diện' };
@@ -80,7 +66,6 @@ function demoData() {
     [[6000, 5000, 6000, 10000, 300, 'P1'], [12000, 5000, 12000, 10000, 300, 'P2'], [7000, 5000, 11000, 5000, 250, 'P3']].forEach(([x1, y1, x2, y2, t, pier], i) => app.vert[s].push({ Label: 'W' + (i + 1), PierLabel: pier, Kind: 'Wall', Shape: 'Wall', Story: s, Section: 't=' + t, SectionName: 'B35-W' + t, Material: 'B35', Grid: 'B~C/' + (i + 2), StartX: x1, StartY: y1, EndX: x2, EndY: y2, Thickness: t, BottomZ: z - 3300, TopZ: z, Compare: 'Khớp', RevitName: pier, RevitSection: 't=' + t }));
     for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) app.slabs[s].push({ Name: 'S' + i + j, Story: s, Corners: [[gx[i], gy[j]], [gx[i + 1], gy[j]], [gx[i + 1], gy[j + 1]], [gx[i], gy[j + 1]]].map((p) => p.join(';')).join('|'), Openings: [], ...[[150, 'S150'], [200, 'S200'], [120, 'S120-WC']].map(([t, n], k) => ({ ThicknessMm: t, PropertyName: n, k }))[(i + j) % 3], ElevationMm: z, AreaM2: ((gx[i + 1] - gx[i]) * (gy[j + 1] - gy[j])) / 1e6, RevitName: 'Sàn ' + (i + j === 3 ? 220 : [150, 200, 120][(i + j) % 3]), RevitThicknessMm: i + j === 3 ? 220 : [150, 200, 120][(i + j) % 3], Compare: i + j === 3 ? 'ThicknessDiffers' : 'Match' });
   });
-  stories.forEach((s) => { app.tables[s] = { Story: s, Beams: lines.map((_, i) => mk(s, i)), Warnings: [] }; });
 }
 
 /** Forgets everything read: the next picture asks again. */
@@ -95,8 +80,8 @@ async function showPackage(blob, name, url = '') {
 }
 /** A package the reader chose: shown, and kept on this device for the next visit where the page has no dcviet to read. */
 async function openChosen(blob, name) {
-  $('shelf').close(); if (!await showPackage(blob, name)) return; if (intro.isOpen) intro.close();
-  app.project = null; watchProject(null); if (gate.isOpen) gate.close();
+  $('shelf').close(); if (!await showPackage(blob, name)) return; if (intro.isOpen) intro.close(); site.close();
+  app.project = null; watchProject(null); if (gate.isOpen) gate.close(); at(VIEW);
   if (app.alone === false) return;
   try { await shelf.put(blob, app.pack, $('projName').textContent); say('Đã giữ gói trên máy này: lần sau mở trang là thấy, kể cả khi mất mạng.'); }
   catch { say('Trình duyệt không cho giữ gói trên máy này: lần sau phải mở lại tệp.'); }
@@ -124,7 +109,8 @@ async function load() {
       e.status = 503;
     }
     // Made-up beams must never stand in for a project that is only busy or closed: demo data is for a relay started without a token (503); otherwise wait and ask again.
-    if (e.status === 503) { demoData(); app.demo = true; app.note = 'minh họa · ' + String(e.message).slice(0, 60); }
+    const made = e.status === 503 && await readSample().catch(() => null); if (app.pack !== from) return;
+    if (made) { demoData(made); app.demo = true; app.note = 'minh họa · ' + String(e.message).slice(0, 60); }
     else { app.ws = { ProjectName: 'Đang chờ dcviet…', Stories: [] }; app.demo = false; app.note = 'chưa đọc được dcviet, đang thử lại'; app.story = null; render(); setTimeout(() => { if (!app.pack && !app.demo) load(); }, 4000); return; }
   }
   const filled = (app.ws.Stories || []).filter((s) => s.TableBeams > 0).map((s) => s.Name);
@@ -162,7 +148,7 @@ function render() {
   $('modeNote').textContent = app.note; $('modeNote').className = 'live' + (app.demo ? ' demo' : app.pack ? ' pack' : ''); $('modeNote').title = app.pack ? `${app.pack.name} · dcviet ${app.pack.app}: dữ liệu tại lúc xuất, không đổi theo dcviet` : '';
   drawWho();
   $('openPack').hidden = account.state === 'in' || !(app.pack || app.demo || !(w.Stories || []).length);
-  document.title = 'dcviet · ' + (w.ProjectName || 'Tổng quan');
+  entitle();
 
   $('cardEtabs').hidden = $('cardRevit').hidden = !can('noiBo'); $('cardChecks').hidden = $('cardLegend').hidden = !can('ketQua');
   const access = app.pack?.access; $('cardAccess').hidden = !access; if (access) $('cardAccess').innerHTML = `<h3>Quyền xem</h3><p><b>${esc(access.name)}</b></p>` + (access.version ? `<p class="dim">Bản ${access.version} · xuất ${esc(when(app.pack.builtAt))} · ${access.issued ? 'phát hành ' + esc(when(access.issued)) : 'chưa phát hành cho thi công'}</p>` : '') + caution();
@@ -324,7 +310,7 @@ async function refreshSteel() {
 async function forcesOf(story) {
   if (app.forces[story]) return app.forces[story];
   let data;
-  if (app.demo) data = { Beams: (app.geo[story]?.Beams || []).map((g, i) => demoForces(g.Code, Math.hypot(g.EndX - g.StartX, g.EndY - g.StartY), i)) };
+  if (app.demo) data = app.sample.answer('beam__force-diagrams', { Story: story });
   else try { data = await tool('beam__force-diagrams', { Story: story }); }
   catch (e) { data = { Beams: [], Error: /unknown tool|không có công cụ|not found/i.test(e.message) ? 'bản dcviet đang mở chưa có lệnh đọc biểu đồ nội lực' : String(e.message) }; }
   const byCode = new Map((data.Beams || []).map((l) => [l.Code, l])), made = {};
@@ -597,7 +583,7 @@ function drawForces3d(codes) {
 const MAX_BARS = 12;
 async function barsOf(story, codes) {
   const kept = app.bars[story] = app.bars[story] || {}, need = codes.filter((c) => !kept[c]);
-  if (app.demo) need.forEach((c) => { const b = app.geo[story].Beams.find((g) => g.Code === c); kept[c] = demoBars(c, Math.hypot(b.EndX - b.StartX, b.EndY - b.StartY), b.Width, b.Height); });
+  if (app.demo) { if (need.length) app.sample.answer('beam__rebar-model', { Story: story, Beams: need }).Beams.forEach((l) => { kept[l.Code] = l; }); }
   else for (let i = 0; i < need.length; i += MAX_BARS) {
     const part = need.slice(i, i + MAX_BARS);
     try { (await tool('beam__rebar-model', { Story: story, Beams: part })).Beams.forEach((l) => { kept[l.Code] = l; }); }
@@ -672,28 +658,30 @@ async function selectBeam(story, code) {
 }
 
 /** Light to dark and back: the drawings are made again in the other colours, from what is already read. The camera, the zoom and the picked beam stay. */
-async function retone(light, ruled) {
-  switchTheme(light, ruled); app.v3made = null; app.v3force = null; app.v3?.relight(); if (!app.ws) return; render(); if (app.win?.isOpen) await openBeam();
+async function retone() {
+  switchTheme(); app.v3made = null; app.v3force = null; app.v3?.relight(); if (!app.ws) return; render(); if (app.win?.isOpen) await openBeam();
 }
 $('tone').addEventListener('click', () => retone());
 
+/** The made-up building in place of whatever is shown. */
+async function showSample() { let made; const from = app.pack; try { made = await readSample(); } catch (e) { return say('Chưa mở được dự án mẫu: ' + e.message); } if (app.pack !== from) return;
+  app.pack = null; app.project = null; watchProject(null); forget(); demoData(made); app.demo = true; app.note = 'minh họa'; app.story = app.ws.SelectedStory; render(); }
 // Command palette: the only "control" surface, so the screen stays free of buttons.
 const commands = [
   { t: 'Đổi sang chế độ sáng', when: () => !isLight(), f: () => retone() },
   { t: 'Đổi sang chế độ tối', when: isLight, f: () => retone() },
-  { t: 'Khung kẻ kiểu bản vẽ (thử)', when: () => !isRuled(), f: () => retone(isLight(), true) },
-  { t: 'Trở lại khung cũ', when: isRuled, f: () => retone(isLight(), false) },
   { t: 'Làm mới dữ liệu', f: async () => {
-    if (app.project) return openProject(app.project.id, app.project.name, true).then(() => say('Đã đọc lại bản đăng mới nhất.'), (e) => (account.state === 'out' ? gate.signIn('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.') : say(e.message)));
+    if (app.project) return openProject(app.project.id, true).then(() => say('Đã đọc lại bản đăng mới nhất.'), (e) => (account.state === 'out' ? gate.signIn('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.') : say(e.message)));
     if (app.pack && !app.pack.url) return say('Gói xem không tự đổi. Muốn số mới, xuất lại gói từ dcviet rồi mở gói đó.');
     if (app.pack) { const r = await fetch(app.pack.url).catch(() => null); if (r?.ok) await showPackage(await r.blob(), app.pack.name, app.pack.url); else say('Chưa tải lại được gói xem.'); return; }
     forget(); await load();
   } },
   { t: 'Mở gói xem ' + EXTENSION, f: () => $('packFile').click() },
   { t: 'Gói trên máy này, cài trang như app', when: () => app.alone, f: () => openShelf(true) },
-  { t: 'Trang mở đầu', when: () => account.state !== 'in' && app.alone, f: () => front() },
-  { t: 'Đăng nhập', when: () => account.state === 'out' || (account.state === 'none' && app.alone), f: () => gate.signIn('', !!app.pack) },
-  { t: 'Dự án của tôi, đăng xuất', when: () => account.state === 'in', f: () => gate.projects(!!app.pack) },
+  { t: 'Trang mở đầu', f: () => { location.hash = HOME; } },
+  { t: 'Giới thiệu dcviet, tải về, liên hệ', f: () => { location.hash = ABOUT; } },
+  { t: 'Đăng nhập', when: () => account.state === 'out' || (account.state === 'none' && app.alone), f: () => { location.hash = SIGN_IN; } },
+  { t: 'Dự án của tôi, đăng xuất', when: () => account.state === 'in', f: () => { location.hash = PROJECTS; } },
   { t: 'Đọc dcviet đang chạy', when: () => !app.alone && account.state === 'none', f: async () => { app.pack = null; app.demo = false; forget(); app.story = null; await load(); } },
   ...Object.entries(OBJECTS).flatMap(([object, o]) => o.layers.map((l) => ({ t: `${o.name}: ${l.long}`, when: () => objects().includes(object) && layersOf(object, { view: l.views?.[0] || app.view, can, compared: comparesParts, forced: () => app.demo, steeled }).includes(l), f: () => { if (l.views && !l.views.includes(app.view)) app.view = l.views[0]; else if (app.view === 'steel') app.view = 'map'; setLayer(object, l.k); render(); } }))),
   { t: 'Xem mô hình 3D', f: () => { app.view = '3d'; render(); } },
@@ -702,7 +690,7 @@ const commands = [
   { t: 'Xem kỹ dầm đang chọn', when: () => can('thep'), f: () => openBeam() },
   { t: 'Xem thép dầm', when: () => can('thep'), f: () => { app.view = 'steel'; render(); } },
   { t: 'Xem bản đồ dầm', f: () => { app.view = 'map'; setLayer('beam', 'info'); render(); } },
-  { t: 'Chuyển sang dữ liệu minh họa', f: () => { app.pack = null; forget(); demoData(); app.demo = true; app.note = 'minh họa'; app.story = app.ws.SelectedStory; render(); } },
+  { t: 'Chuyển sang dữ liệu minh họa', f: showSample },
 ];
 let pi = 0;
 function drawPalette() {
@@ -715,7 +703,8 @@ function drawPalette() {
 function openPalette() { $('palette').hidden = false; $('cmd').value = ''; pi = 0; drawPalette(); $('cmd').focus(); }
 function closePalette() { $('palette').hidden = true; }
 document.addEventListener('keydown', async (e) => {
-  if ($('shelf').open || gate.isOpen || intro.isOpen) return; // these close themselves
+  if ($('shelf').open || gate.isOpen || intro.isOpen || site.isOpen) return; // these close themselves
+  if (e.key === 'Escape' && !$('whoMenu').hidden) return closeMenu(true);
   if (e.key === 'Escape' && $('palette').hidden && app.win?.isOpen) return app.win.close();
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); return $('palette').hidden ? openPalette() : closePalette(); }
   if ($('palette').hidden) return;
@@ -742,48 +731,105 @@ async function refreshShown() {
   } catch { if (!app.pack) { app.note = 'chưa đọc lại được dcviet'; render(); } } finally { refreshing = false; }
 }
 // Sign-in: only where a sign-in server stands behind the page. The rest of the page does not know where a package came from.
-/** Shows the package last published for a project. Throws with a message for the reader; the screen then stays as it was. It is not kept on this device: who may see it is the server's to say each time. */
-async function openProject(id, name, keep = false) {
-  const at = keep ? { story: app.story, code: beamsOf()[app.sel]?.Code, win: app.win?.isOpen } : null;
-  const blob = await projectPackage(id); if (!await showPackage(blob, name)) throw new Error('Không mở được gói của dự án này. Báo kỹ sư phụ trách đăng lại.');
-  if (at?.story && (app.ws.Stories || []).some((s) => s.Name === at.story && s.TableBeams)) { await loadStory(at.story); const i = beamsOf().findIndex((b) => b.Code === at.code); app.sel = i < 0 ? null : i; render(); if (at.win) await openBeam(); }
-  app.project = { id, name }; if (!keep) watchProject(id, serverTold, () => leave('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.')); try { sessionStorage.setItem('dcviet-project', JSON.stringify(app.project)); } catch { /* the list is shown again after a reload */ }
+/** Shows a project as this person (or the role the admin looks as) is given it. Throws with a message for the reader; the screen then stays as it was. It is not kept on this device: who may see it is the server's to say each time. */
+async function openProject(id, keep = false) {
+  const spot = keep ? { story: app.story, code: beamsOf()[app.sel]?.Code, win: app.win?.isOpen } : null, as = account.as;
+  const p = (await projects()).find((x) => x.id === id); if (!p) throw new Error('Dự án không còn được chia sẻ cho bạn.');
+  const blob = await projectPackage(id); if (!await showPackage(blob, p.name)) throw new Error('Không mở được gói của dự án này. Báo kỹ sư phụ trách đăng lại.');
+  const watched = app.project?.id === id && app.project.as === as; app.project = { id, name: p.name, manages: p.manages, as }; render();
+  if (spot?.story && (app.ws.Stories || []).some((s) => s.Name === spot.story && s.TableBeams)) { await loadStory(spot.story); const i = beamsOf().findIndex((b) => b.Code === spot.code); app.sel = i < 0 ? null : i; render(); if (spot.win) await openBeam(); }
+  if (!watched) watchProject(id, serverTold, () => leave('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.', true)); try { sessionStorage.setItem('dcviet-project', JSON.stringify({ id })); } catch { /* the list is shown again after a reload */ }
 }
-/** Leaves the project for good: the page starts again, so that nothing of it stays in memory, and says why. */
-function leave(why = '') { watchProject(null); try { sessionStorage.removeItem('dcviet-project'); if (why) sessionStorage.setItem('dcviet-why', why); } catch { /* it starts again without a word */ } location.reload(); }
+/** Leaves the project for good: the page starts again, so that nothing of it stays in memory, and says why. stay: at the same address, to come back to it after signing in. */
+function leave(why = '', stay = false) { watchProject(null); try { sessionStorage.removeItem('dcviet-project'); if (why) sessionStorage.setItem('dcviet-why', why); } catch { /* it starts again without a word */ } if (!stay) history.replaceState(null, '', location.pathname + location.search); location.reload(); }
 /** The server has another version, or another right, for the project on the screen: shown in place, on the same story and beam. */
 async function serverTold({ role, version }) {
   const open = app.project, now = app.pack?.access; if (!open || !now) return;
   if (!role) return leave('Dự án này không còn được chia sẻ cho bạn.'); if (!version) return leave('Bản phát hành đã được thu hồi. Hiện chưa có bản nào để xem.');
   if (role === now.role && version === now.version) return;
-  try { await openProject(open.id, open.name, true); say(role !== now.role ? `Quyền của bạn vừa đổi: ${app.pack.access.name}.` : version > now.version ? `Có bản ${version}: trang vừa cập nhật.` : `Bản ${now.version} đã được thu hồi: trang quay về bản ${version}.`); } catch (e) { say(e.message); }
+  try { await openProject(open.id, true); say(role !== now.role ? `Quyền của bạn vừa đổi: ${app.pack.access.name}.` : version > now.version ? `Có bản ${version}: trang vừa cập nhật.` : `Bản ${now.version} đã được thu hồi: trang quay về bản ${version}.`); } catch (e) { say(e.message); }
 }
+
+// ---- The pages and their addresses (nav.js). A link changes the address and the address brings up the page, so the back button of the browser works, and an address can be sent to a colleague. ----
+/** The project on the screen, when it is there as the person now looks at it. */
+const openNow = () => (app.project && app.project.as === account.as ? app.project : null);
+let turning = 0; const PAGE_OF_SITE = SITE_PAGES;
+/** The name on the tab of the browser: of the page in front, else of the project. */
+function entitle() { const w = app.ws || {}; setBehind(account.state === 'none' && (app.pack || (app.ws && !app.demo))); document.title = site.isOpen ? site.title : gate.isOpen ? gate.title : intro.isOpen ? 'dcviet · Kỹ sư thế hệ mới, cùng sức mạnh AI' : (w.ProjectName || 'Tổng quan') + ' · dcviet'; }
+/** Writes the address of what is on the screen; while a page is being brought up from its address, in place of that address. */
+function at(address) { if (location.hash !== address) history[turning ? 'replaceState' : 'pushState'](null, '', address); }
+const clear = () => {
+  if (intro.isOpen || gate.isOpen || site.isOpen) { const v = document.createElement('div'); v.className = 'veil paper'; document.body.append(v); setTimeout(() => v.remove(), 600); } // the paper goes softly, not at a stroke
+  if (intro.isOpen) intro.close(); if (gate.isOpen) gate.close(); site.close(); closeMenu();
+};
+async function go(hash, why = '') {
+  const { page, id } = readAddress(hash); turning++; closeMenu();
+  try {
+    if (PAGE_OF_SITE.includes(page)) { site.open(page); if (intro.isOpen) intro.close(); if (gate.isOpen) gate.close(); return; }
+    if (page === 'home') { if (intro.isOpen) return; if (front()) { if (gate.isOpen) gate.close(); site.close(); return; } }
+    if (page === 'view' && account.state !== 'none' && !app.pack && !app.demo) await showSample(); // with an account but nothing opened yet: the made-up building
+    if (page === 'sample') { if (!app.demo) await showSample(); return clear(); }
+    if (page === 'view' && (app.pack || app.demo)) return clear();
+    site.close();
+    if (account.state === 'none') { if (page === 'signIn') { gate.signIn('', !!(app.pack || app.demo)); if (intro.isOpen) intro.close(); } else clear(); return; }
+    if (account.state === 'out') { gate.signIn(why, !!app.pack); if (intro.isOpen) intro.close(); return; } // the address asked for stays: signing in leads there
+    if (page === 'manage') { if (!await gate.manage(id) && account.state === 'in') at(PROJECTS); } else if (page === 'admin' && account.user?.admin && !account.as) await gate.admin(); else if (page === 'password') gate.password();
+    else if (page === 'project') {
+      if (openNow()?.id === id) return clear();
+      try { await openProject(id); clear(); } catch (e) { if (account.state === 'out') gate.signIn('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.'); else { await gate.projects(false, e.message); at(PROJECTS); } }
+    } else { await gate.projects(!!openNow(), why || (page === 'admin' ? 'Chỉ tài khoản admin mới mở được trang quản trị.' : '')); at(PROJECTS); }
+    if (gate.isOpen && intro.isOpen) intro.close();
+  } finally { turning--; entitle(); }
+}
+/** The admin looks at the pages as another role: the page in front is brought up again as that role has it. */
+async function lookAs(role) {
+  seeAs(role); drawWho(); if (gate.isOpen || !app.project) return go(['admin', 'manage'].includes(readAddress(location.hash).page) && account.as ? PROJECTS : location.hash);
+  try { await openProject(app.project.id, true); say(account.as ? `Đang xem đúng như ${app.pack.access.name} nhận được.` : 'Đã trở lại quyền admin.'); }
+  catch (e) { if (account.state === 'out') return leave('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.', true); await gate.projects(false, `${account.user.roles.find((r) => r.id === account.as)?.name || 'Admin'}: ${e.message}`); at(PROJECTS); }
+}
+document.addEventListener('change', (e) => { if (e.target.matches?.('[data-as]')) lookAs(e.target.value); });
+const site = createSite($('site'), { open: openNow });
 const gate = createGate($('gate'), {
-  project: openProject, file: () => $('packFile').click(), front: () => front(),
-  left: () => leave(),
+  project: openProject, open: openNow, at, file: () => $('packFile').click(), left: () => leave(),
+  signedIn: () => go(['project', 'manage', 'admin', 'password'].includes(readAddress(location.hash).page) ? location.hash : PROJECTS),
 });
 // The opening page (spec WST): the way in for somebody who has nothing to look at yet. False where it cannot be drawn: the caller goes on without it.
 const intro = createIntro($('intro'));
-const front = () => intro.open(account.state === 'out' ? [{ text: 'Đăng nhập', run: () => { gate.signIn(); intro.close(); } }, { text: 'Mở gói .dcvview', run: () => $('packFile').click() }]
-  : [{ text: app.demo ? 'Mở mô hình mẫu' : 'Quay lại trang xem', run: () => intro.close() }, { text: 'Mở gói .dcvview', run: () => $('packFile').click() }]);
-$('who').addEventListener('click', () => (account.state === 'in' ? gate.projects(!!app.pack) : gate.signIn('', !!app.pack)));
-/** The round button of the person signed in (the first letter of the given name), or the way back to the sign-in screen. */
-function drawWho() {
-  const el = $('who'), name = account.user?.name || account.user?.email || ''; el.hidden = account.state === 'none'; el.classList.toggle('text', account.state === 'out');
-  el.textContent = account.state === 'out' ? 'Đăng nhập' : name.trim().split(/\s+/).pop().slice(0, 1).toUpperCase(); el.title = name ? name + ' · dự án, đăng xuất' : ''; if (name) el.setAttribute('aria-label', el.title); else el.removeAttribute('aria-label');
+function front() {
+  const open = openNow(), about = { text: 'Giới thiệu dcviet', run: () => { location.hash = ABOUT; } }, to = (text, address) => ({ text, run: () => { location.hash = address; } });
+  if (!intro.open(account.state === 'out' ? [to('Đăng nhập', SIGN_IN), about] : account.state === 'in' ? [to('Dự án', PROJECTS), ...(open ? [to('Trở lại ' + open.name, projectAt(open.id))] : [])] : [app.demo ? { text: 'Xem dự án mẫu', run: () => { app.view = '3d'; render(); location.hash = SAMPLE; } } : to('Quay lại trang xem', VIEW), about], open)) return false;
+  at(HOME); return true;
 }
+/** The round button of the person signed in (the first letter of the given name) opens the menu to the other pages; signed out, it is the way to the sign-in screen. */
+function drawWho() {
+  const el = $('who'), name = account.user?.name || account.user?.email || '', role = $('roleHost'), html = roleChooser(); el.hidden = account.state === 'none'; el.classList.toggle('text', account.state === 'out'); $('crumb').hidden = account.state !== 'in';
+  el.textContent = account.state === 'out' ? 'Đăng nhập' : name.trim().split(/\s+/).pop().slice(0, 1).toUpperCase(); el.title = name ? name + ' · các trang, đăng xuất' : ''; if (name) el.setAttribute('aria-label', el.title); else el.removeAttribute('aria-label');
+  if (role.dataset.of !== html) { role.innerHTML = html; role.dataset.of = html; role.hidden = !html; }
+}
+function closeMenu(back = false) { if ($('whoMenu').hidden) return; $('whoMenu').hidden = true; $('who').setAttribute('aria-expanded', 'false'); if (back) $('who').focus(); }
+$('who').addEventListener('click', () => {
+  if (account.state !== 'in') { location.hash = SIGN_IN; return; } const m = $('whoMenu'); if (!m.hidden) return closeMenu();
+  m.innerHTML = personMenu(openNow()); m.hidden = false; $('who').setAttribute('aria-expanded', 'true'); const r = $('who').getBoundingClientRect(); m.style.top = r.bottom + 10 + 'px'; m.style.right = Math.max(8, document.documentElement.clientWidth - r.right) + 'px'; m.querySelector('a').focus({ preventScroll: true });
+});
+$('whoMenu').addEventListener('click', async (e) => { if (e.target.closest('a')) return closeMenu(); if (!e.target.closest('[data-out]')) return; try { await signOut(); leave(); } catch (x) { closeMenu(); say(x.message); } }); // still signed in: say so rather than look signed out
+addEventListener('pointerdown', (e) => { if (!e.target.closest('#whoMenu,#who')) closeMenu(); });
+addEventListener('scroll', () => closeMenu(), true);
 /** What to show is decided: until then the console stays out of sight, so that it does not flash before a page in front of it. */
 const settled = () => document.body.classList.remove('deciding');
 async function start() {
-  if (isKept() || await askAccount() === 'none') { const asked = location.hash === '#dang-nhap'; if (asked) gate.signIn(); await load(); if (app.demo && app.alone && !asked) front(); return; }
-  app.alone = false; let why = ''; try { why = sessionStorage.getItem('dcviet-why') || ''; sessionStorage.removeItem('dcviet-why'); } catch { /* no word */ }
-  const code = /^#moi=([\w-]+)$/.exec(location.hash)?.[1]; if (code) { history.replaceState(null, '', location.pathname); return gate.invite(code); } // the code does not stay in the address bar
-  if (account.state === 'out') return why || !front() ? gate.signIn(why) : undefined;
-  let last = null; try { last = JSON.parse(sessionStorage.getItem('dcviet-project')); } catch { /* none */ }
-  if (last?.id) try { return await openProject(last.id, last.name); } catch { /* no longer shared, or the server is away: the list says */ }
-  await gate.projects(false, why);
+  const { page } = readAddress(location.hash); turning++;
+  try {
+    if (isKept() || await askAccount() === 'none') { if (page === 'signIn') gate.signIn(); else if (PAGE_OF_SITE.includes(page)) site.open(page); await load(); if (page === 'sample' && !app.demo) await showSample(); if (page === 'home' || (app.demo && app.alone && !page)) front(); return; }
+    app.alone = false; let why = ''; try { why = sessionStorage.getItem('dcviet-why') || ''; sessionStorage.removeItem('dcviet-why'); } catch { /* no word */ }
+    const code = /^#moi=([\w-]+)$/.exec(location.hash)?.[1]; if (code) { history.replaceState(null, '', location.pathname); return await gate.invite(code); } // the code does not stay in the address bar
+    if (account.state === 'out' && !page) return void (why || !front() ? gate.signIn(why) : 0);
+    let last = null; try { last = JSON.parse(sessionStorage.getItem('dcviet-project')); } catch { /* none */ }
+    if (page || !last?.id) return await go(location.hash, why);
+    try { await openProject(last.id); at(projectAt(last.id)); } catch { await go(PROJECTS, why); } // no longer shared, or the server is away: the list says
+  } finally { turning--; entitle(); }
 }
-addEventListener('hashchange', () => { if (location.hash === '#dang-nhap' && account.state === 'none') { gate.signIn(); if (intro.isOpen) intro.close(); } else if (location.hash.startsWith('#moi=') && account.state !== 'none') location.reload(); });
+navMenu();
+addEventListener('hashchange', () => { if (location.hash.startsWith('#moi=')) { if (account.state !== 'none') location.reload(); } else go(location.hash); });
 // A view package: chosen from the button, or dropped anywhere on the page.
 $('openPack').addEventListener('click', () => openShelf());
 // The sheet of the packages kept here: open one, delete one, choose a file, install the page. With nothing to show in it, the button goes straight to the file.
@@ -809,7 +855,7 @@ async function openShelf(always = false) {
   };
   if (!el.open) el.showModal();
 }
-install.changed = () => { if ($('shelf').open) openShelf(true); };
+install.changed = () => { site.offer(); if ($('shelf').open) openShelf(true); };
 $('packFile').addEventListener('change', async (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) await openChosen(f, f.name); });
 addEventListener('dragover', (e) => { if (e.dataTransfer?.types?.includes('Files')) { e.preventDefault(); document.body.classList.add('dropping'); } });
 addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('dropping'); });
@@ -818,5 +864,5 @@ addEventListener('drop', async (e) => { document.body.classList.remove('dropping
 addEventListener('focus', refreshShown); document.addEventListener('visibilitychange', refreshShown);
 
 addEventListener('pointermove', (e) => { document.documentElement.style.setProperty('--mx', e.clientX + 'px'); document.documentElement.style.setProperty('--my', e.clientY + 'px'); }, { passive: true });
-if (new URLSearchParams(location.search).has('demo')) { app.view = new URLSearchParams(location.search).get('view') === '3d' ? '3d' : 'map'; demoData(); app.demo = true; app.note = 'minh họa'; app.story = app.ws.SelectedStory; render(); settled(); } else start().finally(settled);
+if (new URLSearchParams(location.search).has('demo')) { app.view = new URLSearchParams(location.search).get('view') === '3d' ? '3d' : 'map'; showSample().finally(settled); } else start().finally(settled);
 

@@ -1,12 +1,25 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-sheet="paper">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- No script but the page's own files (and the import map below, by its hash): what a view package holds is only ever shown as text. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LXXKMipVXrS/zV+vrD51EZm1f8PkyQ0FEFIz3tPBlM8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>dcviet · Tổng quan</title>
-<meta name="theme-color" content="#05070b">
+<title>dcviet · Kỹ sư thế hệ mới, cùng sức mạnh AI</title>
+<meta name="description" content="dcviet: thiết kế kết cấu bê tông cốt thép theo TCVN 5574:2018, làm việc với ETABS, Revit và SAFE 22; trợ lý AI cá nhân của bạn nối vào để vận hành, kỹ sư duyệt. Trang web xem mặt bằng, 3D và thép.">
+<!-- The card shown where a link to the page is shared. dang-trang.ps1 writes the full address of the picture and of the page (trang.json). -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="dcviet">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:title" content="Kỹ sư thế hệ mới, cùng sức mạnh AI">
+<meta property="og:description" content="dcviet: thiết kế bê tông cốt thép theo TCVN 5574:2018, làm việc với ETABS, Revit và SAFE 22.">
+<meta property="og:image" content="https://dcviet.github.io/dcviet-xem/anh-chia-se.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#e6eef8">
+<meta property="og:url" content="https://dcviet.github.io/dcviet-xem/">
+<link rel="canonical" href="https://dcviet.github.io/dcviet-xem/">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/app-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/app-touch-180.png">
@@ -18,25 +31,29 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="paper.css">
 <link rel="stylesheet" href="paper-view.css">
+<link rel="stylesheet" href="site.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/"}}</script>
 </head>
 <body class="boot deciding">
+<noscript><p style="position:fixed;inset:0;z-index:99;margin:0;padding:15vh 8vw;background:#e6eef8;color:#14213d;font:18px/1.6 sans-serif"><b>dcviet</b><br>Thiết kế bê tông cốt thép theo TCVN 5574:2018. Trang này cần JavaScript: bật JavaScript rồi tải lại.</p></noscript>
 <div class="atmos"></div>
 <div class="grid-bg"></div>
 <div class="grain"></div>
 <div class="vignette"></div>
 
 <header class="bar top" id="top">
-  <span class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="#7df3ff" stroke-width="1.6" stroke-linecap="round"><path d="M4 5h16M4 19h16M12 5v14"/><path d="M7 9l-3 3 3 3M17 9l3 3-3 3" stroke="#a78bfa"/></svg><b>dcviet</b></span>
+  <a class="brand" href="#/" title="Trang mở đầu"><svg viewBox="0 0 24 24" fill="none" stroke="#7df3ff" stroke-width="1.6" stroke-linecap="round"><path d="M4 5h16M4 19h16M12 5v14"/><path d="M7 9l-3 3 3 3M17 9l3 3-3 3" stroke="#a78bfa"/></svg><b>dcviet</b></a>
   <span class="sep"></span>
+  <a class="crumb" id="crumb" href="#/du-an" hidden>Dự án<i>›</i></a>
   <b id="projName">—</b><span class="dim" id="projMeta"></span>
   <span class="sep"></span>
   <span class="chip" id="chipStd">TCVN 5574:2018</span>
   <span class="sep"></span>
   <span class="live" id="modeNote"></span>
+  <span id="roleHost" hidden></span>
   <button class="tone" id="tone" title="Chế độ sáng / tối" aria-label="Chế độ sáng / tối"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
   <button class="openpack" id="openPack" hidden>Mở gói xem</button>
-  <button class="who" id="who" hidden></button>
+  <button class="who" id="who" aria-haspopup="true" aria-expanded="false" aria-controls="whoMenu" hidden></button>
   <input type="file" id="packFile" hidden>
 </header>
 
@@ -68,6 +85,8 @@
 <div class="bwin" id="beamwin" hidden></div>
 <div class="intro paper" id="intro" tabindex="-1" hidden></div>
 <div class="gate paper" id="gate" hidden></div>
+<div class="menu" id="whoMenu" hidden></div>
+<div class="site paper" id="site" hidden></div>
 <dialog class="shelf" id="shelf"></dialog>
 <div class="say" id="say" role="status" hidden></div>
 <div class="palette" id="palette" hidden>

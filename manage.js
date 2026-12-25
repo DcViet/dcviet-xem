@@ -1,6 +1,6 @@
 // The manager's screen of one project: the versions published to the server, which of them is issued for construction, and who sees the project. Drawing and typing only.
 import { account, versionsOf, publishVersion, issueVersion, peopleOf, setPerson, removePerson, inviteAgain } from './account.js';
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+import { esc, linkBox, projectAt } from './nav.js';
 const time = (t) => { const d = new Date(t); return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
 const STATE = [['passed', 'đạt'], ['failed', 'không đạt'], ['stale', 'cần tính lại'], ['incomplete', 'thiếu dữ liệu'], ['notcalculated', 'chưa tính']];
 const count = (beams, kinds = STATE) => kinds.filter(([k]) => beams?.[k]).map(([k, t]) => `${beams[k]} ${t}`).join(', ');
@@ -16,12 +16,12 @@ export function createManage(gate) {
 
   async function open(project) {
     p = project; versions = []; team = { people: [], roles: [] };
-    gate.frame(`<h1 id="gateTitle">Quản lý</h1><p class="dim">${esc(p.name)}</p><p class="gate-say" role="alert" hidden></p>
+    gate.frame(`<h1 id="gateTitle">Quản lý</h1><p class="dim of"><span>${esc(p.name)}</span><a href="${projectAt(p.id)}">Mở dự án</a></p><p class="gate-say" role="alert" hidden></p>
       <h2>Bản đã đăng</h2><div class="gate-list versions" aria-live="polite"><p class="dim">Đang đọc…</p></div><button type="button" class="side wide" data-m="pick">Đăng bản mới từ tệp .dcvview</button><input type="file" id="newVersion" hidden>
       <h2>Người xem</h2><div class="gate-list people" aria-live="polite"></div>
       <form novalidate data-form="add"><label for="addMail">Thêm người bằng email</label><input id="addMail" name="email" type="email" autocomplete="off" autocapitalize="none" spellcheck="false">
         <label for="addRole">Vai trò</label><select id="addRole" name="role"></select><p class="dim sees"></p><button class="go" type="submit">Thêm vào dự án</button></form>
-      <button type="button" class="quiet" data-act="list">Quay lại danh sách dự án</button>`);
+`, { here: 'manage', note: 'quản lý' });
     const mine = p;
     try { const [v, t] = await Promise.all([versionsOf(p.id), peopleOf(p.id)]); if (p !== mine || !shown()) return; versions = v.versions; team = t; drawVersions(); drawPeople(); host.querySelector('#addRole').innerHTML = '<option value="">Chọn vai trò</option>' + options(null); }
     catch (e) { if (!gate.expired()) { host.querySelector('.versions').innerHTML = ''; say(e.message); } }
@@ -35,9 +35,9 @@ export function createManage(gate) {
     host.querySelector('.people').innerHTML = team.people.map((m, i) => { const me = m.email === account.user?.email, name = esc(m.name || m.email);
       return `<div class="row person"><span><b>${name}</b><small>${esc(m.email)}${m.pending ? ' · chưa nhận lời mời' : ''}</small></span>${me ? `<em>${esc(roles().find((r) => r.id === valueOf(m))?.name)}</em>`
         : `<select data-person="${i}" aria-label="Vai trò của ${name}">${options(valueOf(m))}</select>${m.canInvite ? `<button type="button" class="side" data-m="invite" data-i="${i}" aria-label="Đường dẫn mời mới cho ${name}">Mời lại</button>` : ''}<button type="button" class="side" data-m="drop" data-i="${i}" aria-label="Bỏ ${name} khỏi dự án">Bỏ</button>`}</div>`
-        + (link?.email === m.email ? `<div class="invite"><label for="inviteLink">Gửi đường dẫn này cho ${esc(m.email)}. Dùng một lần, hết hạn sau 7 ngày; ai mở trước thì người đó đặt mật khẩu.</label><span class="pass"><input id="inviteLink" readonly value="${esc(link.url)}"><button type="button" data-m="copy">Chép</button></span></div>` : ''); }).join('');
+        + (link?.email === m.email ? linkBox(m.email, link.code) : ''); }).join('');
   }
-  const linkOf = (email, answer) => (answer.invite ? { email, url: `${location.origin}/#moi=${answer.invite}` } : null);
+  const linkOf = (email, answer) => (answer.invite ? { email, code: answer.invite } : null);
 
   host.addEventListener('change', async (e) => {
     if (!shown()) return; const t = e.target;
@@ -54,7 +54,6 @@ export function createManage(gate) {
   host.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-m]'); if (!b || !shown()) return; const what = b.dataset.m, n = Number(b.dataset.n), m = team.people[b.dataset.i];
     if (what === 'pick') return host.querySelector('#newVersion').click();
-    if (what === 'copy') { const i = host.querySelector('#inviteLink'); i.select(); try { await navigator.clipboard.writeText(i.value); b.textContent = 'Đã chép'; } catch { say('Trình duyệt không cho chép. Chọn đường dẫn rồi chép bằng tay.'); } return; }
     try {
       if (what === 'issue') {
         const v = versions.find((x) => x.n === n), left = count(v.beams, STATE.slice(1));

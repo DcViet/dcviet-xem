@@ -10,6 +10,8 @@ const isTie = (s) => s.Role === 'ClosedTie' || s.Role === 'CrossTie';
 const hex = (role) => '#' + (ROLES[role] || ROLES.ClosedTie).color.toString(16).padStart(6, '0');
 const points = (s) => { const p = []; for (let i = 0; i + 2 < s.Path.length; i += 3) p.push([s.Path[i], s.Path[i + 1], s.Path[i + 2]]); return p; };
 const mm = (v) => Math.round(v).toLocaleString('vi-VN');
+/** " (L/4)": the typical rule dcviet cut this bar or this zone by, when it says one. */
+const ruleText = (s) => (s.CutRule ? ` (${s.CutRule})` : '');
 const anchorText = (end, total, hook) => `neo đầu ${end} ${mm(total)} mm${hook > 0 ? ` = ${mm(total - hook)} thẳng + ${mm(hook)} móc` : ' (thẳng)'}`;
 
 /** The bars as dcviet's schedule has them: one block per mark, then Lan · Ll in force and the splices. */
@@ -22,7 +24,7 @@ function barData(line) {
       if (a == null) return ''; const L = line.StartSupport?.Face ?? Math.min(...(line.Concrete || []).map((c) => c.X0)), R = line.EndSupport?.Face ?? Math.max(...(line.Concrete || []).map((c) => c.X1)), v = e === 'I' ? s.StartX : s.EndX, stops = v > L + 1 && v < R - 1;
       // A cut in the span is measured as the elevation shows it: from the end the bar comes from.
       const other = e === 'I' ? !(s.EndX < R - 1) : s.StartX > L + 1, cut = other ? `cách J ${mm(R - v)}` : `cách I ${mm(v - L)}`;
-      return `<span><u>${e}</u>${a > 0 ? `neo ${mm(a)}${h > 0 ? ` (móc ${mm(h)})` : ''}` : stops ? `cắt ${cut}` : sup ? 'tới mép gối' : 'hết dầm, không neo'}</span>`;
+      return `<span><u>${e}</u>${a > 0 ? `neo ${mm(a)}${h > 0 ? ` (móc ${mm(h)})` : ''}` : stops ? `cắt ${cut}${ruleText(s)}` : sup ? 'tới mép gối' : 'hết dầm, không neo'}</span>`;
     }).join('');
     return `<div data-mark="${s.Mark}" style="--c:${hex(s.Role)}"><i></i><b>${s.Mark}</b><strong>${zones.length ? `${n} đai Ø${s.Diameter}${steps.length ? ' a' + steps.join('/') : ''}` : `${n}Ø${s.Diameter}`}</strong><em>${s.CutLength ? 'L ' + mm(s.CutLength) : ''}</em>${ends ? `<p>${ends}</p>` : ''}<small>${[ROLES[s.Role]?.vn, s.Layer ? 'lớp ' + s.Layer : '', s.Weight != null ? kg(s.Weight) : '', s.Manual ? 'chỉnh tay' : ''].filter(Boolean).join(' · ')}</small></div>`;
   });
@@ -108,9 +110,9 @@ export function createBeamWindow(host, { onClose, onStep }) {
       if (s.EndAnchorage > 0) add(s.Layer, { a: R, b: s.EndX, t: mm(s.EndX - R), m: s.Mark, tip: name + ' · ' + anchorText('J', s.EndAnchorage, s.EndHook) });
       // An additional bar that stops in the span: how far it runs from the face of its support, or where it lies when it touches neither.
       const from = s.StartX > L + 1, to = s.EndX < R - 1;
-      if (to && !from) add(s.Layer, { a: L, b: s.EndX, t: mm(s.EndX - L), m: s.Mark, tip: name + ' · dừng cách mép gối I ' + mm(s.EndX - L) + ' mm' });
-      if (from && !to) add(s.Layer, { a: s.StartX, b: R, t: mm(R - s.StartX), m: s.Mark, tip: name + ' · bắt đầu cách mép gối J ' + mm(R - s.StartX) + ' mm' });
-      if (from && to) { add(s.Layer, { a: L, b: s.StartX, t: mm(s.StartX - L), m: s.Mark, tip: name + ' · bắt đầu cách mép gối I ' + mm(s.StartX - L) + ' mm' }); add(s.Layer, { a: s.EndX, b: R, t: mm(R - s.EndX), m: s.Mark, tip: name + ' · dừng cách mép gối J ' + mm(R - s.EndX) + ' mm' }); }
+      if (to && !from) add(s.Layer, { a: L, b: s.EndX, t: mm(s.EndX - L) + ruleText(s), m: s.Mark, tip: name + ' · dừng cách mép gối I ' + mm(s.EndX - L) + ' mm' + ruleText(s) });
+      if (from && !to) add(s.Layer, { a: s.StartX, b: R, t: mm(R - s.StartX) + ruleText(s), m: s.Mark, tip: name + ' · bắt đầu cách mép gối J ' + mm(R - s.StartX) + ' mm' + ruleText(s) });
+      if (from && to) { add(s.Layer, { a: L, b: s.StartX, t: mm(s.StartX - L) + ruleText(s), m: s.Mark, tip: name + ' · bắt đầu cách mép gối I ' + mm(s.StartX - L) + ' mm' + ruleText(s) }); add(s.Layer, { a: s.EndX, b: R, t: mm(R - s.EndX) + ruleText(s), m: s.Mark, tip: name + ' · dừng cách mép gối J ' + mm(R - s.EndX) + ' mm' + ruleText(s) }); }
     }
     for (const l of (line.Laps || []).filter((v) => v.Role === role)) {
       const s = (line.Sets || []).find((v) => v.Role === role && v.Layer === l.Layer && Math.abs(v.Diameter - l.Diameter) < 0.05);
@@ -144,7 +146,7 @@ export function createBeamWindow(host, { onClose, onStep }) {
     const padL = 22 + left.length * 17, padR = 22 + right.length * 17, sx = (W - padL - padR) / (reach[1] - reach[0]);
     // A long beam at one scale is a thin strip: the height may be drawn larger, and the title says by how much.
     const sy = Math.min(Math.max(sx, 96 / depth), sx * 6, 170 / depth), y0 = 14 + tops.length * step, yb = y0 + depth * sy, X = (v) => padL + (v - reach[0]) * sx, Z = (v) => y0 + (range[3] - v) * sy;
-    q('.bw-el h4 i').textContent = `${mm((line.Concrete || []).reduce((a, b) => a + b.X1 - b.X0, 0))} mm ${wide ? 'giữa hai mép gối' : 'thông thủy'}${sy / sx > 1.05 ? ` · đứng ×${(sy / sx).toFixed(1).replace('.', ',')}` : ''}`;
+    q('.bw-el h4 i').textContent = `L = ${mm((line.Concrete || []).reduce((a, b) => a + b.X1 - b.X0, 0))} mm ${wide ? 'giữa hai mép gối' : 'thông thủy'}${sy / sx > 1.05 ? ` · đứng ×${(sy / sx).toFixed(1).replace('.', ',')}` : ''}`;
     // Where each number of a row stands: in its dimension when it fits, else on the side that is free, the outer one first; with no room at all it is written small on its own dimension.
     const settle = (items) => {
       const taken = [], wide = (d) => d.t.length * 6.6, room = (d) => X(d.b) - X(d.a) - wide(d) - 6;
@@ -190,11 +192,14 @@ export function createBeamWindow(host, { onClose, onStep }) {
       });
     }
     // The zones of stirrups under the beam, once per zone (its nested ties share the places).
-    const seen = new Set(), base = yb + 20 + lows.length * step;
+    // With the bounds of its zone a set is measured from the face of the support, as on a sheet of dcviet: the length and its rule over the line, the stirrups under it.
+    const seen = new Set(), base = yb + 24 + lows.length * step, zones = (line.Sets || []).filter((v) => v.Role === 'ClosedTie' && v.ZoneStart != null && v.ZoneEnd != null), Z0 = Math.min(...zones.map((v) => v.ZoneStart)), Z1 = Math.max(...zones.map((v) => v.ZoneEnd));
     if (show.ClosedTie !== false) for (const s of (line.Sets || []).filter((v) => v.Role === 'ClosedTie')) {
-      const a = s.Path[0], b = a + s.Shifts[s.Shifts.length - 1], k = Math.round(a / 60); if (seen.has(k)) continue; seen.add(k);
+      const zone = s.ZoneStart != null && s.ZoneEnd != null, a = !zone ? s.Path[0] : s.ZoneStart === Z0 ? line.StartSupport?.Face ?? Z0 : s.ZoneStart, b = !zone ? a + s.Shifts[s.Shifts.length - 1] : s.ZoneEnd === Z1 ? line.EndSupport?.Face ?? Z1 : s.ZoneEnd, k = Math.round(a / 60); if (seen.has(k)) continue; seen.add(k);
       const t = `${s.Shifts.length}Ø${s.Diameter}${s.Spacing ? '-a' + Math.round(s.Spacing) : ''}`;
-      g += `<path d="M${X(a)} ${base - 4}v8M${X(a)} ${base}H${X(b)}M${X(b)} ${base - 4}v8" class="dimn"/>`;
+      const first = (list) => list.find((v) => (b - a) * sx > v.length * 6.6 - 4), long = zone && first([mm(b - a) + ruleText(s), mm(b - a), s.CutRule || '', '']);
+      g += `<path d="M${X(a)} ${base - 4}v8M${X(a)} ${base}H${X(b)}M${X(b)} ${base - 4}v8" class="dimn"/>${zone ? `<path d="M${X(a) - 2} ${base + 2}l4 -4M${X(b) - 2} ${base + 2}l4 -4" class="slash"/>` : ''}`;
+      if (long) g += `<text x="${(X(a) + X(b)) / 2}" y="${base - 3}" text-anchor="middle">${esc(long)}</text>`;
       const fit = [t, s.Spacing ? 'a' + Math.round(s.Spacing) : '', ''].find((v) => (b - a) * sx > v.length * 6.6 - 4); if (fit) g += `<text x="${(X(a) + X(b)) / 2}" y="${base + 14}" text-anchor="middle">${fit}</text>`;
     }
     const H = base + 20;

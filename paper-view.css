@@ -1,4 +1,4 @@
-/* The console in the ruled frames of the outer pages (on trial; spec docs/specs/web-style.md, section 5): square corners, ruled heads, the numbers in a title strip. Its ground stays the one of style.css, dark or light:
+/* The console in the ruled frames of the outer pages (spec docs/specs/web-style.md, section 5): square corners, ruled heads, the numbers in a title strip. Its ground stays the one of style.css, dark or light:
    no squared paper behind a drawing. What is shown and where it stands stay as in style.css. */
 :root[data-sheet=paper]{--r:0px; --display:"Helvetica Neue","Inter","Arial Nova",Arial,sans-serif; --mono:"JetBrains Mono","Cascadia Mono","SF Mono",Consolas,monospace;
   --panel:#0b111b; --panel2:#0b111b; --sheet:#121b2a; --pen:#46597a; --line2:#46597a; --line:rgba(150,180,220,.24); --dim:#93a1b8; --faint:#93a1b8; --accent:#6cb2ff; --accent2:#6cb2ff; --violet:#6cb2ff; --a:108 178 255; --v:108 178 255; --soft:rgba(108,178,255,.12)}

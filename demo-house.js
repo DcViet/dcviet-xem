@@ -1,6 +1,6 @@
-// The made-up house of the opening page (intro.js). It is nobody's project: the grid, the sections and the bars below are invented here, and the page says so.
+// The made-up house of the opening page (intro.js). It is nobody's project: the grid and the sections below are invented here, and the page says so. The bars of its beam are what dcviet details for it (sample-line.js).
 // Units and names as dcviet writes them: mm, Z up, a beam by the middle of its top face.
-import { demoBars } from './demo-bars.js';
+import { LINE } from './sample-line.js';
 
 const X = [1500, 10200, 18900, 27900, 36600, 45300], Y = [1500, 9000, 12000, 19500], W = 46800, D = 21000, R = 3600, STOREY = 3600;
 const STORIES = [['Tầng 7', 25200], ['Tầng 23', 82800], ['Tầng 24', 86400], ['Tầng 25', 90000], ['Tầng mái', 93600]];
@@ -49,7 +49,6 @@ function slabs(z, roof) {
 /** { stories: [{ name, z, beams, walls, slabs }] from the lowest up, pick: { code, name, line } }: the first story stands far below the others; pick is the beam shown with its bars. */
 export function demoHouse() {
   const stories = STORIES.map(([name, z], i) => { const roof = i === STORIES.length - 1; return { name, z, beams: beams('T' + (name.match(/\d+/)?.[0] || 'M'), roof), walls: walls(z, roof), slabs: slabs(z, roof) }; });
-  const b = stories[0].beams[0], line = demoBars(b.Code, b.EndX - b.StartX, b.Width, b.Height), sets = line.Sets.filter((s) => s.Role !== 'Side');
-  sets.forEach((s) => { if (s.Role === 'ClosedTie') s.Mark = 6; });
-  return { stories, pick: { code: b.Code, name: b.Code, line: { ...line, Sets: sets } } };
+  const b = stories[0].beams[0];
+  return { stories, pick: { code: b.Code, name: b.Code, line: structuredClone(LINE) } };
 }

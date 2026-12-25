@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://dcviet.github.io/dcviet-xem/sitemap.xml

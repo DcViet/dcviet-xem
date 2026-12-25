@@ -358,3 +358,15 @@ body.dropping::after{content:"Thả gói xem .dcvview vào đây";position:fixed
 .ptab td i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;vertical-align:-1px}
 .ptab tbody tr{cursor:pointer;transition:background .15s}.ptab tbody tr:hover{background:rgb(var(--a,125 243 255)/.06)}.ptab tr.off{opacity:.35}.ptab tr.sel{background:rgb(var(--a,125 243 255)/.12)}
 @media (max-width:760px){.ptab td{padding:9px 4px}}
+
+/* the way to the other pages: the name of the program, "Dự án ›" before the project, the menu of the person, the role the admin looks as */
+.bar.top a{color:inherit;text-decoration:none}.bar.top a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.crumb{color:var(--dim);white-space:nowrap}.crumb:hover{color:var(--accent)}.crumb i{font-style:normal;margin-left:8px;opacity:.6}.crumb[hidden],#roleHost[hidden]{display:none}.bar.top .crumb+b{margin-left:-6px}
+.bar .as{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--dim);white-space:nowrap}.bar .as select{font:600 11px var(--mono);color:var(--ink);background:var(--panel);border:1px solid var(--line2);border-radius:999px;padding:4px 8px;cursor:pointer}.bar .as select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.bar .as option{color:#111;background:#fff}
+.bar .as.other{color:var(--warn)}.bar .as.other select{border-color:currentColor;color:var(--warn)}
+.menu{position:fixed;z-index:12;width:250px;padding:6px;display:grid;background:var(--panel-solid,var(--bg));border:1px solid var(--line2);border-radius:14px;box-shadow:0 18px 50px rgb(0 0 0/.35);font-size:12.5px}.menu[hidden]{display:none}
+.menu header{padding:9px 12px 11px;margin-bottom:5px;border-bottom:1px solid var(--line)}.menu header :is(b,small){display:block;overflow-wrap:anywhere}.menu header small{color:var(--dim);font-size:11px}
+.menu :is(a,button){padding:10px 12px;border:0;border-radius:9px;background:none;color:var(--ink);font:inherit;text-align:left;text-decoration:none;cursor:pointer}.menu :is(a,button):hover{background:rgb(var(--a,125 243 255)/.12)}.menu :is(a,button):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.menu button{color:var(--dim)}
+body:is(.gated,.fronted,.sited,.deciding)>.menu{display:none}
+@media (max-width:760px){.bar.top:has(#roleHost:not([hidden])){flex-wrap:wrap}.bar.top #roleHost{order:9;flex:1 0 100%}.bar .as select{flex:1;font-size:16px;padding:7px 10px}.menu :is(a,button){padding:13px 12px}}
