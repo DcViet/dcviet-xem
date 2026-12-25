@@ -12,7 +12,7 @@ import { FORCES, PART_FORCES, TINT, diagramOf, readAt, fmt } from './forces.js';
 import { createBeamWindow } from './beamwin.js';
 import { pictureOf, groupChips, isCompared, noteOfPart, tipOfPart, partCard, summaryCard } from './parts.js';
 import { isLight, switchTheme, tinted, tone } from './theme.js';
-import { account, askAccount, projectPackage, projects, seeAs, signOut, watchProject } from './account.js';
+import { LEAD, account, askAccount, projectPackage, projects, seeAs, signOut, watchProject } from './account.js';
 import { ABOUT, HOME, PROJECTS, SAMPLE, SIGN_IN, VIEW, navMenu, personMenu, projectAt, readAddress, roleChooser, setBehind } from './nav.js';
 import { createGate } from './gate.js';
 import { createIntro } from './intro.js';
@@ -72,8 +72,8 @@ function demoData(pack) {
 function forget() { app.tables = {}; app.geo = {}; app.rebar = {}; app.vert = {}; app.bars = {}; app.forces = {}; app.partForces = {}; app.slabSteel = {}; app.vertSteel = null; app.vertParts = {}; app.strip = null; app.stripLayer = 'A'; app.slabs = {}; app.simulated = null; app.part = null; app.partGroup = null; app.v3made = null; app.floorOnly = false; app.floorsOff.clear(); app.win?.close(); }
 const when = (d) => d.toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 /** Shows a view package in place of the running dcviet. A file that cannot be read leaves the screen as it is and says why. */
-async function showPackage(blob, name, url = '') {
-  try { app.pack = await openPackage(blob, name); app.pack.url = url; }
+async function showPackage(blob, name, url = '', access = null) {
+  try { app.pack = await openPackage(blob, name, access); app.pack.url = url; }
   catch (e) { say(e.message); return false; }
   $('say').hidden = true; if (!can('thep') && app.view === 'steel') app.view = 'map';
   forget(); app.story = null; app.sel = null; await load(); return true;
@@ -731,11 +731,11 @@ async function refreshShown() {
   } catch { if (!app.pack) { app.note = 'chưa đọc lại được dcviet'; render(); } } finally { refreshing = false; }
 }
 // Sign-in: only where a sign-in server stands behind the page. The rest of the page does not know where a package came from.
-/** Shows a project as this person (or the role the admin looks as) is given it. Throws with a message for the reader; the screen then stays as it was. It is not kept on this device: who may see it is the server's to say each time. */
+/** Shows a project as this person (or the role they look as) is given it. Throws with a message for the reader; the screen then stays as it was. It is not kept on this device: who may see it is the server's to say each time. */
 async function openProject(id, keep = false) {
   const spot = keep ? { story: app.story, code: beamsOf()[app.sel]?.Code, win: app.win?.isOpen } : null, as = account.as;
   const p = (await projects()).find((x) => x.id === id); if (!p) throw new Error('Dự án không còn được chia sẻ cho bạn.');
-  const blob = await projectPackage(id); if (!await showPackage(blob, p.name)) throw new Error('Không mở được gói của dự án này. Báo kỹ sư phụ trách đăng lại.');
+  const { blob, access } = await projectPackage(id); if (!await showPackage(blob, p.name, '', access)) throw new Error('Không mở được gói của dự án này. Báo kỹ sư phụ trách đăng lại.');
   const watched = app.project?.id === id && app.project.as === as; app.project = { id, name: p.name, manages: p.manages, as }; render();
   if (spot?.story && (app.ws.Stories || []).some((s) => s.Name === spot.story && s.TableBeams)) { await loadStory(spot.story); const i = beamsOf().findIndex((b) => b.Code === spot.code); app.sel = i < 0 ? null : i; render(); if (spot.win) await openBeam(); }
   if (!watched) watchProject(id, serverTold, () => leave('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.', true)); try { sessionStorage.setItem('dcviet-project', JSON.stringify({ id })); } catch { /* the list is shown again after a reload */ }
@@ -757,7 +757,7 @@ let turning = 0; const PAGE_OF_SITE = SITE_PAGES;
 /** The name on the tab of the browser: of the page in front, else of the project. */
 function entitle() { const w = app.ws || {}; setBehind(account.state === 'none' && (app.pack || (app.ws && !app.demo))); document.title = site.isOpen ? site.title : gate.isOpen ? gate.title : intro.isOpen ? 'dcviet · Kỹ sư thế hệ mới, cùng sức mạnh AI' : (w.ProjectName || 'Tổng quan') + ' · dcviet'; }
 /** Writes the address of what is on the screen; while a page is being brought up from its address, in place of that address. */
-function at(address) { if (location.hash !== address) history[turning ? 'replaceState' : 'pushState'](null, '', address); }
+function at(address) { if (location.hash !== address) history[turning ? 'replaceState' : 'pushState'](null, '', address); entitle(); }
 const clear = () => {
   if (intro.isOpen || gate.isOpen || site.isOpen) { const v = document.createElement('div'); v.className = 'veil paper'; document.body.append(v); setTimeout(() => v.remove(), 600); } // the paper goes softly, not at a stroke
   if (intro.isOpen) intro.close(); if (gate.isOpen) gate.close(); site.close(); closeMenu();
@@ -773,25 +773,25 @@ async function go(hash, why = '') {
     site.close();
     if (account.state === 'none') { if (page === 'signIn') { gate.signIn('', !!(app.pack || app.demo)); if (intro.isOpen) intro.close(); } else clear(); return; }
     if (account.state === 'out') { gate.signIn(why, !!app.pack); if (intro.isOpen) intro.close(); return; } // the address asked for stays: signing in leads there
-    if (page === 'manage') { if (!await gate.manage(id) && account.state === 'in') at(PROJECTS); } else if (page === 'admin' && account.user?.admin && !account.as) await gate.admin(); else if (page === 'password') gate.password();
+    if (page === 'manage') { if (!await gate.manage(id) && account.state === 'in') at(PROJECTS); } else if (page === 'password') gate.password();
     else if (page === 'project') {
       if (openNow()?.id === id) return clear();
       try { await openProject(id); clear(); } catch (e) { if (account.state === 'out') gate.signIn('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.'); else { await gate.projects(false, e.message); at(PROJECTS); } }
-    } else { await gate.projects(!!openNow(), why || (page === 'admin' ? 'Chỉ tài khoản admin mới mở được trang quản trị.' : '')); at(PROJECTS); }
+    } else { await gate.projects(!!openNow(), why); at(PROJECTS); }
     if (gate.isOpen && intro.isOpen) intro.close();
   } finally { turning--; entitle(); }
 }
-/** The admin looks at the pages as another role: the page in front is brought up again as that role has it. */
+/** Somebody who runs the projects looks at the pages as another role: the page in front is brought up again as that role has it. */
 async function lookAs(role) {
-  seeAs(role); drawWho(); if (gate.isOpen || !app.project) return go(['admin', 'manage'].includes(readAddress(location.hash).page) && account.as ? PROJECTS : location.hash);
-  try { await openProject(app.project.id, true); say(account.as ? `Đang xem đúng như ${app.pack.access.name} nhận được.` : 'Đã trở lại quyền admin.'); }
-  catch (e) { if (account.state === 'out') return leave('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.', true); await gate.projects(false, `${account.user.roles.find((r) => r.id === account.as)?.name || 'Admin'}: ${e.message}`); at(PROJECTS); }
+  seeAs(role); drawWho(); if (gate.isOpen || !app.project) return go(readAddress(location.hash).page === 'manage' && account.as ? PROJECTS : location.hash);
+  try { await openProject(app.project.id, true); say(account.as ? `Đang xem đúng như ${app.pack.access.name} nhận được.` : `Đã trở lại quyền ${LEAD}.`); }
+  catch (e) { if (account.state === 'out') return leave('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.', true); await gate.projects(false, `${account.user.roles.find((r) => r.id === account.as)?.name || LEAD}: ${e.message}`); at(PROJECTS); }
 }
 document.addEventListener('change', (e) => { if (e.target.matches?.('[data-as]')) lookAs(e.target.value); });
 const site = createSite($('site'), { open: openNow });
 const gate = createGate($('gate'), {
   project: openProject, open: openNow, at, file: () => $('packFile').click(), left: () => leave(),
-  signedIn: () => go(['project', 'manage', 'admin', 'password'].includes(readAddress(location.hash).page) ? location.hash : PROJECTS),
+  signedIn: () => go(['project', 'manage', 'password'].includes(readAddress(location.hash).page) ? location.hash : PROJECTS),
 });
 // The opening page (spec WST): the way in for somebody who has nothing to look at yet. False where it cannot be drawn: the caller goes on without it.
 const intro = createIntro($('intro'));

@@ -32,10 +32,11 @@ export function createIntro(host) {
     const scenes = [
       ['Tòa nhà', 'Hồ sơ kết cấu,\nnhìn từ bên trong.', `Nhà minh họa\n${counts(stories)}\nkhông phải dự án thật`], ['Tách tầng', 'Mỗi tầng\nmột lớp dữ liệu.', 'Tách tầng\ntên tầng, cao độ, số cấu kiện'],
       ['Mặt bằng ' + low.name.toLowerCase(), `Xuống ${low.name.toLowerCase()}.`, `${low.name}\n${counts([low])}`], ['Vào dầm', `Vào trong\ndầm ${pick.name}.`, steel], ['Bố trí thép', '', steel]];
-    host.innerHTML = `<div class="stage" aria-hidden="true"><canvas></canvas><i class="cx"></i><i class="cy"></i><i class="cb"></i></div><div class="sheet-frame"></div><div class="cr" aria-hidden="true"><b></b><span></span></div>
-      ${pageLinks('home', project, false)}<p class="note"></p><h1></h1><p class="cue">cuộn để đi tiếp</p>
+    // The picture and its words are held by position: sticky, not fixed: over a fixed element a wheel or a finger would not scroll this page (WST-R54).
+    host.innerHTML = `<div class="held"><div class="stage" aria-hidden="true"><canvas></canvas><i class="cx"></i><i class="cy"></i><i class="cb"></i></div><div class="sheet-frame"></div><div class="cr" aria-hidden="true"><b></b><span></span></div>
+      <p class="note"></p><h1></h1><p class="cue">cuộn để đi tiếp</p>
       <div class="acts">${go.map((g, i) => `<button type="button" data-go="${i}">${esc(g.text)}</button>`).join('')}</div>
-      <nav class="strip" aria-label="Các cảnh">${scenes.map((s, i) => `<button type="button" data-step="${i}" aria-label="${esc(s[0])}"><i>0${i + 1}</i><em>${esc(s[0])}</em></button>`).join('')}<button type="button" class="in" data-go="0">${esc(go[0]?.text)}</button></nav><div class="way"></div>
+      <nav class="strip" aria-label="Các cảnh">${scenes.map((s, i) => `<button type="button" data-step="${i}" aria-label="${esc(s[0])}"><i>0${i + 1}</i><em>${esc(s[0])}</em></button>`).join('')}<button type="button" class="in" data-go="0">${esc(go[0]?.text)}</button></nav></div><div class="top">${pageLinks('home', project, false)}</div><div class="way"></div>
       <section class="end" aria-label="Bắt đầu"><div class="sheet"><h2>Bắt đầu từ đây.</h2><div class="doors">${[[ABOUT, 'Giới thiệu', 'Một dầm đi qua dcviet, từ mô hình đến bản vẽ.'], [SAMPLE, 'Dự án mẫu', 'Mặt bằng, 3D, thép, nội lực. Mở ngay trên web.'], [GET, 'Tải về', 'Chương trình cho Windows.'], [GUIDE, 'Hướng dẫn', 'Cài đặt, nối AI, chia sẻ dự án.']].map(([to, name, words], i) => `<a href="${to}"><i>${i + 1}</i><b>${name}</b><span>${words}</span></a>`).join('')}</div>${siteFoot()}</div></section>`;
     const q = (s) => host.querySelector(s), stage = q('.stage'), canvas = q('canvas');
     const kit = paperStage(canvas, host, { small, room: () => [innerWidth, innerHeight], sized: () => route() }), { R, scene, cam, sun, SUN, ink, paperStone, strokes, fine, plain, view, size } = kit, grow = { uGrow: { value: 0 }, uSeam: { value: 0.95 } }; let main = fine;

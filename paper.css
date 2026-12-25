@@ -17,8 +17,9 @@ body:is(.gated,.fronted,.sited){overflow:hidden}
 /* ---- the opening page ---- */
 .intro{position:fixed;inset:0;z-index:14;overflow:hidden auto;scrollbar-width:none;outline:0}.intro::-webkit-scrollbar{display:none}
 .intro .way{height:800vh}
-.intro .stage{position:fixed;inset:0;overflow:hidden}.intro canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.intro>.pages{position:fixed;z-index:4}.intro>:is(h1,.note,.cue,.acts){position:fixed;z-index:2;margin:0}
+.held{position:sticky;top:0;z-index:0;height:100vh;height:100dvh;margin-bottom:-100vh;margin-bottom:-100dvh;overflow:hidden}.intro .top{position:sticky;top:0;z-index:4;height:0}
+.held .stage,.held .sheet-frame,.held .strip{position:absolute}.intro .stage{inset:0;overflow:hidden}.intro canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.held>:is(h1,.note,.cue,.acts){position:absolute;z-index:2;margin:0}
 .intro .note{right:38px;top:82px;max-width:38em;text-align:right;white-space:pre-line}.intro .note::first-line{font-weight:700;text-transform:uppercase;color:var(--blue)}
 .intro h1{left:38px;bottom:106px;font:700 clamp(27px,3.2vw,47px)/1.24 var(--disp);letter-spacing:-.035em;text-transform:uppercase;white-space:pre-line}
 .intro .cue{left:38px;bottom:72px;font-style:italic;opacity:.85}
@@ -34,7 +35,7 @@ body:is(.gated,.fronted,.sited){overflow:hidden}
 .tag.size b{left:0;transform:translate(-50%,-50%);font-weight:500;color:var(--pen)}
 .intro :is(.cx,.cy,.cb,.cr){position:absolute;left:0;top:0;z-index:1;opacity:0;pointer-events:none;transition:opacity .3s}.intro :is(.cx,.cy){background:var(--pen)}.intro .cx{width:1px;height:100%}.intro .cy{height:1px;width:100%}
 .intro .cb{left:-7px;top:-7px;width:15px;height:15px;border:1.5px solid var(--pen)}.intro.hit .cb{border-color:var(--orange)}
-.intro .cr{position:fixed;z-index:4;background:var(--face);border:1px solid var(--pen);font-size:12px;line-height:1.5;white-space:pre}.intro .cr b{display:block;padding:4px 11px;border-bottom:1px solid var(--hair);font-weight:700;color:var(--blue);text-transform:uppercase}.intro .cr span{display:block;padding:5px 11px 6px}
+.intro .cr{z-index:4;background:var(--face);border:1px solid var(--pen);font-size:12px;line-height:1.5;white-space:pre}.intro .cr b{display:block;padding:4px 11px;border-bottom:1px solid var(--hair);font-weight:700;color:var(--blue);text-transform:uppercase}.intro .cr span{display:block;padding:5px 11px 6px}
 .intro.cad .stage{cursor:none}.intro.cad :is(.cx,.cy){opacity:.42}.intro.cad .cb,.intro.cad.hit .cr{opacity:1}
 @media (max-width:800px){
   .sheet-frame{inset:10px}.intro .note{left:24px;right:24px;top:72px;text-align:left;font-size:11.5px}.intro h1{left:24px;right:20px;bottom:100px}.intro .cue{left:24px;bottom:68px}
@@ -48,7 +49,7 @@ body:is(.gated,.fronted,.sited){overflow:hidden}
 .end .sheet{max-width:1240px;margin:0 auto;background:var(--face);border:1px solid var(--pen)}.end h2{margin:0;padding:52px 44px 40px;font:700 clamp(30px,3.6vw,50px)/1.2 var(--disp);letter-spacing:-.04em;text-transform:uppercase}
 .doors{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--pen)}.doors a{display:flex;flex-direction:column;gap:10px;min-height:168px;padding:24px 26px 28px;color:var(--ink);text-decoration:none;line-height:1.55;transition:background .2s}.doors a+a{border-left:1px solid var(--hair)}.doors a:hover{background:var(--blue);color:#fff}.doors a:hover i{border-color:#fff;color:#fff}
 .doors i{display:grid;place-items:center;width:28px;height:28px;margin-bottom:12px;border:1.5px solid var(--blue);border-radius:50%;color:var(--blue);font-style:normal;font-weight:600}.doors b{font:700 21px/1.2 var(--disp);letter-spacing:-.02em;text-transform:uppercase}
-.intro>:is(h1,.note,.cue,.acts,.strip){transition:opacity .35s,visibility .35s}.intro.past>:is(h1,.note,.cue,.acts,.strip,.cr){opacity:0!important;visibility:hidden!important}
+.held>:is(h1,.note,.cue,.acts,.strip){transition:opacity .35s,visibility .35s}.intro.past .held>:is(h1,.note,.cue,.acts,.strip,.cr){opacity:0!important;visibility:hidden!important}
 /* the foot of the public pages */
 .foot{border-top:1px solid var(--pen);background:var(--sheet);font-size:13px}.foot .cols{display:grid;grid-template-columns:1.7fr 1fr 1fr 1fr}.foot .cols>*{display:flex;flex-direction:column;padding:24px 26px 20px}.foot .cols>*+*{border-left:1px solid var(--hair)}
 .foot .brand-of{padding-left:44px}.foot b{margin-bottom:8px;font:700 22px var(--mono);text-transform:uppercase;color:var(--blue)}.foot small{margin-bottom:6px;color:var(--dim);font-size:12px}.foot a{display:flex;align-items:center;min-height:32px;color:var(--ink);text-decoration:none}.foot a:hover{color:var(--rust);text-decoration:underline;text-underline-offset:4px}
@@ -117,6 +118,8 @@ body:is(.gated,.fronted,.sited){overflow:hidden}
 .gate .acc .do{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center}.gate .acc .do em{font-style:normal;color:var(--dim)}
 .gate .check{display:flex;align-items:center;gap:9px;min-height:40px;margin:0;cursor:pointer}.gate .check input{width:18px;height:18px;margin:0;accent-color:var(--blue)}.gate .acc .check{flex:1 0 100%;justify-content:flex-end}.gate form .check{margin-bottom:10px}
 .gate .log .row{gap:18px;padding:8px 0}.gate .log time{flex:none;width:11.5em;color:var(--dim)}.gate .log small{display:block;overflow-wrap:anywhere}.gate .log b{font-weight:600}
+.gate .got{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.gate .got .acts{display:flex;gap:8px}
+.gate .lic table{width:100%;border-collapse:collapse;font-size:12.5px}.gate .lic :is(th,td){padding:9px 16px 9px 0;text-align:left;vertical-align:top;white-space:nowrap;border-bottom:1px solid var(--hair)}.gate .lic th{color:var(--dim);font-weight:400}.gate .lic td:nth-child(2){white-space:normal;min-width:15em}.gate .lic :is(b,small){display:block;overflow-wrap:anywhere}.gate .lic small{color:var(--dim);font-size:11.5px}.gate .lic .off{color:var(--dim)}.gate .lic .soon{color:var(--rust);font-weight:600}
 @media (max-width:900px){.gate.wide{align-content:start}.gate .admin:has(form){grid-template-columns:minmax(0,1fr)}.gate .acc{grid-template-columns:minmax(0,1fr);gap:7px}.gate .acc .do,.gate .acc .check{justify-content:flex-start;max-width:none}.gate{padding-top:84px}}
 /* a narrow window: the name, the page in front, and a button for the rest */
 @media (max-width:1040px){.pages>div{height:46px;overflow:hidden}.pages i{border-left:0}.pages a:not(.home,[aria-current]){display:none}.pages a[aria-current]{border:0}

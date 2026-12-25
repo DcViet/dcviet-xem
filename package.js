@@ -16,11 +16,12 @@ const LOOKALIKE = { '<': '‹', '>': '›', '"': '″' };
 const plain = (text) => text.replace(/[<>"]/g, (c) => LOOKALIKE[c]);
 
 /** Opens a package; the message of an error is for the reader. */
-export async function openPackage(blob, name) {
+export async function openPackage(blob, name, access = null) {
   const text = await textOf(blob);
   let root; try { root = JSON.parse(text, (key, value) => (typeof value === 'string' ? plain(value) : value)); } catch { throw new Error('Gói xem bị hỏng hoặc tải chưa hết.'); }
   if (root?.format !== FORMAT) throw new Error(`Đây không phải gói xem ${EXTENSION} của dcviet.`);
   if (!(root.version <= VERSION)) throw new Error('Gói xem này do bản dcviet mới hơn trang web xuất ra. Hãy cập nhật trang web.');
+  if (access && root.access) Object.assign(root.access, access); // which version it is and whether it is issued: only the server knows
   const own = (o, k) => (o && Object.hasOwn(o, k) ? o[k] : null), project = root.project, stories = Object.fromEntries(Object.entries(root.stories || {}).map(([k, v]) => [plain(k), v]));
   if (!own(project, 'workspace__state') ) throw new Error('Gói xem thiếu dữ liệu.');
   const copy = (o) => structuredClone(o); // the page writes on what it is given (the check state of a beam): the package stays as read
