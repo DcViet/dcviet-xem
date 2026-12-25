@@ -103,6 +103,7 @@ body:is(.gated,.fronted,.sited){overflow:hidden}
 .pages>div{flex:1;display:flex;min-width:0;height:42px;overflow-x:auto;scrollbar-width:none}.pages>div::-webkit-scrollbar{display:none}.pages i{flex:1}
 .pages [hidden]{display:none!important}.pages .more{display:none}
 .pages a{flex:none;display:flex;align-items:center;padding:0 20px;border-right:1px solid var(--hair);color:var(--ink);text-decoration:none;white-space:nowrap}.pages i~a{border-right:0;border-left:1px solid var(--hair)}.pages a:hover{background:var(--soft)}.pages a[aria-current]{background:var(--blue);color:#fff;font-weight:600}
+.pages .home .logo{margin:0 10px 0 -6px}.foot .logo{height:84px;margin-left:-6px;margin-bottom:12px;align-self:flex-start}
 .pages .home{font-weight:700;text-transform:uppercase}.pages .home:not([aria-current]){color:var(--blue)}.pages .open{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-style:italic}
 .pages .as{display:flex;align-items:center;gap:10px;margin:0;padding:0 6px 0 16px;border-left:1px solid var(--hair);white-space:nowrap}.pages .as select{height:32px}.pages .as.other{background:var(--rust);color:#fff}
 .paper a:focus-visible{outline:2px solid var(--orange);outline-offset:2px}.paper .pages :is(a,select):focus-visible{outline-offset:-3px}
