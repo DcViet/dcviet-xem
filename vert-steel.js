@@ -38,7 +38,7 @@ export function verticalSteel(stories) {
     /** Whether the part has steel to show. */
     has: (story, i) => known(at.get(story).steel[i]),
     same(story, i, other) { const v = at.get(story).verts[i]; return at.get(other).verts.findIndex((o) => o.Kind === v.Kind && (o.PierLabel || o.Label) === (v.PierLabel || v.Label)); },
-    note: 'Cột vách · thép dọc tô màu theo loại · vách: hai lớp thép đứng + số thanh mỗi đầu vách',
+    note: 'Cột, vách · thép dọc tô màu theo loại · vách: hai lớp thép đứng + số thanh mỗi đầu vách',
     tip(story, i) { const { verts, steel } = at.get(story), s = steel[i], who = `${verts[i].Kind === 'Wall' ? 'Vách' : 'Cột'} ${nameOfPart('vert', verts[i])}`; return !known(s) ? `${who} · ${s ? 'chưa khai triển được thép' : 'chưa nhập thép'}` : `${who} · ${mainOf(s)} · ${s.Column ? 'đai' : 'thép ngang'} ${tieOf(s)}`; },
     table(story, only) {
       const { verts, steel } = at.get(story), rows = steel.map((s, i) => [s, i]).filter(([s, i]) => !s || steel.indexOf(s) === i).sort((a, b) => !known(a[0]) - !known(b[0]));

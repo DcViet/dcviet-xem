@@ -8,7 +8,7 @@ export const isApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/M
 
 /** Keeps the page's files for the next visits. The page works the same when the browser refuses. */
 export function keepPage() { navigator.serviceWorker?.register('sw.js').catch(() => {}); }
-export const pageIsKept = async () => !!(await navigator.serviceWorker?.getRegistration().catch(() => null))?.active;
+export const pageIsKept = async () => !!(await navigator.serviceWorker?.getRegistration().catch(() => null))?.active && (await caches.keys()).some((n) => n.startsWith('dcviet-xem-')); // a page put out without a list of its files (sw.js, BUILD) keeps nothing
 
 let offer = null, onOffer = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); offer = e; onOffer?.(); });

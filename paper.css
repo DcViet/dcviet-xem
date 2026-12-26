@@ -50,6 +50,10 @@ body:is(.gated,.fronted,.sited){overflow:hidden}
 .doors{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--pen)}.doors a{display:flex;flex-direction:column;gap:10px;min-height:168px;padding:24px 26px 28px;color:var(--ink);text-decoration:none;line-height:1.55;transition:background .2s}.doors a+a{border-left:1px solid var(--hair)}.doors a:hover{background:var(--blue);color:#fff}.doors a:hover i{border-color:#fff;color:#fff}
 .doors i{display:grid;place-items:center;width:28px;height:28px;margin-bottom:12px;border:1.5px solid var(--blue);border-radius:50%;color:var(--blue);font-style:normal;font-weight:600}.doors b{font:700 21px/1.2 var(--disp);letter-spacing:-.02em;text-transform:uppercase}
 .held>:is(h1,.note,.cue,.acts,.strip){transition:opacity .35s,visibility .35s}.intro.past .held>:is(h1,.note,.cue,.acts,.strip,.cr){opacity:0!important;visibility:hidden!important}
+/* the opening page where the browser has no 3D (WST-R56) */
+.intro.flat .top{height:auto}.intro.flat .end{min-height:0;border-top:0;padding-top:24px}
+.plain{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:40px;align-items:center;max-width:1240px;margin:0 auto;padding:110px 16px 30px}.plain h1{margin:0 0 28px}.plain .acts{flex-wrap:wrap;opacity:1!important;visibility:visible!important}
+@media (max-width:800px){.plain{grid-template-columns:minmax(0,1fr);gap:20px;padding:96px 20px 10px}}
 /* the foot of the public pages */
 .foot{border-top:1px solid var(--pen);background:var(--sheet);font-size:13px}.foot .cols{display:grid;grid-template-columns:1.7fr 1fr 1fr 1fr}.foot .cols>*{display:flex;flex-direction:column;padding:24px 26px 20px}.foot .cols>*+*{border-left:1px solid var(--hair)}
 .foot .brand-of{padding-left:44px}.foot b{margin-bottom:8px;font:700 22px var(--mono);text-transform:uppercase;color:var(--blue)}.foot small{margin-bottom:6px;color:var(--dim);font-size:12px}.foot a{display:flex;align-items:center;min-height:32px;color:var(--ink);text-decoration:none}.foot a:hover{color:var(--rust);text-decoration:underline;text-underline-offset:4px}

@@ -11,8 +11,8 @@ export const OBJECTS = {
     { k: 'info', name: (view) => (view === '3d' ? 'Khối dầm' : 'Mã dầm'), long: 'mã dầm' },
     { k: 'steel', name: 'Thép', long: 'thép trên mặt bằng', part: 'thep', views: ['map'] },
     force('M'), force('V'), force('T')] },
-  vert: { name: 'Cột vách', layers: [{ k: 'size', name: 'Tiết diện', long: 'tiết diện' }, { k: 'steel', name: 'Thép', long: 'thép cột, vách', part: 'thep', steel: true }, { k: 'compare', name: 'So Revit', long: 'so với Revit', part: 'noiBo', compares: true }, ...forcesOf('vert')] },
-  slab: { name: 'Sàn', layers: [{ k: 'size', name: 'Bề dày', long: 'bề dày, diện tích' }, { k: 'steel', name: 'Thép', long: 'thép gia cường sàn', part: 'thep', forces: true }, { k: 'compare', name: 'So Revit', long: 'so với Revit', part: 'noiBo', compares: true }, ...forcesOf('slab')] },
+  vert: { name: 'Cột, vách', layers: [{ k: 'size', name: 'Tiết diện', long: 'tiết diện' }, { k: 'steel', name: 'Thép', long: 'thép cột, vách', part: 'thep', steel: true }, { k: 'compare', name: 'So với Revit', long: 'so với Revit', part: 'noiBo', compares: true }, ...forcesOf('vert')] },
+  slab: { name: 'Sàn', layers: [{ k: 'size', name: 'Bề dày', long: 'bề dày, diện tích' }, { k: 'steel', name: 'Thép', long: 'thép gia cường sàn', part: 'thep', forces: true }, { k: 'compare', name: 'So với Revit', long: 'so với Revit', part: 'noiBo', compares: true }, ...forcesOf('slab')] },
 };
 /** The layers of an element that can be shown now. where: { view, can(part), compared(object), forced() } */
 export const layersOf = (object, { view, can, compared, forced, steeled }) => OBJECTS[object].layers.filter((l) => (!l.part || can(l.part)) && (!l.views || l.views.includes(view)) && (!l.compares || compared(object)) && (!l.forces || forced()) && (!l.steel || steeled()));

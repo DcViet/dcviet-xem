@@ -56,7 +56,7 @@
   <span class="live" id="modeNote"></span>
   <span id="roleHost" hidden></span>
   <button class="tone" id="tone" title="Chế độ sáng / tối" aria-label="Chế độ sáng / tối"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
-  <button class="openpack" id="openPack" hidden>Mở gói xem</button>
+  <button class="openpack" id="openPack" hidden>Mở tệp .dcvview</button>
   <button class="bell" id="bell" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21.5h4M12 5V2.5"/></svg><b></b></button>
   <button class="who" id="who" aria-haspopup="true" aria-expanded="false" aria-controls="whoMenu" hidden></button>
   <input type="file" id="packFile" hidden>
@@ -81,7 +81,7 @@
 
 <aside class="col right">
   <section class="card" id="cardChecks"></section>
-  <section class="card grow" id="cardBeam"><h3>Dầm</h3><p class="dim">Chọn một dầm trên bản đồ để xem chi tiết.</p></section>
+  <section class="card grow" id="cardBeam"><h3>Dầm</h3><p class="dim">Chọn một dầm trên mặt bằng để xem chi tiết.</p></section>
   <section class="card legend nocount" id="cardLegend"></section>
 </aside>
 
@@ -99,7 +99,7 @@
   <input id="cmd" placeholder="Gõ lệnh…  (Esc để đóng)" autocomplete="off">
   <ul id="cmdList"></ul>
 </div>
-<div class="hint dim"><kbd>Ctrl K</kbd>lệnh</div>
+<div class="hint dim"><kbd>Ctrl K</kbd>tìm lệnh</div>
 <script src="app.js" type="module"></script>
 </body>
 </html>

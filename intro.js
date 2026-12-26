@@ -4,13 +4,15 @@ import * as THREE from 'three';
 import { buildCage, setText } from './cage3d.js';
 import { demoHouse } from './demo-house.js';
 import { ABOUT, GET, GUIDE, SAMPLE, pageLinks, siteFoot } from './nav.js';
+import { plan } from './site.js';
 import { M, RIGHT, SQUARE, UP, V, at, beamBox, beamNotes, chance, css3d, ease, esc, isTie, paperBars, paperStage } from './paper3d.js';
 import { onPaper } from './theme.js';
 
+const TITLE = 'Bên trong\nbộ hồ sơ kết cấu.';
 const CUT = 0.3; // the part of the beam that keeps its concrete at the end
 const STEPS = [0, 0.17, 0.44, 0.755, 0.93], STOPS = [0, 0.3, 0.58, 0.835, 1]; // where a scene begins, and where its button goes, along the scrolling (0…1)
 
-/** go: [{ text, run }], the main way in first; the project on the screen behind, if any, for the row of links. open() answers false where the browser cannot draw it. */
+/** go: [{ text, run }], the main way in first; the project on the screen behind, if any, for the row of links. Where the browser cannot draw in 3D the page is a flat sheet with the same words and ways (WST-R56). */
 export function createIntro(host) {
   let live = null, go = [], project = null;
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -19,10 +21,14 @@ export function createIntro(host) {
   const length = () => (host.querySelector('.way')?.offsetHeight || 0) - host.clientHeight;
   function open(actions, open = null) {
     go = actions || go; project = open; if (live) close(); host.hidden = false; document.body.classList.add('fronted'); onPaper();
-    try { live = build(); } catch (e) { console.warn('intro:', e.message); close(); return false; }
-    host.focus({ preventScroll: true }); return true;
+    try { live = build(); } catch (e) { console.warn('intro:', e.message); flat(); }
+    host.focus({ preventScroll: true });
   }
-  function close() { live?.stop(); live = null; host.hidden = true; host.innerHTML = ''; document.body.classList.remove('fronted'); onPaper(); }
+  const acts = () => `<div class="acts">${go.map((g, i) => `<button type="button" data-go="${i}">${esc(g.text)}</button>`).join('')}</div>`;
+  /** The end of the page: the ways to the other pages. */
+  const end = () => `<section class="end" aria-label="Bắt đầu"><div class="sheet"><h2>Bắt đầu từ đây.</h2><div class="doors">${[[ABOUT, 'Giới thiệu', 'Một dầm đi qua dcviet, từ mô hình đến bản vẽ.'], [SAMPLE, 'Dự án mẫu', 'Mặt bằng, 3D, thép, nội lực. Mở ngay trên web.'], [GET, 'Tải về', 'Chương trình cho Windows.'], [GUIDE, 'Hướng dẫn', 'Cài đặt, nối AI, chia sẻ dự án.']].map(([to, name, words], i) => `<a href="${to}"><i>${i + 1}</i><b>${name}</b><span>${words}</span></a>`).join('')}</div>${siteFoot()}</div></section>`;
+  function flat() { live = null; host.classList.add('flat'); host.innerHTML = `<div class="top">${pageLinks('home', project, false)}</div><section class="plain"><div><h1>${TITLE}</h1>${acts()}</div>${plan()}</section>${end()}`; }
+  function close() { live?.stop(); live = null; host.hidden = true; host.classList.remove('flat'); host.innerHTML = ''; document.body.classList.remove('fronted'); onPaper(); }
 
   function build() {
     const house = demoHouse(), { stories, pick } = house, low = stories[0], small = innerWidth < 800;
@@ -30,14 +36,14 @@ export function createIntro(host) {
     const ties = pick.line.Sets.filter(isTie), tie = ties[0], hoops = tie && `SH${tie.Mark} · Ø${tie.Diameter} · ${ties.reduce((n, s) => n + s.Shifts.length, 0)} đai · ${[...new Set(ties.map((s) => 'a' + Math.round(s.Spacing)))].join(', ')}`; // the stirrups on one line
     const steel = ['Cốt thép minh họa', ...pick.line.Sets.filter((s) => !isTie(s)).map(setText), hoops].filter(Boolean).join('\n');
     const scenes = [
-      ['Tòa nhà', 'Hồ sơ kết cấu,\nnhìn từ bên trong.', `Nhà minh họa\n${counts(stories)}\nkhông phải dự án thật`], ['Tách tầng', 'Mỗi tầng\nmột lớp dữ liệu.', 'Tách tầng\ntên tầng, cao độ, số cấu kiện'],
+      ['Tòa nhà', TITLE, `Nhà minh họa\n${counts(stories)}\nkhông phải dự án thật`], ['Tách tầng', 'Mỗi tầng\nmột lớp dữ liệu.', 'Tách tầng\ntên tầng, cao độ, số cấu kiện'],
       ['Mặt bằng ' + low.name.toLowerCase(), `Xuống ${low.name.toLowerCase()}.`, `${low.name}\n${counts([low])}`], ['Vào dầm', `Vào trong\ndầm ${pick.name}.`, steel], ['Bố trí thép', '', steel]];
     // The picture and its words are held by position: sticky, not fixed: over a fixed element a wheel or a finger would not scroll this page (WST-R54).
     host.innerHTML = `<div class="held"><div class="stage" aria-hidden="true"><canvas></canvas><i class="cx"></i><i class="cy"></i><i class="cb"></i></div><div class="sheet-frame"></div><div class="cr" aria-hidden="true"><b></b><span></span></div>
       <p class="note"></p><h1></h1><p class="cue">cuộn để đi tiếp</p>
-      <div class="acts">${go.map((g, i) => `<button type="button" data-go="${i}">${esc(g.text)}</button>`).join('')}</div>
+      ${acts()}
       <nav class="strip" aria-label="Các cảnh">${scenes.map((s, i) => `<button type="button" data-step="${i}" aria-label="${esc(s[0])}"><i>0${i + 1}</i><em>${esc(s[0])}</em></button>`).join('')}<button type="button" class="in" data-go="0">${esc(go[0]?.text)}</button></nav></div><div class="top">${pageLinks('home', project, false)}</div><div class="way"></div>
-      <section class="end" aria-label="Bắt đầu"><div class="sheet"><h2>Bắt đầu từ đây.</h2><div class="doors">${[[ABOUT, 'Giới thiệu', 'Một dầm đi qua dcviet, từ mô hình đến bản vẽ.'], [SAMPLE, 'Dự án mẫu', 'Mặt bằng, 3D, thép, nội lực. Mở ngay trên web.'], [GET, 'Tải về', 'Chương trình cho Windows.'], [GUIDE, 'Hướng dẫn', 'Cài đặt, nối AI, chia sẻ dự án.']].map(([to, name, words], i) => `<a href="${to}"><i>${i + 1}</i><b>${name}</b><span>${words}</span></a>`).join('')}</div>${siteFoot()}</div></section>`;
+      ${end()}`;
     const q = (s) => host.querySelector(s), stage = q('.stage'), canvas = q('canvas');
     const kit = paperStage(canvas, host, { small, room: () => [innerWidth, innerHeight], sized: () => route() }), { R, scene, cam, sun, SUN, ink, paperStone, strokes, fine, plain, view, size } = kit, grow = { uGrow: { value: 0 }, uSeam: { value: 0.95 } }; let main = fine;
     const draw = () => kit.draw(main), onScreen = (matrix) => kit.onScreen(matrix, mA);
@@ -165,7 +171,7 @@ export function createIntro(host) {
     const move = (e) => { if (e.pointerType !== 'mouse') return; const over = !e.target.closest?.('button,.pages,.end'); mouse.at = performance.now(); mouse.x = over ? e.clientX : -1; mouse.y = e.clientY; }, leave = () => { mouse.x = -1; };
     // Turned from upright to lying (or the window crossed the width of a phone): the notes have another size, so all is made again.
     const turned = () => { if ((innerWidth < 800) !== small) { const p = goal(); live.stop(); live = build(); host.scrollTop = p * length(); } };
-    const lost = (e) => { e.preventDefault(); close(); go[0]?.run(); }; // the graphics card is gone: on to the page behind
+    const lost = (e) => { e.preventDefault(); live.stop(); flat(); }; // the graphics card is gone
     host.addEventListener('pointermove', move); host.addEventListener('pointerleave', leave); addEventListener('resize', turned); canvas.addEventListener('webglcontextlost', lost);
     const stop = () => {
       stopped = true; cancelAnimationFrame(raf); host.removeEventListener('pointermove', move); host.removeEventListener('pointerleave', leave); removeEventListener('resize', turned); canvas.removeEventListener('webglcontextlost', lost); host.classList.remove('cad', 'hit', 'pass', 'past'); delete host.dataset.face;

@@ -164,13 +164,13 @@ function render() {
 
   $('cardEtabs').hidden = $('cardRevit').hidden = !can('noiBo'); $('cardChecks').hidden = $('cardLegend').hidden = !can('ketQua');
   $('cardAccess').hidden = !access; if (access) $('cardAccess').innerHTML = `<h3>Quyền xem</h3><p><b>${esc(access.name)}</b></p>` + (part ? `<p class="dim">${app.pack.parts.length > 1 ? esc(app.story) + ' · bản' : 'Bản'} ${part.n} · xuất ${esc(when(part.built))} · ${part.issued ? 'phát hành ' + esc(when(part.issued)) : 'chưa phát hành cho thi công'}</p>` : '') + (unseen().length ? `<p class="dim">Không gồm ${unseen().join(', ')}.</p>` : '') + caution();
-  $('cardEtabs').innerHTML = status(w.EtabsConnected ? 'ok' : 'idle', 'ETABS', (app.pack ? '' : kv('Kết nối', w.EtabsConnected ? 'đang nối' : 'không')) + kv('Dầm đã nhập', own.ImportedBeams) + (own.Model ? `<p class="dim path" title="${esc(own.Model)}">${esc(own.Model)}</p>` : ''));
-  $('cardRevit').innerHTML = status(w.RevitSession ? 'ok' : 'idle', 'Revit', (app.pack ? '' : kv('Kết nối', w.RevitSession || 'không')) + kv('Dầm đã đọc', own.RevitBeamsRead));
+  $('cardEtabs').innerHTML = status(w.EtabsConnected ? 'ok' : 'idle', 'ETABS', (app.pack ? '' : kv('Trạng thái', w.EtabsConnected ? 'Đang kết nối' : 'Chưa kết nối')) + kv('Dầm đã nhập', own.ImportedBeams) + (own.Model ? `<p class="dim path" title="${esc(own.Model)}">${esc(own.Model)}</p>` : ''));
+  $('cardRevit').innerHTML = status(w.RevitSession ? 'ok' : 'idle', 'Revit', (app.pack ? '' : kv('Trạng thái', w.RevitSession || 'Chưa kết nối')) + kv('Dầm đã đọc', own.RevitBeamsRead));
   $('cardMat').hidden = !sees('dam');
   $('cardMat').innerHTML = status('info', 'Thiết kế', kv('Bê tông', own.Concrete) + kv('Thép dọc', own.LongitudinalSteel) + kv('Đai', [own.StirrupSteel1, own.StirrupSteel2].filter(Boolean).join(' / ')) + kv('Lớp bảo vệ', own.Cover != null ? own.Cover + ' mm' : null) + (can('noiLuc') ? kv('Tổ hợp ULS', own.UlsCombo) + kv('F1 / F2', [own.F1Combo, own.F2Combo].filter(Boolean).join(' / ')) : ''));
 
   const eyes = app.view === '3d' ? floors3d() : [];
-  $('stories').innerHTML = (w.Stories || []).map((s) => { const tab = `<button data-s="${esc(s.Name)}" class="${s.Name === app.story ? 'on' : ''}${isFilled(s) ? '' : ' none'}">${esc(s.Name)}${sees('dam') ? `<i>${s.TableBeams}</i>` : ''}</button>`; return eyes.length > 1 && eyes.includes(s.Name) ? floorTab(s.Name, tab) : tab; }).join('') + `<span class="grow"></span><button class="v ${app.view === 'map' ? 'on' : ''}" data-v="map">Bản đồ</button><button class="v ${app.view === '3d' ? 'on' : ''}" data-v="3d">3D</button>${can('thep') && sees('dam') ? `<button class="v ${app.view === 'steel' ? 'on' : ''}" data-v="steel">Thép</button>` : ''}`;
+  $('stories').innerHTML = (w.Stories || []).map((s) => { const tab = `<button data-s="${esc(s.Name)}" class="${s.Name === app.story ? 'on' : ''}${isFilled(s) ? '' : ' none'}">${esc(s.Name)}${sees('dam') ? `<i>${s.TableBeams}</i>` : ''}</button>`; return eyes.length > 1 && eyes.includes(s.Name) ? floorTab(s.Name, tab) : tab; }).join('') + `<span class="grow"></span><button class="v ${app.view === 'map' ? 'on' : ''}" data-v="map">Mặt bằng</button><button class="v ${app.view === '3d' ? 'on' : ''}" data-v="3d">3D</button>${can('thep') && sees('dam') ? `<button class="v ${app.view === 'steel' ? 'on' : ''}" data-v="steel">Thép</button>` : ''}`;
 
   const beams = beamsOf();
   $('steel').hidden = app.view !== 'steel';
@@ -193,15 +193,15 @@ function render() {
   const pct = Math.round((c.passed / n) * 100), judged = c.passed + c.failed + c.stale > 0;
   const mid = judged ? `<b data-n="${pct}" data-k="ring">${pct}</b><small>% đạt</small>` : `<b>–</b><small>${beams.length ? 'chưa có kết quả' : 'chưa có dầm'}</small>`;
   $('cardChecks').innerHTML = `<h3>${esc(app.story || 'Tầng')}</h3><div class="ringwrap"><svg class="ring" viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="50"/>${arc('passed', '--ok')}${arc('failed', '--bad')}${arc('stale', '--warn')}${arc('incomplete', '--warn')}</svg><div class="ringtxt">${mid}</div></div><div class="bar-chart">${seg('passed', '--ok')}${seg('failed', '--bad')}${seg('stale', '--warn')}${seg('incomplete', '--warn')}</div>` + kv('Đạt', c.passed) + kv('Không đạt', c.failed) + kv('Cần tính lại', c.stale) + kv('Thiếu dữ liệu', c.incomplete) + kv('Chưa tính', c.notcalculated);
-  $('cardLegend').innerHTML = [['ok', 'Đạt'], ['bad', 'Không đạt'], ['warn', 'Cần tính lại / thiếu'], ['idle', 'Chưa tính']].map(([k, t]) => `<div><i class="dot ${k}"></i>${t}</div>`).join('');
+  $('cardLegend').innerHTML = [['ok', 'Đạt'], ['bad', 'Không đạt'], ['warn', 'Cần tính lại hoặc thiếu dữ liệu'], ['idle', 'Chưa tính']].map(([k, t]) => `<div><i class="dot ${k}"></i>${t}</div>`).join('');
   renderBeam();
   if (app.view === '3d') refresh3d(); else app.v3?.stop();
   if (app.view === 'map') refreshPlan();
   if (app.view === 'steel') refreshSteel();
 
-  const tot = all.length, pass = all.filter((b) => overallOf(b.Overall) === 'passed').length, fail = all.filter((b) => overallOf(b.Overall) === 'failed').length;
+  const tot = all.length, sums = counts(all);
   const st = (cls, k, v, t) => `<div class="stat ${cls}"><b data-n="${v}" data-k="${k}">${v}</b><span>${t}</span></div>`;
-  $('stats').innerHTML = (sees('dam') ? st('', 'tot', tot, 'dầm đã tải') : '') + (can('ketQua') && sees('dam') ? st('ok', 'pass', pass, 'đạt') + st('bad', 'fail', fail, 'không đạt') : '') + st('', 'stories', (w.Stories || []).length, 'tầng');
+  $('stats').innerHTML = (sees('dam') ? st('', 'tot', tot, 'dầm đã tải') : '') + (can('ketQua') && sees('dam') ? st('ok', 'pass', sums.passed, 'đạt') + st('bad', 'fail', sums.failed, 'không đạt') + [['stale', 'cần tính lại'], ['incomplete', 'thiếu dữ liệu'], ['notcalculated', 'chưa tính']].map(([k, t]) => (sums[k] ? st('rest', k, sums[k], t) : '')).join('') : '') + st('', 'stories', (w.Stories || []).length, 'tầng');
   countUp(document);
   if (document.body.classList.contains('boot') && !app.bootTimer) app.bootTimer = setTimeout(() => document.body.classList.remove('boot'), 2800);
 }
@@ -239,7 +239,7 @@ function barRows(line) {
 const caution = () => (app.pack?.access?.note ? `<p class="caution">${esc(app.pack.access.note)}</p>` : '');
 function renderBeam() {
   const b = beamsOf()[app.sel];
-  if (!b) { $('cardBeam').innerHTML = withReports(partText()) || `<h3>Cấu kiện</h3><p class="dim">${hasPlan(app.story) ? `Chọn một ${pickable()} để xem chi tiết.` : 'Chọn một dầm trên bản đồ để xem chi tiết.'}</p>`; return; }
+  if (!b) { $('cardBeam').innerHTML = withReports(partText()) || `<h3>Cấu kiện</h3><p class="dim">${hasPlan(app.story) ? `Chọn một ${pickable()} để xem chi tiết.` : 'Chọn một dầm trên mặt bằng để xem chi tiết.'}</p>`; return; }
   const o = overallOf(b.Overall), tone = o === 'passed' ? 'ok' : o === 'failed' ? 'bad' : o === 'notcalculated' ? '' : 'warn';
   const groups = '<div class="leds">' + GROUPS.map(([k, t]) => { const s = stateOf(b.Groups?.[k]); return `<div class="led ${s === 'passed' ? 'p' : s === 'failed' ? 'f' : ''}"><i></i><span>${t}</span><em>${s === 'passed' ? 'Đạt' : s === 'failed' ? 'Không' : s === 'skipped' ? 'Bỏ qua' : '–'}</em></div>`; }).join('') + '</div>';
   $('cardBeam').innerHTML = `<h3>Dầm đang chọn</h3><div class="bhead"><div class="bcode">${esc(nameOf(b.Code))}</div>${can('ketQua') ? `<span class="badge ${tone}">${esc(OVERALL_VN[o])}</span>` : ''}</div>`
@@ -569,10 +569,10 @@ async function refresh3d() {
   const host = $('view3d');
   if (!app.v3) {
     host.innerHTML = '<div class="planbar bar3d" id="bar3d" hidden></div><div class="note"></div>';
-    app.v3 = createView3d(host, {
+    try { app.v3 = createView3d(host, {
       onPick: (p) => { if (p?.strip != null) selectStrip(p.strip); else if (!p && app.strip != null) selectStrip(app.strip); else if (p?.part) selectPart(p.part); else if (p) selectBeam(p.story, p.code); else if (app.sel != null || app.part) { app.sel = null; app.part = null; render(); } },
       onHover: (h) => { const tip = $('tip'); if (!h) return (tip.hidden = true); tip.hidden = false; tip.textContent = h.text || ((h.part || h.strip != null) && (partForceTip(h) || tipOf(h.part))) || `${nameOf(h.code, h.story)} · ${forceTip(h) || `${[h.section, OVERALL_VN[h.state]].filter(Boolean).join(' · ')}`}`; tip.style.left = Math.max(8, Math.min(h.x + 14, innerWidth - tip.offsetWidth - 8)) + 'px'; tip.style.top = h.y + 12 + 'px'; },
-    });
+    }); } catch (e) { console.warn('3D:', e.message); host.innerHTML = ''; app.view = 'map'; render(); return say('Trình duyệt này không vẽ được 3D. Đang xem mặt bằng.'); } // no WebGL here (WST-R56)
   }
   const names = floors3d().filter(floorDrawn); // a hidden story is not read either
   await Promise.all([...names.map(slabsOf), ...names.map(verticalsOf), vertPartsOf(app.story)]); await readVertSteel();
@@ -711,7 +711,7 @@ const commands = [
     forget(); await load();
   } },
   { t: 'Báo lỗi cấu kiện', when: () => !$('bell').hidden, f: () => $('bell').click() },
-  { t: 'Mở gói xem ' + EXTENSION, f: () => $('packFile').click() },
+  { t: 'Mở tệp ' + EXTENSION, f: () => $('packFile').click() },
   { t: 'Gói trên máy này, cài trang như app', when: () => app.alone, f: () => openShelf(true) },
   { t: 'Trang mở đầu', f: () => { location.hash = HOME; } },
   { t: 'Giới thiệu dcviet, tải về, liên hệ', f: () => { location.hash = ABOUT; } },
@@ -724,7 +724,7 @@ const commands = [
   { t: '3D: hiện tất cả các tầng', when: () => floors3d().length > 1 && (app.floorOnly || app.floorsOff.size > 0), f: () => { app.view = '3d'; setFloorOnly(false); render(); } },
   { t: 'Xem kỹ dầm đang chọn', when: () => can('thep'), f: () => openBeam() },
   { t: 'Xem thép dầm', when: () => can('thep'), f: () => { app.view = 'steel'; render(); } },
-  { t: 'Xem bản đồ dầm', f: () => { app.view = 'map'; setLayer('beam', 'info'); render(); } },
+  { t: 'Xem mặt bằng dầm', f: () => { app.view = 'map'; setLayer('beam', 'info'); render(); } },
   { t: 'Chuyển sang dữ liệu minh họa', f: showSample },
 ];
 let pi = 0;
@@ -803,7 +803,7 @@ async function go(hash, why = '') {
   const { page, id } = readAddress(hash); turning++; closeMenu();
   try {
     if (PAGE_OF_SITE.includes(page)) { site.open(page); if (intro.isOpen) intro.close(); if (gate.isOpen) gate.close(); return; }
-    if (page === 'home') { if (intro.isOpen) return; if (front()) { if (gate.isOpen) gate.close(); site.close(); return; } }
+    if (page === 'home') { if (intro.isOpen) return; front(); if (gate.isOpen) gate.close(); site.close(); return; }
     if (page === 'view' && account.state !== 'none' && !app.pack && !app.demo) await showSample(); // with an account but nothing opened yet: the made-up building
     if (page === 'sample') { if (!app.demo) await showSample(); return clear(); }
     if (page === 'view' && (app.pack || app.demo)) return clear();
@@ -831,12 +831,12 @@ const gate = createGate($('gate'), {
   project: openProject, open: openNow, at, file: () => $('packFile').click(), left: (why) => leave(why),
   signedIn: () => go(['project', 'manage', 'password'].includes(readAddress(location.hash).page) ? location.hash : PROJECTS),
 });
-// The opening page (spec WST): the way in for somebody who has nothing to look at yet. False where it cannot be drawn: the caller goes on without it.
+// The opening page (spec WST): the way in for somebody who has nothing to look at yet.
 const intro = createIntro($('intro'));
 function front() {
   const open = openNow(), about = { text: 'Giới thiệu dcviet', run: () => { location.hash = ABOUT; } }, to = (text, address) => ({ text, run: () => { location.hash = address; } });
-  if (!intro.open(account.state === 'out' ? [to('Đăng nhập', SIGN_IN), about] : account.state === 'in' ? [to('Dự án', PROJECTS), ...(open ? [to('Trở lại ' + open.name, projectAt(open.id))] : [])] : [app.demo ? { text: 'Xem dự án mẫu', run: () => { app.view = '3d'; render(); location.hash = SAMPLE; } } : to('Quay lại trang xem', VIEW), about], open)) return false;
-  at(HOME); return true;
+  intro.open(account.state === 'out' ? [to('Đăng nhập', SIGN_IN), about] : account.state === 'in' ? [to('Dự án', PROJECTS), ...(open ? [to('Trở lại ' + open.name, projectAt(open.id))] : [])] : [app.demo ? { text: 'Xem dự án mẫu', run: () => { app.view = '3d'; render(); location.hash = SAMPLE; } } : to('Quay lại trang xem', VIEW), about], open);
+  at(HOME);
 }
 /** The round button of the person signed in (the first letter of the given name) opens the menu to the other pages; signed out, it is the way to the sign-in screen. */
 function drawWho() {
@@ -860,7 +860,7 @@ async function start() {
     if (isKept() || await askAccount() === 'none') { if (page === 'signIn') gate.signIn(); else if (PAGE_OF_SITE.includes(page)) site.open(page); await load(); if (page === 'sample' && !app.demo) await showSample(); if (page === 'home' || (app.demo && app.alone && !page)) front(); return; }
     app.alone = false; let why = ''; try { why = sessionStorage.getItem('dcviet-why') || ''; sessionStorage.removeItem('dcviet-why'); } catch { /* no word */ }
     const code = /^#moi=([\w-]+)$/.exec(location.hash)?.[1]; if (code) { history.replaceState(null, '', location.pathname); return await gate.invite(code); } // the code does not stay in the address bar
-    if (account.state === 'out' && !page) return void (why || !front() ? gate.signIn(why) : 0);
+    if (account.state === 'out' && !page) return void (why ? gate.signIn(why) : front());
     let last = null; try { last = JSON.parse(sessionStorage.getItem('dcviet-project')); } catch { /* none */ }
     if (page || !last?.id) return await go(location.hash, why);
     try { await openProject(last.id); at(projectAt(last.id)); } catch { await go(PROJECTS, why); } // no longer shared, or the server is away: the list says
@@ -875,12 +875,12 @@ async function openShelf(always = false) {
   const kept = app.alone === false ? [] : await shelf.all().catch(() => []), apple = isApple() && !isInstalled(), offline = await pageIsKept(), el = $('shelf');
   if (!always && !kept.length && !(app.alone && (install.possible || apple))) return $('packFile').click();
   const mb = (n) => (n / 1048576).toLocaleString('vi-VN', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + ' MB';
-  el.innerHTML = `<div tabindex="-1" autofocus><header><b>Gói xem trên máy này</b><button data-act="close" aria-label="Đóng">×</button></header>`
-    + (kept.length ? `<ul>${kept.map((k, i) => `<li><button class="open" data-act="open" data-i="${i}"><b>${esc(k.project)}</b><span>xuất ${esc(when(new Date(k.built)))} · ${mb(k.bytes.byteLength)}</span></button><button class="del" data-act="del" data-i="${i}" aria-label="Xóa gói ${esc(k.project)}">Xóa</button></li>`).join('')}</ul>` : '<p class="dim">Chưa có gói nào.</p>')
+  el.innerHTML = `<div tabindex="-1" autofocus><header><b>Tệp đã mở trên máy này</b><button data-act="close" aria-label="Đóng">×</button></header>`
+    + (kept.length ? `<ul>${kept.map((k, i) => `<li><button class="open" data-act="open" data-i="${i}"><b>${esc(k.project)}</b><span>xuất ${esc(when(new Date(k.built)))} · ${mb(k.bytes.byteLength)}</span></button><button class="del" data-act="del" data-i="${i}" aria-label="Xóa tệp ${esc(k.project)}">Xóa</button></li>`).join('')}</ul>` : '<p class="dim">Chưa có tệp nào.</p>')
     + `<button class="main" data-act="file">Chọn tệp ${EXTENSION}</button>`
     + (install.possible ? '<button class="main alt" data-act="install">Cài lên máy như một app</button>' : '')
-    + (apple ? '<p class="dim">Cài lên iPhone, iPad: mở trang này bằng Safari, bấm <b>Chia sẻ</b> › <b>Thêm vào MH chính</b>. App giữ gói riêng với Safari: mở app rồi chọn lại tệp một lần.</p>' : '')
-    + `<p class="dim">${offline ? 'Trang đã sẵn sàng chạy khi mất mạng.' : 'Trang chưa sẵn sàng chạy khi mất mạng.'} Gói chỉ nằm trên máy này, không gửi đi đâu, không có mật khẩu: ai dùng máy này mở trang là xem được.</p></div>`;
+    + (apple ? '<p class="dim">Cài lên iPhone, iPad: mở trang này bằng Safari, bấm <b>Chia sẻ</b> › <b>Thêm vào MH chính</b>. App giữ tệp riêng với Safari: mở app rồi chọn lại tệp một lần.</p>' : '')
+    + `<p class="dim">${offline ? 'Trang đã sẵn sàng chạy khi mất mạng.' : 'Trang chưa sẵn sàng chạy khi mất mạng.'} Tệp chỉ nằm trên máy này, không gửi đi đâu, không có mật khẩu: ai dùng máy này mở trang là xem được.</p></div>`;
   el.onclick = async (e) => {
     if (e.target === el) return el.close();
     const b = e.target.closest('[data-act]'), k = kept[b?.dataset.i]; if (!b) return;

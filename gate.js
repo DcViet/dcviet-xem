@@ -30,13 +30,13 @@ export function createGate(host, on) {
   function signInFace(message = '', canClose = false) {
     const off = account.state === 'none'; closable = off || canClose; // without a server the fields stay shut: nobody should type a password that goes nowhere
     frame(`<h1 id="gateTitle">Đăng nhập</h1>
-      ${off ? (/^https:\/\//.test(SIGN_IN_AT) ? `<p class="gate-off">Đăng nhập ở máy chủ dự án.</p><a class="go" href="${esc(SIGN_IN_AT)}">Tới trang đăng nhập</a>` : `<p class="gate-off">Cổng đăng nhập chưa mở trên trang này. Xem trước <a href="${SAMPLE}">dự án mẫu</a>, hoặc mở gói .dcvview bạn được gửi.</p>`) : '<p class="dim">Xem mặt bằng, kết quả và thép của các dự án được chia sẻ cho bạn.</p>'}
+      ${off ? (/^https:\/\//.test(SIGN_IN_AT) ? `<p class="gate-off">Đăng nhập ở máy chủ dự án.</p><a class="go" href="${esc(SIGN_IN_AT)}">Tới trang đăng nhập</a>` : `<p class="gate-off">Cổng đăng nhập chưa mở trên trang này. Xem trước <a href="${SAMPLE}">dự án mẫu</a>, hoặc mở tệp .dcvview bạn được gửi.</p>`) : '<p class="dim">Xem mặt bằng, kết quả và thép của các dự án được chia sẻ cho bạn.</p>'}
       <form novalidate${off && SIGN_IN_AT ? ' hidden' : ''}><fieldset ${off ? 'disabled' : ''}>
         <label for="gateMail">Email</label><input id="gateMail" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required>
         <label for="gatePass">Mật khẩu</label><span class="pass"><input id="gatePass" name="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required><button type="button" data-act="eye" aria-pressed="false" aria-controls="gatePass">Hiện</button></span>
         <p class="gate-say" role="alert" hidden></p>
         <button class="go" type="submit">Đăng nhập</button></fieldset></form>
-      <button type="button" class="quiet" data-act="file">Mở gói .dcvview từ máy này</button>${closable ? '<button type="button" class="quiet" data-act="back">Quay lại trang xem</button>'  : ''}
+      <button type="button" class="quiet" data-act="file">Mở tệp .dcvview từ máy này</button>${closable ? '<button type="button" class="quiet" data-act="back">Quay lại trang xem</button>'  : ''}
       <dl class="gate-help"><dt>Chưa có tài khoản</dt><dd>Người quản lý dự án gửi lời mời. Chưa có dự án thì <a href="${CONTACT}">liên hệ</a>.</dd><dt>Quên mật khẩu</dt><dd>Nhờ người quản trị gửi đường dẫn đặt lại.</dd><dt>Dữ liệu của bạn</dt><dd><a href="${PRIVACY}">Trang này giữ gì</a></dd></dl>`, { here: 'signIn' });
     say(message); if (!off) host.querySelector('#gateMail').focus({ preventScroll: true });
   }
@@ -102,7 +102,7 @@ export function createGate(host, on) {
     if (act === 'eye') showTyped(b, host);
     else if (act === 'file') on.file();
     else if (act === 'back') location.hash = VIEW;
-    else if (act === 'copy') { const i = host.querySelector('#inviteLink'); i.select(); try { await navigator.clipboard.writeText(i.value); b.textContent = 'Đã chép'; } catch { say('Trình duyệt không cho chép. Chọn đường dẫn rồi chép bằng tay.'); } }
+    else if (act === 'copy') { const i = host.querySelector('#inviteLink'); i.select(); try { await navigator.clipboard.writeText(i.value); b.textContent = 'Đã sao chép'; } catch { say('Trình duyệt không cho chép. Chọn đường dẫn rồi chép bằng tay.'); } }
     else if (act === 'again') projectsFace(closable);
     else if (act === 'newProject') host.querySelector('#newProject').click();
     else if (act === 'open') {

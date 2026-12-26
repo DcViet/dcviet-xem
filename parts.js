@@ -51,7 +51,7 @@ export function partCard(mode, x, compare) {
   const revit = compare && x.Compare ? '<div class="sect">So với Revit</div>' + kv('Kết quả', compareOf(mode, x)[1]) + kv('Revit', [x.RevitName, mode === 'slab' ? x.RevitThicknessMm && num(x.RevitThicknessMm, 1) + ' mm' : x.RevitSection].filter(Boolean).join(' · ')) + kv('Chi tiết', x.CompareDetail) + (x.Compare === 'Không có bên kia' ? '<p class="dim">dcviet chỉ so vách với tường và cột với cột: vách ETABS vẽ thành cột trong Revit cũng rơi vào nhóm này.</p>' : '') : '';
   const head = (kind, name, sub) => `<h3>${kind} đang chọn</h3><div class="bhead"><div class="bcode">${esc(name)}</div></div><div class="bsub">${esc(sub)}</div>`;
   if (mode === 'slab') return head('Sàn', nameOfPart(mode, x), [sizeOf(mode, x)[1], x.AreaM2 && num(x.AreaM2, 1) + ' m²'].filter(Boolean).join(' · '))
-    + kv('Loại sàn (property)', x.PropertyName) + kv('Bề dày', sizeOf(mode, x)[1]) + kv('Diện tích', x.AreaM2 ? num(x.AreaM2, 2) + ' m²' : null) + kv('Cao độ', level(x.ElevationMm)) + kv('Lỗ mở', x.Openings?.length || null) + (x.Simulated ? kv('Nguồn', 'sàn dựng trong dcviet') : '') + revit;
+    + kv('Loại sàn', x.PropertyName) + kv('Bề dày', sizeOf(mode, x)[1]) + kv('Diện tích', x.AreaM2 ? num(x.AreaM2, 2) + ' m²' : null) + kv('Cao độ', level(x.ElevationMm)) + kv('Lỗ mở', x.Openings?.length || null) + (x.Simulated ? kv('Nguồn', 'sàn dựng trong dcviet') : '') + revit;
   const wall = isWall(x), size = wall ? `t = ${num(x.Thickness, 1)} mm` : sizeOf(mode, x)[1].slice(4);
   return head(wall ? 'Vách' : 'Cột', nameOfPart(mode, x), [size, wall ? 'dài ' + num(lengthOf(x)) + ' mm' : '', x.Material].filter(Boolean).join(' · '))
     + kv('Vị trí trục', x.Grid?.replaceAll('~', ' – ').replace('/', ' / ')) + (x.PierLabel ? kv('Nhãn pier', x.PierLabel) : '') + kv('Tên trong ETABS', x.Label) + kv('Tiết diện', x.SectionName) + kv('Vật liệu', x.Material)
@@ -68,6 +68,6 @@ export function summaryCard(mode, story, list, p, by, note) {
   const more = slab ? tally(list, (x) => x.PropertyName) : tally(list, (x) => x.Material);
   return `<h3>${slab ? 'Sàn' : 'Cột, vách'} · ${esc(story)}</h3><div class="bsub">${total}</div>`
     + `<table class="ptab"><thead><tr><th>${by === 'compare' ? 'So với Revit' : slab ? 'Bề dày' : 'Tiết diện'}</th><th>Số</th><th>${slab ? 'm²' : 'dài, m'}</th></tr></thead><tbody>${rows}</tbody></table>`
-    + (more.length ? `<div class="sect">${slab ? 'Loại sàn (property)' : 'Vật liệu'}</div>` + more.map(([k, n]) => kv(k, n)).join('') : '')
+    + (more.length ? `<div class="sect">${slab ? 'Loại sàn' : 'Vật liệu'}</div>` + more.map(([k, n]) => kv(k, n)).join('') : '')
     + (note || []).filter(Boolean).map((t) => `<p class="dim">${esc(t)}</p>`).join('');
 }

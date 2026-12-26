@@ -64,7 +64,8 @@ export function createBeamWindow(host, { onClose, onStep }) {
      show = {}, lit = null, el = null, cage = null, plane = null, raf = 0;
 
   // ---- 3D of the beam alone ----
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); stage.appendChild(renderer.domElement);
+  let renderer; try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); } catch { renderer = { domElement: document.createElement('canvas'), setPixelRatio() {}, setSize() {}, render() {} }; q('.bw-3d h4').textContent = '3D: trình duyệt này không vẽ được'; } // the elevation and the cuts do not need it (WST-R56)
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); stage.appendChild(renderer.domElement);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.02, 200), controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 0.3;
   const sky = new THREE.HemisphereLight(0xcfe0ff, 0x182030, 1.3); scene.add(sky); const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(4, 8, 6); scene.add(sun);

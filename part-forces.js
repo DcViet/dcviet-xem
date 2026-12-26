@@ -43,7 +43,7 @@ export function partForces({ verts, slabs, members, strips }) {
     },
     note(mode, kind, layer) {
       const f = PART_FORCES[mode][kind], peak = peaks(mode, layer, kind), combos = [...new Set((mode === 'slab' ? strips : members).map((l) => l.Combo))];
-      return `${mode === 'slab' ? `Sàn · dải ${layer}` : 'Cột vách'} · ${f.name}, ${f.unit} · bao TTGH I${combos.length === 1 ? ` (${combos[0]})` : ''} · lớn nhất: ${Object.entries(peak).map(([g, v]) => `${GROUP[g]} ${fmt(v)}`).join(' · ')}${Object.keys(peak).length > 1 ? ' (tỉ lệ riêng)' : ''}${f.over && ' · ' + f.over}`;
+      return `${mode === 'slab' ? `Sàn · dải ${layer}` : 'Cột, vách'} · ${f.name}, ${f.unit} · bao TTGH I${combos.length === 1 ? ` (${combos[0]})` : ''} · lớn nhất: ${Object.entries(peak).map(([g, v]) => `${GROUP[g]} ${fmt(v)}`).join(' · ')}${Object.keys(peak).length > 1 ? ' (tỉ lệ riêng)' : ''}${f.over && ' · ' + f.over}`;
     },
     /** All the forces of one part, for its card. */
     rows: (mode, i) => Object.entries(PART_FORCES[mode]).map(([k, f]) => { const d = of(mode, i, k); return [f.name, d ? `${fmt(Math.max(...d.hi))} / ${fmt(Math.min(...d.lo))} ${f.unit}` : 'chưa có']; }),

@@ -75,7 +75,7 @@ export function doubts(next, now) {
   for (const file of new Set(over.filter((x) => x.was.file && next.file && x.was.file !== next.file).map((x) => x.was.file))) told.push(`${names(over.filter((x) => x.was.file === file))} đang lấy từ tệp ${file}, gói này từ tệp ${next.file}.`);
   const older = over.filter((x) => Date.parse(next.built) < Date.parse(x.was.built)); if (older.length) told.push(`${names(older)} đang có bản xuất sau gói này.`);
   const off = next.floors.map((f) => ({ f, was: at.get(f.name) })).filter((x) => x.was && x.f.z != null && x.was.z != null && Math.abs(x.f.z - x.was.z) > LEVEL_OFF); if (off.length) told.push(`Cao độ ${off[0].f.name} là ${mm(off[0].f.z)} mm, bản đang có ${mm(off[0].was.z)} mm${off.length > 1 ? `; ${off.length} tầng lệch như vậy` : ''}.`);
-  const moved = shift(next, at); if (moved) told.push(`Cột vách lệch khoảng ${mm(moved)} mm so với bản đang có: có thể khác công trình, hoặc hai tệp khác gốc tọa độ.`);
+  const moved = shift(next, at); if (moved) told.push(`Cột, vách lệch khoảng ${mm(moved)} mm so với bản đang có: có thể khác công trình, hoặc hai tệp khác gốc tọa độ.`);
   return told;
 }
 /** How far the columns and walls of the same label stand apart, mm (the middle one), when more than half of them do; 0 otherwise. The same storey is compared where both have it, else any storey: a label keeps its place through the building. */

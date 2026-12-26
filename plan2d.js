@@ -128,9 +128,10 @@ export function createPlan(host, { onPick, onHover }) {
       // A note stands at x along the beam, on its screen-upper (side -1), screen-lower (1) edge or on its axis (0), upright: each line is [dy, text, colour, bold] in that frame.
       const note = (x, side, size, px, lines, room) => {
         const shown = lines.filter((l) => l[1]); if (!shown.length) return;
-        const g = el('g', { 'font-size': size, 'text-anchor': 'middle' }, gText);
+        const g = el('g', { 'font-size': size, 'text-anchor': 'middle' }, gText), chars = Math.max(...shown.map((l) => l[1].length)), dys = shown.map((l) => l[0]), low = Math.max(...dys), high = Math.min(...dys);
+        el('rect', { x: -(chars * 0.3 + 0.4) * size, y: high - size, width: (chars * 0.6 + 0.8) * size, height: low - high + 1.4 * size, fill: 'none', 'pointer-events': 'all', style: 'cursor:pointer' }, g).dataset.code = b.Code; // the words are the beam's: a press on them picks it, not the slab under them
         for (const [dy, str, color, bold] of shown) { const t = el('text', { x: 0, y: dy }, g); t.textContent = str; if (color) t.setAttribute('fill', color); if (color || bold) t.setAttribute('font-weight', 700); }
-        notes.push({ g, size, px, room, chars: Math.max(...shown.map((l) => l[1].length)), at: `translate(${x1} ${y1}) rotate(${ang}) translate(${x} ${side * -up * (w / 2)})${flipped ? ' rotate(180)' : ''}` });
+        notes.push({ g, size, px, room, chars, at: `translate(${x1} ${y1}) rotate(${ang}) translate(${x} ${side * -up * (w / 2)})${flipped ? ' rotate(180)' : ''}` });
       };
       if (data.force) {
         const d = data.force.of(b.Code), faint = data.dim?.has(b.Code);
