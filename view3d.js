@@ -187,7 +187,7 @@ export function createView3d(host, { onPick, onHover }) {
     if (bands.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(bands, 3)); forces.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: TINT.none, transparent: true, opacity: 0.55 }))); }
     labels.sort((p, q) => Math.abs(q.v) - Math.abs(p.v));
     for (const l of labels) {
-      const cv = document.createElement('canvas'), x = cv.getContext('2d'), font = '700 26px "JetBrains Mono","Cascadia Mono",Consolas,monospace'; x.font = font;
+      const cv = document.createElement('canvas'), x = cv.getContext('2d'), font = '700 26px "Dcv Mono","JetBrains Mono","Cascadia Mono",Consolas,monospace'; x.font = font;
       cv.width = Math.ceil(x.measureText(l.text).width) + 12; cv.height = 36; x.font = font; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 8; x.strokeStyle = tone('#070b12'); x.strokeText(l.text, 6, 19); x.fillStyle = l.color || tone('#ffffff'); x.fillText(l.text, 6, 19);
       l.w = cv.width / 2; l.h = cv.height / 2;
       const map = new THREE.CanvasTexture(cv); map.colorSpace = THREE.SRGBColorSpace;

@@ -15,7 +15,7 @@ function picture() {
     ${note(1, 'top', 118, 74, 92, '2Ø20')}${note(2, 'top', 306, 74, 280, '3Ø20')}${note(5, 'tie', 552, 74, 526, 'Ø8a200')}${note(3, 'bot', 176, 240, 150, '3Ø22')}${note(4, 'bot', 520, 240, 494, '2Ø20')}${size(40, 342, '6 000')}${size(342, 712, '7 200')}</svg>`;
 }
 
-/** on: { project(id), open(), file(), signedIn(), left() }; project answers when the project is on the screen, or throws with a message for the reader; open tells the project behind this screen, { id, name }, if any; signedIn goes to the page asked for. */
+/** on: { project(id), open(), file(), signedIn(), left(why) }; project answers when the project is on the screen, or throws with a message for the reader; open tells the project behind this screen, { id, name }, if any; signedIn goes to the page asked for. */
 export function createGate(host, on) {
   let closable = false, face = ''; // face: the page in front, as its link is called
   const lock = (yes) => { host.hidden = !yes; document.body.classList.toggle('gated', yes); onPaper(); };
@@ -33,7 +33,7 @@ export function createGate(host, on) {
       ${off ? (/^https:\/\//.test(SIGN_IN_AT) ? `<p class="gate-off">Đăng nhập ở máy chủ dự án.</p><a class="go" href="${esc(SIGN_IN_AT)}">Tới trang đăng nhập</a>` : `<p class="gate-off">Cổng đăng nhập chưa mở trên trang này. Xem trước <a href="${SAMPLE}">dự án mẫu</a>, hoặc mở gói .dcvview bạn được gửi.</p>`) : '<p class="dim">Xem mặt bằng, kết quả và thép của các dự án được chia sẻ cho bạn.</p>'}
       <form novalidate${off && SIGN_IN_AT ? ' hidden' : ''}><fieldset ${off ? 'disabled' : ''}>
         <label for="gateMail">Email</label><input id="gateMail" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-        <label for="gatePass">Mật khẩu</label><span class="pass"><input id="gatePass" name="password" type="password" autocomplete="current-password" required><button type="button" data-act="eye" aria-pressed="false" aria-controls="gatePass">Hiện</button></span>
+        <label for="gatePass">Mật khẩu</label><span class="pass"><input id="gatePass" name="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required><button type="button" data-act="eye" aria-pressed="false" aria-controls="gatePass">Hiện</button></span>
         <p class="gate-say" role="alert" hidden></p>
         <button class="go" type="submit">Đăng nhập</button></fieldset></form>
       <button type="button" class="quiet" data-act="file">Mở gói .dcvview từ máy này</button>${closable ? '<button type="button" class="quiet" data-act="back">Quay lại trang xem</button>'  : ''}
@@ -54,7 +54,7 @@ export function createGate(host, on) {
   }
 
   const expired = () => (account.state === 'out' ? (signInFace('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.'), true) : false);
-  const manage = createManage({ host, frame, say, busy, expired });
+  const manage = createManage({ host, frame, say, busy, expired, gone: async (p) => { const told = `Đã xóa dự án ${p.name}.`; if (on.open()?.id === p.id) return on.left(told); await projectsFace(!!on.open()); on.at(PROJECTS); say(told, true); } });
   /** The manager's page of a project, by its id; the list of projects, with the reason, for somebody who does not manage it: false. */
   async function manageFace(id) { let p; try { p = (await projects()).find((x) => x.id === id); } catch (e) { if (!expired()) await projectsFace(!!on.open(), e.message); return false; } if (p?.manages) { closable = false; await manage.open(p); return true; } await projectsFace(!!on.open(), p ? `Chỉ ${LEAD} mới mở được trang đó.` : 'Dự án không còn được chia sẻ cho bạn.'); return false; }
 

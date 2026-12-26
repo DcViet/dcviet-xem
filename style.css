@@ -1,4 +1,7 @@
 /* dcviet web console — "night drafting table": a dark, glassy engineering console. Presentation only. */
+/* The letters come with the page: a phone has no fixed-width font of its own with every Vietnamese letter, and puts one together out of two. Cascadia Mono, SIL Open Font License (phong/LICENSE). */
+@font-face{font-family:"Dcv Mono";font-weight:200 700;font-display:swap;src:url(phong/cascadia-mono-latin.woff2) format("woff2");unicode-range:U+D,U+20-7E,U+A0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308-309,U+323,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FFFD}
+@font-face{font-family:"Dcv Mono";font-weight:200 700;font-display:swap;src:url(phong/cascadia-mono-vietnamese.woff2) format("woff2");unicode-range:U+102-103,U+110-111,U+128-129,U+168-169,U+1A0-1A1,U+1AF-1B0,U+1EA0-1EF9,U+20AB}
 :root{
   --bg:#05070b; --bg2:#0a0e15;
   --panel:rgba(13,18,27,.62); --panel2:rgba(20,27,40,.72);
@@ -6,7 +9,7 @@
   --ink:#e9eff8; --dim:#7a879c; --faint:#4a566a;
   --ok:#32f0a4; --bad:#ff5468; --warn:#ffb340; --info:#5aa9ff; --idle:#5d687a;
   --accent:#7df3ff; --accent2:#a78bfa;
-  --mono:"JetBrains Mono","IBM Plex Mono","Cascadia Mono",Consolas,"SFMono-Regular",monospace;
+  --mono:"Dcv Mono","JetBrains Mono","IBM Plex Mono","Cascadia Mono",Consolas,"SFMono-Regular",monospace;
   --display:"Segoe UI Variable Display","Inter","Segoe UI",system-ui,sans-serif;
   --gap:14px; --r:12px;
   --ease:cubic-bezier(.2,.8,.2,1);

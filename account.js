@@ -53,6 +53,8 @@ export const versionsOf = async (id) => (await call('GET', versionPath(id))).jso
 const ready = async (file, name) => { const rights = await (await call('GET', 'rights')).json(); return new Blob([await prepare(file, rights, name)]); };
 export const publishVersion = async (id, file) => (await call('POST', versionPath(id), await ready(file))).json();
 export const issueVersion = async (id, n, yes) => (await call(yes ? 'PUT' : 'DELETE', `${versionPath(id)}/${n}/issue`)).json();
+export const removeVersion = async (id, n) => (await call('DELETE', `${versionPath(id)}/${n}`)).json();
+export const removeProject = (id) => call('DELETE', 'projects/' + encodeURIComponent(id));
 export const createProject = async (file, name) => (await call('POST', 'projects', await ready(file, name.replace(/\.[^.]+$/, '')))).json();
 
 let ear = null;

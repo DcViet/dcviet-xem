@@ -2,7 +2,7 @@
    The names of the console (--ink, --dim, --a ...) are set here too, so that a part taken from there comes out in the colours of the paper, in light and in dark alike. */
 .paper{
   --paper:#e6eef8; --sheet:#f5f9fe; --face:#ffffff; --shade:#a9bfe3; --pen:#1b3c86; --blue:#1c54a8; --orange:#e2480f; --rust:#b8390a; --tie:#3d4a66; --hair:rgba(27,60,134,.5); --soft:rgba(28,84,168,.09);
-  --mono:"JetBrains Mono","Cascadia Mono","SF Mono",Consolas,monospace; --disp:"Helvetica Neue","Inter","Arial Nova",Arial,sans-serif;
+  --mono:"Dcv Mono","JetBrains Mono","Cascadia Mono","SF Mono",Consolas,monospace; --disp:"Helvetica Neue","Inter","Arial Nova",Arial,sans-serif;
   --bg:var(--paper); --ink:#14213d; --dim:#4a5877; --faint:#4a5877; --line:rgba(27,60,134,.25); --line2:var(--hair); --accent:var(--blue); --accent2:var(--blue); --a:28 84 168; --v:28 84 168; --on:255 255 255;
   --ok:#0b6b43; --bad:#b3261e; --warn:#8a5200; --okc:11 107 67; --badc:179 38 30; --warnc:138 82 0; --s:255 255 255; --w:27 60 134;
   color:var(--ink);font:12.5px/1.6 var(--mono);background-color:var(--paper);
@@ -86,7 +86,7 @@ body:is(.gated,.fronted,.sited){overflow:hidden}
 .gate .proj{flex:1;min-width:0;display:grid;gap:2px;padding:12px;text-align:left;font:inherit;color:var(--ink);background:none;border:0;cursor:pointer}.gate .proj:hover:not(:disabled){background:var(--soft)}
 .gate .proj b{font-size:14px;font-weight:700;overflow-wrap:anywhere}.gate .proj span{color:var(--dim);font-size:11.5px}.gate .proj:disabled{opacity:.55;cursor:default}.gate .proj.wait{opacity:1;background:var(--blue);color:#fff}.gate .proj.wait span{color:#fff}.gate .proj.wait span::after{content:" · đang mở…"}
 .gate .side{flex:none;min-width:44px;min-height:40px;padding:0 13px;font:inherit;color:var(--blue);background:none;border:1px solid var(--hair);cursor:pointer}.gate .side:hover:not(:disabled){background:var(--soft);border-color:var(--blue)}.gate .side.sure{color:#fff;background:var(--bad);border-color:var(--bad)}.gate .proj+.side{border-width:0 0 0 1px}
-.gate .wide{width:100%;min-height:44px;margin-top:12px}
+.gate .wide{width:100%;min-height:44px;margin-top:12px}.gate .drop{margin-top:28px;color:var(--bad)}.gate .beside{margin:28px 0 0}.gate .beside:not([hidden])+.drop{margin-top:12px}
 .gate-card>footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-top:20px;padding-top:14px;border-top:1px solid var(--pen)}.gate-card>footer :is(b,small){display:block;overflow-wrap:anywhere}.gate-card>footer small{color:var(--dim)}.gate-card>footer .acts{display:flex;gap:8px;flex-wrap:wrap}
 .gate-card>footer button{flex:none;min-height:40px;padding:0 14px;font:inherit;color:var(--blue);background:none;border:1px solid var(--hair);cursor:pointer}.gate-card>footer button:hover{background:var(--soft);border-color:var(--blue)}
 .gate .person{gap:8px;align-items:center;padding:8px 0}.gate .person>span{flex:1;min-width:0}.gate .person :is(b,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gate .person :is(small,em){color:var(--dim);font-style:normal;font-size:11.5px}

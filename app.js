@@ -747,7 +747,7 @@ async function serverTold({ role, version }) {
   const open = app.project, now = app.pack?.access; if (!open || !now) return;
   if (!role) return leave('Dự án này không còn được chia sẻ cho bạn.'); if (!version) return leave('Bản phát hành đã được thu hồi. Hiện chưa có bản nào để xem.');
   if (role === now.role && version === now.version) return;
-  try { await openProject(open.id, true); say(role !== now.role ? `Quyền của bạn vừa đổi: ${app.pack.access.name}.` : version > now.version ? `Có bản ${version}: trang vừa cập nhật.` : `Bản ${now.version} đã được thu hồi: trang quay về bản ${version}.`); } catch (e) { say(e.message); }
+  try { await openProject(open.id, true); say(role !== now.role ? `Quyền của bạn vừa đổi: ${app.pack.access.name}.` : version > now.version ? `Có bản ${version}: trang vừa cập nhật.` : `Bản ${now.version} đã được thu hồi hoặc xóa: trang quay về bản ${version}.`); } catch (e) { say(e.message); }
 }
 
 // ---- The pages and their addresses (nav.js). A link changes the address and the address brings up the page, so the back button of the browser works, and an address can be sent to a colleague. ----
@@ -790,7 +790,7 @@ async function lookAs(role) {
 document.addEventListener('change', (e) => { if (e.target.matches?.('[data-as]')) lookAs(e.target.value); });
 const site = createSite($('site'), { open: openNow });
 const gate = createGate($('gate'), {
-  project: openProject, open: openNow, at, file: () => $('packFile').click(), left: () => leave(),
+  project: openProject, open: openNow, at, file: () => $('packFile').click(), left: (why) => leave(why),
   signedIn: () => go(['project', 'manage', 'password'].includes(readAddress(location.hash).page) ? location.hash : PROJECTS),
 });
 // The opening page (spec WST): the way in for somebody who has nothing to look at yet. False where it cannot be drawn: the caller goes on without it.
