@@ -1,5 +1,7 @@
 // A view package (.dcvview): the answers of dcviet taken at one moment, in one gzip file of JSON (spec docs/specs/view-package.md). Read here in place of the relay;
 // the page draws the same objects either way. A file can come from anywhere, so it is checked before it is used, and the page allows no script but its own (CSP in index.html).
+import { floorsIn } from './floors.js';
+import { whole } from './share.js';
 export const FORMAT = 'dcviet-view', VERSION = 1, EXTENSION = '.dcvview';
 
 async function textOf(blob) {
@@ -15,10 +17,10 @@ async function textOf(blob) {
 const LOOKALIKE = { '<': '‹', '>': '›', '"': '″' };
 const plain = (text) => text.replace(/[<>"]/g, (c) => LOOKALIKE[c]);
 
-/** Opens a package; the message of an error is for the reader. */
+/** Opens a package, or the pieces of one as a sign-in server gives them (share.js); the message of an error is for the reader. */
 export async function openPackage(blob, name, access = null) {
-  const text = await textOf(blob);
-  let root; try { root = JSON.parse(text, (key, value) => (typeof value === 'string' ? plain(value) : value)); } catch { throw new Error('Gói xem bị hỏng hoặc tải chưa hết.'); }
+  const texts = await Promise.all([blob].flat().map(textOf));
+  let root; try { root = whole(texts.map((text) => JSON.parse(text, (key, value) => (typeof value === 'string' ? plain(value) : value)))); } catch { throw new Error('Gói xem bị hỏng hoặc tải chưa hết.'); }
   if (root?.format !== FORMAT) throw new Error(`Đây không phải gói xem ${EXTENSION} của dcviet.`);
   if (!(root.version <= VERSION)) throw new Error('Gói xem này do bản dcviet mới hơn trang web xuất ra. Hãy cập nhật trang web.');
   if (access && root.access) Object.assign(root.access, access); // which version it is and whether it is issued: only the server knows
@@ -27,7 +29,8 @@ export async function openPackage(blob, name, access = null) {
   const copy = (o) => structuredClone(o); // the page writes on what it is given (the check state of a beam): the package stays as read
   return {
     name, builtAt: new Date(root.builtUtc), app: root.app || '', projectId: root.projectId,
-    access: root.access && Array.isArray(root.access.parts) ? { role: String(root.access.role || ''), name: String(root.access.name || ''), version: Number(root.access.version) || null, issued: root.access.issuedUtc ? new Date(root.access.issuedUtc) : null, note: String(root.access.note || ''), parts: root.access.parts.map(String) } : null, // the part of the project a sign-in server gave to this role; null: everything
+    access: root.access && Array.isArray(root.access.parts) ? { role: String(root.access.role || ''), name: String(root.access.name || ''), version: Number(root.access.version) || null, issued: root.access.issuedUtc ? new Date(root.access.issuedUtc) : null, note: String(root.access.note || ''), parts: root.access.parts.map(String), kinds: Array.isArray(root.access.kinds) ? root.access.kinds.map(String) : null } : null, // kinds: of elements (dam, cot-vach, san), null: all; the part of the project a sign-in server gave to this role; null: everything
+    floors: floorsIn({ stories }), // the storeys and their beams, for joining several packages (floors.js)
     /** Answers like the relay: the same tool names, arguments and objects. */
     answer(tool, args = {}) {
       const whole = own(project, tool); if (whole) return copy(whole);

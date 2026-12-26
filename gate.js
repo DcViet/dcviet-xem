@@ -1,7 +1,7 @@
 // The screen in front of the page: sign in, take up an invitation, choose a project; the manager's screen of a project is manage.js. Drawing and typing only; the server is in account.js.
-import { LEAD, account, isLead, signIn, signOut, projects, invitation, acceptInvitation, changePassword, createProject } from './account.js';
+import { LEAD, account, isLead, signIn, signOut, projects, invitation, acceptInvitation, changePassword, readPacks, publishAsked, toldOf } from './account.js';
 import { CONTACT, PASSWORD, PRIVACY, PROJECTS, SAMPLE, VIEW, esc, manageAt, newPassword, pageLinks, passwordTyped, projectAt, showTyped } from './nav.js';
-import { createManage } from './manage.js';
+import { askFirst, createManage } from './manage.js';
 import { SIGN_IN_AT } from './site-info.js';
 import { onPaper } from './theme.js';
 /** A beam over two spans as dcviet notes it on a drawing: bars, stirrups, marks, sizes. An ornament, not data. */
@@ -44,7 +44,7 @@ export function createGate(host, on) {
   let list = [];
   async function projectsFace(canClose = false, why = '') {
     closable = canClose;
-    frame(`<h1 id="gateTitle">Dự án</h1><p class="gate-say" role="alert" hidden></p><div class="gate-list" aria-live="polite"><p class="dim">Đang đọc danh sách…</p></div><div class="new" hidden><button type="button" class="side wide" data-act="newProject">Đăng dự án mới từ tệp .dcvview</button><input type="file" id="newProject" hidden></div>
+    frame(`<h1 id="gateTitle">Dự án</h1><p class="gate-say" role="alert" hidden></p><div class="gate-list" aria-live="polite"><p class="dim">Đang đọc danh sách…</p></div><div class="new" hidden><button type="button" class="side wide" data-act="newProject">Đăng các tệp .dcvview</button><input type="file" id="newProject" multiple hidden><div class="apart" aria-live="polite"></div></div>
       <footer><span><b>${esc(account.user?.name || account.user?.email)}</b>${account.user?.name ? `<small>${esc(account.user.email)}</small>` : ''}</span><span class="acts"><a href="${PASSWORD}">Đổi mật khẩu</a><button type="button" data-act="out">Đăng xuất</button></span></footer>`, { here: 'projects', note: isLead() ? LEAD : undefined });
     const box = host.querySelector('.gate-list');
     try { list = await projects(); } catch (e) { if (account.state === 'out') return signInFace('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.'); box.innerHTML = '<button type="button" class="quiet" data-act="again">Đọc lại danh sách</button>'; return say(e.message); }
@@ -91,8 +91,11 @@ export function createGate(host, on) {
     catch (x) { done(); say(x.message); if (x.status === 401) { f.password.value = ''; f.password.focus(); } }
   });
   host.addEventListener('change', async (e) => {
-    if (e.target.id !== 'newProject') return; const f = e.target.files[0]; e.target.value = ''; if (!f) return; const done = busy(host.querySelector('[data-act=newProject]'), 'Đang đăng…'); say('');
-    try { const made = await createProject(f, f.name); await projectsFace(closable); say(`Đã đăng dự án ${made.name}. Vào Quản lý để thêm người xem.`, true); } catch (x) { if (!expired()) { done(); say(x.message); } }
+    if (e.target.id !== 'newProject') return; const files = [...e.target.files], b = host.querySelector('[data-act=newProject]'); e.target.value = ''; if (!files.length) return; const done = busy(b, 'Đang đọc tệp…'); say('');
+    try { // every file goes to the project it is of, whichever that is
+      const read = await readPacks(files), r = await publishAsked(read.packs, await projects(), (odd) => askFirst(host.querySelector('.apart'), odd), (i, n) => { b.textContent = n > 1 ? `Đang đăng ${i}/${n}…` : 'Đang đăng…'; }); r.failed.unshift(...read.failed);
+      if (r.made.length || r.added.length) await projectsFace(closable); else done(); say(toldOf(r), !r.failed.length);
+    } catch (x) { if (!expired()) { done(); say(x.message); } }
   });
   host.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return; const act = b.dataset.act;
