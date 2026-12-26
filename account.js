@@ -32,7 +32,7 @@ export async function askAccount() {
 }
 export async function signIn(email, password) { account.user = (await (await call('POST', 'session', { email, password })).json()).user; account.state = 'in'; }
 export async function signOut() { await call('DELETE', 'session'); forgetPackages(); seeAs(''); account.state = 'out'; account.user = null; }
-/** The projects this person may see: [{ id, name, number, role, manages, source, version, builtUtc, issuedUtc }]; role is a name to show; source: the identity dcviet gave the project, told only to who runs the projects; version: the one this person is given, null when none is issued for them yet. */
+/** The projects this person may see: [{ id, name, number, role, manages, source, version, builtUtc, issuedUtc, news }]; role is a name to show; news: reports with something not read yet; source: the identity dcviet gave the project, told only to who runs the projects; version: the one this person is given, null when none is issued for them yet. */
 export const projects = async () => (await (await call('GET', 'projects' + asked())).json()).projects || [];
 /** The packages that together show every storey of a project to this person, each the one made for this person's role (web-floors.md, WFL-R07): { version, name, kinds, parts: [{ n, issuedUtc, stands, blob }] }, newest first; kinds: of elements this person is given; blob: the pieces of the package. A version never changes, so one
  *  already read for the same project and role is not asked for again. */
@@ -106,8 +106,18 @@ export const issueVersion = async (id, n, yes) => (await call(yes ? 'PUT' : 'DEL
 export const removeVersion = async (id, n) => (await call('DELETE', `${versionPath(id)}/${n}`)).json();
 export const removeProject = (id) => call('DELETE', 'projects/' + encodeURIComponent(id));
 
+/** The reports about elements this person may read (web-reports.md): { reports: [{ id, n, kind, story, key, name, version, role, solved, unread, notes: [{ by, side, mine, atUtc, text, photos, solved }] }] }, the last touched first; every change answers with the list as it then is. */
+const reportPath = (id, more = '') => `projects/${encodeURIComponent(id)}/reports${more && '/' + more}`;
+export const reportsOf = async (id) => (await call('GET', reportPath(id) + asked())).json();
+/** Sends a new report (to: ''), or a note to one. photos: base64 of JPEGs. The id in note is made by the page, so that one sent twice counts once. */
+export const sendReport = async (id, to, note, photos) => (await call('POST', reportPath(id, to), new Blob([[JSON.stringify(note), ...photos].join('\n')]))).json();
+export const readReport = async (id, report, notes) => (await call('PUT', reportPath(id, report + '/seen'), { notes })).json();
+export const dropReport = async (id, report) => (await call('DELETE', reportPath(id, report))).json();
+/** A photo as base64; path: "<report>/photos/<note>/<photo>". */
+export const photoOf = async (id, path) => (await call('GET', reportPath(id, path) + asked())).text();
+
 let ear = null;
-/** Keeps an ear on the server for the open project: told({ role, version, parts, kinds }) at once and at every change of what this person is given (role null: no longer shared; version null: none issued; parts: the versions their storeys are shown from).
+/** Keeps an ear on the server for the open project: told({ role, version, parts, kinds, reports: { news, mark } }) at once and at every change of what this person is given (role null: no longer shared; version null: none issued; parts: the versions their storeys are shown from).
  *  lost() when the session has ended. Another project, or null, ends the last one. */
 export function watchProject(id, told, lost) {
   ear?.close(); ear = null; if (!id) return;

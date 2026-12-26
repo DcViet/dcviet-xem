@@ -10,7 +10,7 @@ import { partForces } from './part-forces.js';
 import { OBJECTS, layersOf } from './layers.js';
 import { FORCES, PART_FORCES, TINT, diagramOf, readAt, fmt } from './forces.js';
 import { createBeamWindow } from './beamwin.js';
-import { pictureOf, groupChips, isCompared, noteOfPart, tipOfPart, partCard, summaryCard } from './parts.js';
+import { nameOfPart, pictureOf, groupChips, isCompared, noteOfPart, tipOfPart, partCard, summaryCard } from './parts.js';
 import { isLight, switchTheme, tinted, tone } from './theme.js';
 import { LEAD, account, askAccount, projectPackages, projects, seeAs, signOut, watchProject } from './account.js';
 import { ABOUT, HOME, PROJECTS, SAMPLE, SIGN_IN, VIEW, navMenu, personMenu, projectAt, readAddress, roleChooser, setBehind } from './nav.js';
@@ -19,6 +19,7 @@ import { createIntro } from './intro.js';
 import { SITE_PAGES, createSite } from './site.js';
 import { openPackage, EXTENSION } from './package.js';
 import { join } from './floors.js';
+import { createReports } from './reports.js';
 import { isKept, isInstalled, isApple, keepPage, pageIsKept, install, shelf } from './offline.js';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -91,7 +92,7 @@ async function showPack(read) {
 /** A package the reader chose: shown, and kept on this device for the next visit where the page has no dcviet to read. */
 async function openChosen(blob, name) {
   $('shelf').close(); if (!await showPackage(blob, name)) return; if (intro.isOpen) intro.close(); site.close();
-  app.project = null; watchProject(null); if (gate.isOpen) gate.close(); at(VIEW);
+  app.project = null; watchProject(null); reports.reset(); if (gate.isOpen) gate.close(); at(VIEW);
   if (app.alone === false) return;
   try { await shelf.put(blob, app.pack, $('projName').textContent); say('Đã giữ gói trên máy này: lần sau mở trang là thấy, kể cả khi mất mạng.'); }
   catch { say('Trình duyệt không cho giữ gói trên máy này: lần sau phải mở lại tệp.'); }
@@ -238,17 +239,19 @@ function barRows(line) {
 const caution = () => (app.pack?.access?.note ? `<p class="caution">${esc(app.pack.access.note)}</p>` : '');
 function renderBeam() {
   const b = beamsOf()[app.sel];
-  if (!b) { $('cardBeam').innerHTML = partText() || `<h3>Cấu kiện</h3><p class="dim">${hasPlan(app.story) ? `Chọn một ${pickable()} để xem chi tiết.` : 'Chọn một dầm trên bản đồ để xem chi tiết.'}</p>`; return; }
+  if (!b) { $('cardBeam').innerHTML = withReports(partText()) || `<h3>Cấu kiện</h3><p class="dim">${hasPlan(app.story) ? `Chọn một ${pickable()} để xem chi tiết.` : 'Chọn một dầm trên bản đồ để xem chi tiết.'}</p>`; return; }
   const o = overallOf(b.Overall), tone = o === 'passed' ? 'ok' : o === 'failed' ? 'bad' : o === 'notcalculated' ? '' : 'warn';
   const groups = '<div class="leds">' + GROUPS.map(([k, t]) => { const s = stateOf(b.Groups?.[k]); return `<div class="led ${s === 'passed' ? 'p' : s === 'failed' ? 'f' : ''}"><i></i><span>${t}</span><em>${s === 'passed' ? 'Đạt' : s === 'failed' ? 'Không' : s === 'skipped' ? 'Bỏ qua' : '–'}</em></div>`; }).join('') + '</div>';
   $('cardBeam').innerHTML = `<h3>Dầm đang chọn</h3><div class="bhead"><div class="bcode">${esc(nameOf(b.Code))}</div>${can('ketQua') ? `<span class="badge ${tone}">${esc(OVERALL_VN[o])}</span>` : ''}</div>`
     + `<div class="bsub">${esc(b.Width)} × ${esc(b.Height)} mm${b.Length != null ? ' · ' + Math.round(b.Length) + ' mm' : ''}${b.IsLocked ? ' · khóa' : ''}</div>`
     + caution()
-    + (can('thep') ? '<button class="look" data-look>Xem kỹ dầm này</button>' : '')
+    + (can('thep') ? '<button class="look" data-look>Xem kỹ dầm này</button>' : '') + reports.card()
     + kv('Mã dcviet', b.Code) + (can('noiBo') ? kv('ETABS', b.EtabsLabel || b.EtabsName) + (b.RevitName ? '' : kv('Revit', 'chưa ghép')) : '') + forceText(b.Code) + barList(b.Code) + steelText(b.Code) + (can('ketQua') ? '<div class="sect">Kiểm tra</div>' + groups + (b.WarningCount ? kv('Cảnh báo', b.WarningCount) : '') : '');
 }
 
 document.addEventListener('click', async (e) => {
+  if (e.target.closest('#reports')) return;
+  if (e.target.closest('[data-rep-new]')) return reports.openNew(); const rep = e.target.closest('[data-rep]'); if (rep) return reports.openOne(rep.dataset.rep);
   if (e.target.closest('.planbar')) $('tip').hidden = true; // what it says belongs to the diagram that is about to change
   const role = e.target.closest('[data-role]'); if (role) { app.show[role.dataset.role] = !app.show[role.dataset.role]; return showChanged(); }
   const conc = e.target.closest('[data-conc]'); if (conc) { app.show.concrete = conc.dataset.conc; return showChanged(); }
@@ -468,7 +471,7 @@ async function refreshPlan() {
   setNote(host, caption || (TOUCH ? 'Một ngón để dịch · hai ngón để phóng · chạm một cấu kiện để chọn' : `Kéo để dịch · cuộn để phóng · bấm một ${pickable()} để chọn`), !!caption);
   app.planHost.style.top = $('planbar').offsetTop + $('planbar').offsetHeight + 12 + 'px'; // the chips may take two lines: the drawing starts below them
   app.planHost.style.bottom = caption && !app.planSteel ? host.querySelector('.note').offsetHeight + 14 + 'px' : 0; // and ends above the words
-  app.plan.setData({ marks, strips, rebars, cages, bare: vs && ((i) => !vs.has(app.story, i)), force, nameOf, steel, colors, dim, axisLabels, steelCodes, beams: app.geo[story].Beams || [], verts: members, slabs: app.slabs[story] || [], partMode: partMode(), partsOpen: !app.planSteel && !app.force, paint: picture?.paint, partNote: (mode, x) => (pf ? marks?.get(x)?.text : noteOfPart(mode, x, picture ? partBy(mode) : '')), part: app.part, reframe: app.planStory !== story }, b?.Code);
+  app.plan.setData({ flagged: flagged(), marks, strips, rebars, cages, bare: vs && ((i) => !vs.has(app.story, i)), force, nameOf, steel, colors, dim, axisLabels, steelCodes, beams: app.geo[story].Beams || [], verts: members, slabs: app.slabs[story] || [], partMode: partMode(), partsOpen: !app.planSteel && !app.force, paint: picture?.paint, partNote: (mode, x) => (pf ? marks?.get(x)?.text : noteOfPart(mode, x, picture ? partBy(mode) : '')), part: app.part, reframe: app.planStory !== story }, b?.Code);
   // Steel on the plan: glide to the picked axis (its notes are unreadable at the scale of a whole floor), and back when it is let go.
   const axisKeyNow = zoomTo ? story + [...zoomTo].join() : '', more = force ? 1300 : 0;
   if (axisKeyNow !== (app.planAxis || '') && app.planStory === story) app.plan.focus(zoomTo, zoomTo ? more : 0);
@@ -525,6 +528,24 @@ function partText() {
   if (pf) return app.strip != null ? pf.stripHead(app.strip) + partForceRows(pf, 'slab', app.strip) : pf.table(mode, app.partForce, app.stripLayer, app.story, null);
   return mode ? summaryCard(mode, app.story, partsOf(mode), partPicture(), partBy(mode), mode === 'slab' && can('noiBo') ? app.slabs[app.story].note : []) : '';
 }
+// ---- Reports about elements (reports.js, spec docs/specs/web-reports.md): which element is picked, and the way back to it from a report. ----
+/** What an element is known by from one version to the next: the code dcviet gives a beam, the label ETABS gives a column or a wall, the name of a slab. */
+const keyOf = (mode, x) => (mode === 'beam' ? x.Code : mode === 'slab' ? x.Name : x.Label && `${x.Kind}:${x.Label}`), REPORT_KIND = { beam: 'dam', vert: 'cot-vach', slab: 'san' };
+function pickedElement() {
+  const b = beamsOf()[app.sel], mode = b ? 'beam' : app.part?.mode, x = b || (mode && partsOf(mode)[app.part.i]), key = x && keyOf(mode, x); if (!key || !openNow() || !app.pack?.access) return null;
+  return { kind: REPORT_KIND[mode], story: app.story, key, name: b ? 'Dầm ' + nameOf(b.Code) : `${mode === 'slab' ? 'Sàn' : x.Kind === 'Wall' ? 'Vách' : 'Cột'} ${nameOfPart(mode, x)}`.replace(/^(Sàn|Vách|Cột) \1\b/, '$1'), version: app.pack.partOf?.(app.story)?.n ?? app.pack.access.version };
+}
+/** The reports of the picked column, wall or slab, right under its name. */
+function withReports(html) { const more = html && app.part ? reports.card() : ''; if (!more) return html; const i = html.indexOf('</div>', html.indexOf('class="bsub"')); return i < 0 || !html.includes('class="bsub"') ? html + more : html.slice(0, i + 6) + more + html.slice(i + 6); }
+async function showReported(r) {
+  const mode = Object.keys(REPORT_KIND).find((k) => REPORT_KIND[k] === r.kind), gone = () => say(`Bản đang xem không còn ${r.name} ở ${r.story}.`); if (!(app.ws?.Stories || []).some((s) => s.Name === r.story)) return gone();
+  if (app.view === 'steel') app.view = 'map'; if (app.story !== r.story) await loadStory(r.story); if (mode !== 'beam') await (mode === 'slab' ? slabsOf : verticalsOf)(r.story);
+  const i = (mode === 'beam' ? beamsOf() : partsOf(mode)).findIndex((x) => keyOf(mode, x) === r.key); if (i < 0) { render(); return gone(); }
+  setLayer(mode, mode === 'beam' ? 'info' : 'size'); app.sel = mode === 'beam' ? i : null; app.part = mode === 'beam' ? null : { mode, i }; render(); $('cardBeam').scrollIntoView({ block: 'nearest' });
+}
+/** What carries a mark on the plan: a report that waits. */
+const flagged = () => { const set = reports.flags(app.story); return set.size ? (mode, x) => set.has(REPORT_KIND[mode] + '|' + keyOf(mode, x)) : null; };
+
 // ---- The stories drawn in 3D: all of them, only the one shown, or without those switched off. The story shown is always drawn, so moving to a hidden one brings it into view. ----
 const floors3d = () => (app.ws?.Stories || []).filter((s) => isFilled(s) || s.Name === app.story).map((s) => s.Name);
 const floorDrawn = (name) => name === app.story || (!app.floorOnly && !app.floorsOff.has(name));
@@ -678,7 +699,7 @@ $('tone').addEventListener('click', () => retone());
 
 /** The made-up building in place of whatever is shown. */
 async function showSample() { let made; const from = app.pack; try { made = await readSample(); } catch (e) { return say('Chưa mở được dự án mẫu: ' + e.message); } if (app.pack !== from) return;
-  app.pack = null; app.project = null; watchProject(null); forget(); demoData(made); app.demo = true; app.note = 'minh họa'; app.story = app.ws.SelectedStory; render(); }
+  app.pack = null; app.project = null; watchProject(null); reports.reset(); forget(); demoData(made); app.demo = true; app.note = 'minh họa'; app.story = app.ws.SelectedStory; render(); }
 // Command palette: the only "control" surface, so the screen stays free of buttons.
 const commands = [
   { t: 'Đổi sang chế độ sáng', when: () => !isLight(), f: () => retone() },
@@ -689,6 +710,7 @@ const commands = [
     if (app.pack) { const r = await fetch(app.pack.url).catch(() => null); if (r?.ok) await showPackage(await r.blob(), app.pack.name, app.pack.url); else say('Chưa tải lại được gói xem.'); return; }
     forget(); await load();
   } },
+  { t: 'Báo lỗi cấu kiện', when: () => !$('bell').hidden, f: () => $('bell').click() },
   { t: 'Mở gói xem ' + EXTENSION, f: () => $('packFile').click() },
   { t: 'Gói trên máy này, cài trang như app', when: () => app.alone, f: () => openShelf(true) },
   { t: 'Trang mở đầu', f: () => { location.hash = HOME; } },
@@ -716,7 +738,7 @@ function drawPalette() {
 function openPalette() { $('palette').hidden = false; $('cmd').value = ''; pi = 0; drawPalette(); $('cmd').focus(); }
 function closePalette() { $('palette').hidden = true; }
 document.addEventListener('keydown', async (e) => {
-  if ($('shelf').open || gate.isOpen || intro.isOpen || site.isOpen) return; // these close themselves
+  if ($('shelf').open || reports.isOpen || gate.isOpen || intro.isOpen || site.isOpen) return; // these close themselves
   if (e.key === 'Escape' && !$('whoMenu').hidden) return closeMenu(true);
   if (e.key === 'Escape' && $('palette').hidden && app.win?.isOpen) return app.win.close();
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); return $('palette').hidden ? openPalette() : closePalette(); }
@@ -750,16 +772,17 @@ async function openProject(id, keep = false) {
   const p = (await projects()).find((x) => x.id === id); if (!p) throw new Error('Dự án không còn được chia sẻ cho bạn.');
   const { parts, version, ...told } = await projectPackages(id), read = async () => join(await Promise.all(parts.map(async (x) => ({ n: x.n, stands: x.stands, issued: x.issuedUtc && new Date(x.issuedUtc), pack: await openPackage(x.blob, p.name, { version: x.n, issuedUtc: x.issuedUtc, kinds: told.kinds, ...(told.name && { name: told.name }) }) }))));
   if (!await showPack(read)) throw new Error('Không mở được gói của dự án này. Báo kỹ sư phụ trách đăng lại.');
-  const watched = app.project?.id === id && app.project.as === as; app.project = { id, name: p.name, manages: p.manages, as }; render();
+  const watched = app.project?.id === id && app.project.as === as; app.project = { id, name: p.name, manages: p.manages, as }; if (!watched) reports.reset(); render();
   if (spot?.story && (app.ws.Stories || []).some((s) => s.Name === spot.story && isFilled(s))) { await loadStory(spot.story); const i = beamsOf().findIndex((b) => b.Code === spot.code); app.sel = i < 0 ? null : i; render(); if (spot.win) await openBeam(); }
   if (!watched) watchProject(id, serverTold, () => leave('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.', true)); try { sessionStorage.setItem('dcviet-project', JSON.stringify({ id })); } catch { /* the list is shown again after a reload */ }
 }
 /** Leaves the project for good: the page starts again, so that nothing of it stays in memory, and says why. stay: at the same address, to come back to it after signing in. */
 function leave(why = '', stay = false) { watchProject(null); try { sessionStorage.removeItem('dcviet-project'); if (why) sessionStorage.setItem('dcviet-why', why); } catch { /* it starts again without a word */ } if (!stay) history.replaceState(null, '', location.pathname + location.search); location.reload(); }
 /** The server has another version, or another right, for the project on the screen: shown in place, on the same story and beam. */
-async function serverTold({ role, version, parts = [], kinds = null }) {
+async function serverTold({ role, version, parts = [], kinds = null, reports: news = null }) {
   const open = app.project, now = app.pack?.access; if (!open || !now) return;
   if (!role) return leave('Dự án này không còn được chia sẻ cho bạn.'); if (!version) return leave('Hiện chưa có bản nào của dự án này để bạn xem.');
+  reports.told(news);
   const had = app.pack.parts || [now.version], fresh = parts.filter((n) => !had.includes(n)), moved = !!kinds && kinds.join() !== (now.kinds || []).join(); if (role === now.role && !moved && !fresh.length && parts.length === had.length) return;
   try { await openProject(open.id, true); say(role !== now.role ? `Quyền của bạn vừa đổi: ${app.pack.access.name}.` : moved ? `Quyền xem vừa đổi: ${seenKinds().join(', ')}.` : fresh.length && version >= now.version ? `Có bản ${fresh.join(', ')}: trang vừa cập nhật.` : `Bản ${had.filter((n) => !parts.includes(n)).join(', ')} đã được thu hồi hoặc xóa: trang vừa cập nhật.`); } catch (e) { say(e.message); }
 }
@@ -803,6 +826,7 @@ async function lookAs(role) {
 }
 document.addEventListener('change', (e) => { if (e.target.matches?.('[data-as]')) lookAs(e.target.value); });
 const site = createSite($('site'), { open: openNow });
+const reports = createReports($('reports'), $('bell'), { project: openNow, picked: pickedElement, show: showReported, say, changed: () => { if (app.ws) { renderBeam(); if (app.view === 'map') refreshPlan(); } } });
 const gate = createGate($('gate'), {
   project: openProject, open: openNow, at, file: () => $('packFile').click(), left: (why) => leave(why),
   signedIn: () => go(['project', 'manage', 'password'].includes(readAddress(location.hash).page) ? location.hash : PROJECTS),

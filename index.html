@@ -35,6 +35,7 @@
 <link rel="stylesheet" href="paper.css">
 <link rel="stylesheet" href="paper-view.css">
 <link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="reports.css">
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/"}}</script>
 </head>
 <body class="boot deciding">
@@ -56,6 +57,7 @@
   <span id="roleHost" hidden></span>
   <button class="tone" id="tone" title="Chế độ sáng / tối" aria-label="Chế độ sáng / tối"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
   <button class="openpack" id="openPack" hidden>Mở gói xem</button>
+  <button class="bell" id="bell" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21.5h4M12 5V2.5"/></svg><b></b></button>
   <button class="who" id="who" aria-haspopup="true" aria-expanded="false" aria-controls="whoMenu" hidden></button>
   <input type="file" id="packFile" hidden>
 </header>
@@ -91,6 +93,7 @@
 <div class="menu" id="whoMenu" hidden></div>
 <div class="site paper" id="site" hidden></div>
 <dialog class="shelf" id="shelf"></dialog>
+<dialog class="shelf reports" id="reports" aria-label="Báo lỗi cấu kiện"></dialog>
 <div class="say" id="say" role="status" hidden></div>
 <div class="palette" id="palette" hidden>
   <input id="cmd" placeholder="Gõ lệnh…  (Esc để đóng)" autocomplete="off">

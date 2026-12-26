@@ -94,7 +94,7 @@ export function createPlan(host, { onPick, onHover }) {
     mark(`${c.name} · ${c.main}`, ...side(-1), c.Lx * 1.05, c.color, flat, -70, 36); mark(c.tie, ...side(1), c.Lx, quiet, flat, 230, 30);
   }
 
-  /** data: { beams, verts: columns and walls, slabs, partMode: '' | 'vert' | 'slab', paint(part) → { color, off }, partNote(mode, part), part: the picked { mode, i }, partsOpen: whether they can be picked, marks: part → the size of its force, strips: the design strips with their diagrams (part-forces.js), rebars: the additional slab steel (slab-steel.js), cages: the sections of the columns and walls (vert-steel.js) }, selCode: code of the selected beam */
+  /** data: { flagged(mode, element): carries a report that waits, beams, verts: columns and walls, slabs, partMode: '' | 'vert' | 'slab', paint(part) → { color, off }, partNote(mode, part), part: the picked { mode, i }, partsOpen: whether they can be picked, marks: part → the size of its force, strips: the design strips with their diagrams (part-forces.js), rebars: the additional slab steel (slab-steel.js), cages: the sections of the columns and walls (vert-steel.js) }, selCode: code of the selected beam */
   function setData(data, selCode) {
     svg.replaceChildren(); beamEls = []; notes = []; values = []; noteScale = 0; if (data.reframe) cancelAnimationFrame(glide); // a redraw of the same story must not stop a glide halfway
     const all = [];
@@ -192,6 +192,13 @@ export function createPlan(host, { onPick, onHover }) {
       const pad = Math.max(maxX - minX, maxY - minY) * 0.04 + 400;
       if (!vb || data.reframe) vb = [minX - pad, minY - pad, maxX - minX + 2 * pad, maxY - minY + 2 * pad];
       fit();
+    }
+    // A report that waits stands on its element as "!", as large at every zoom, a little aside of the name.
+    if (data.flagged) {
+      const flag = (x, y, dx, dy) => { const g = el('g', {}, gVal), size = 1; el('circle', { cx: dx, cy: dy, r: 1, fill: '#d8420c', stroke: '#fff', 'stroke-width': 0.18 }, g); const t = el('text', { x: dx, y: dy + 0.52, 'font-size': 1.5, 'font-weight': 700, 'text-anchor': 'middle', fill: '#fff' }, g); t.textContent = '!'; notes.push({ g, size, px: 8, room: null, chars: 1, at: `translate(${x} ${y})` }); };
+      for (const b of data.beams || []) if (data.flagged('beam', b)) flag(b.StartX + (b.EndX - b.StartX) * 0.22, -b.StartY - (b.EndY - b.StartY) * 0.22, 0, 0);
+      for (const v of data.verts || []) if (data.flagged('vert', v)) { const wall = v.Kind === 'Wall'; flag(wall ? (v.StartX + v.EndX) / 2 : v.CenterX, -(wall ? (v.StartY + v.EndY) / 2 : v.CenterY), 1, 1); }
+      for (const s of data.slabs || []) if (data.flagged('slab', s)) { const p = pts(s.Corners); if (p.length > 2) { const h = heart(p); flag(h.x, -h.y, 0, 2.2); } }
     }
     values.sort((p, q) => q.size - p.size);
     select(selCode);
