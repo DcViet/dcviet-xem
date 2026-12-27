@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { buildCage, setText } from './cage3d.js';
 import { demoHouse } from './demo-house.js';
-import { ABOUT, GET, GUIDE, SAMPLE, pageLinks, siteFoot } from './nav.js';
+import { ABOUT, GET, GUIDE, SAMPLE, cue, pageLinks, siteFoot } from './nav.js';
 import { plan } from './site.js';
 import { M, RIGHT, SQUARE, UP, V, at, beamBox, beamNotes, chance, css3d, ease, esc, isTie, paperBars, paperStage } from './paper3d.js';
 import { onPaper } from './theme.js';
@@ -40,7 +40,7 @@ export function createIntro(host) {
       ['Mặt bằng ' + low.name.toLowerCase(), `Xuống ${low.name.toLowerCase()}.`, `${low.name}\n${counts([low])}`], ['Vào dầm', `Vào trong\ndầm ${pick.name}.`, steel], ['Bố trí thép', '', steel]];
     // The picture and its words are held by position: sticky, not fixed: over a fixed element a wheel or a finger would not scroll this page (WST-R54).
     host.innerHTML = `<div class="held"><div class="stage" aria-hidden="true"><canvas></canvas><i class="cx"></i><i class="cy"></i><i class="cb"></i></div><div class="sheet-frame"></div><div class="cr" aria-hidden="true"><b></b><span></span></div>
-      <p class="note"></p><h1></h1><p class="cue">cuộn để đi tiếp</p>
+      <p class="note"></p><h1></h1>${cue('data-step="next"')}
       ${acts()}
       <nav class="strip" aria-label="Các cảnh">${scenes.map((s, i) => `<button type="button" data-step="${i}" aria-label="${esc(s[0])}"><i>0${i + 1}</i><em>${esc(s[0])}</em></button>`).join('')}<button type="button" class="in" data-go="0">${esc(go[0]?.text)}</button></nav></div><div class="top">${pageLinks('home', project, false)}</div><div class="way"></div>
       ${end()}`;
@@ -144,7 +144,7 @@ export function createIntro(host) {
     const goal = () => { const n = length(); host.classList.toggle('past', host.scrollTop > n + host.clientHeight * 0.35); return n > 0 ? Math.min(1, Math.max(0, host.scrollTop / n)) : 0; };
     function words(p) {
       let i = STEPS.length - 1; while (i && p < STEPS[i]) i--; if (i === face) return; face = i; q('h1').textContent = scenes[i][1]; q('.note').textContent = scenes[i][2]; host.dataset.face = i;
-      host.querySelectorAll('[data-step]').forEach((b, j) => { b.classList.toggle('on', j === i); if (j === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
+      host.querySelectorAll('.strip [data-step]').forEach((b, j) => { b.classList.toggle('on', j === i); if (j === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
     }
     function frame(now) {
       began ||= now; const t = calm ? 9 : (now - began) / 1000; cur += (goal() - cur) * (calm ? 1 : 1 - Math.exp(-Math.min(250, Math.max(1, now - (before || now - 16))) * 0.0047));
@@ -187,7 +187,8 @@ export function createIntro(host) {
 
   host.addEventListener('click', (e) => {
     const b = e.target.closest('[data-go],[data-step]'); if (!b) return; if (b.dataset.go) return go[b.dataset.go].run();
-    host.scrollTo({ top: STOPS[b.dataset.step] * length(), behavior: calm ? 'auto' : 'smooth' });
+    const step = b.dataset.step === 'next' ? Math.min(STOPS.length - 1, +host.dataset.face + 1) : b.dataset.step;
+    host.scrollTo({ top: STOPS[step] * length(), behavior: calm ? 'auto' : 'smooth' });
   });
   return { open, close, get isOpen() { return !host.hidden; }, get live() { return live; } };
 }

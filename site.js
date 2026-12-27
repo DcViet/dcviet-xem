@@ -2,7 +2,7 @@
 // The pictures anh-*.webp are the real windows of dcviet with a made-up building (dcvietTests/SitePicturesTests.cs, WST-R37): never a real project.
 // What they claim is what docs/gitbook and docs/user-guide/mcp.md say of the program: change both together.
 import { account } from './account.js';
-import { CONTACT, GET, GUIDE, HOME, SAMPLE, SIGN_IN, esc, pageLinks, siteFoot } from './nav.js';
+import { CONTACT, GET, GUIDE, HOME, SAMPLE, SIGN_IN, cue, esc, pageLinks, siteFoot } from './nav.js';
 import { demoHouse } from './demo-house.js';
 import { install, isApple, isInstalled } from './offline.js';
 import { CONTACT_INFO as WHO, DOWNLOAD } from './site-info.js';
@@ -35,7 +35,7 @@ function scheme(tall) {
 /** A made-up order, step by step, with the box dcviet shows before it writes: the reader answers it. */
 const order = `<div class="order" aria-label="Minh họa một lần AI vận hành dcviet"><header><b>AI của bạn → dcviet</b><span>minh họa</span></header>
   <p class="ask"><small>Bạn nói</small>Dựng thép tầng 7 vào Revit. Chỉ những dầm đã đạt.</p>
-  <ol><li><code>workspace.state</code><span>đọc trạng thái dự án</span></li><li><code>beam.table</code><span>tầng 7: 14 dầm, 12 đạt, 2 không đạt</span></li><li><code>match.rows</code><span>12 dầm đã gán với dầm Revit</span></li><li><code>revit.build-rebar</code><span>chờ bạn duyệt</span></li></ol>
+  <ol><li><span>Đọc trạng thái dự án</span><code>workspace.state</code></li><li><span>Tầng 7 có 14 dầm: 12 đạt, 2 không đạt</span><code>beam.table</code></li><li><span>12 dầm đạt đã gán với dầm Revit</span><code>match.rows</code></li><li><span>Dựng thép: chờ bạn duyệt</span><code>revit.build-rebar</code></li></ol>
   <div class="box" role="group" aria-label="Hộp xác nhận minh họa"><b>claude-code đề nghị — Dựng thép 3D trong Revit</b><p>12 dầm tầng 7 đã đạt. Bỏ qua 2 dầm chưa đạt.</p><span><button type="button" data-do="no">Không</button><button type="button" class="yes" data-do="yes">Đồng ý</button></span></div><p class="end" role="status"></p></div>`;
 
 /** A real window of dcviet. Pressed, it opens as large as it was taken. */
@@ -46,19 +46,19 @@ const MADE = 'Ảnh chụp dcviet với công trình minh họa';
 const gauge = (r) => `<dl class="gauge">${[['Uốn', NEED.M, r.Mu, 'kN·m', 0, 'thiếu', 'nội lực / khả năng'], ['Cắt', NEED.Q, r.Qu, 'kN', 0, 'thiếu', 'nội lực / khả năng'], ['Nứt', r.crack, NEED.crackLimit, 'mm', 2, 'vượt giới hạn', 'bề rộng / giới hạn']].map(([name, need, can, unit, n, short, what]) => { const v = (x) => (n ? x.toFixed(n).replace('.', ',') : String(Math.floor(x))), ok = need <= can; return `<div class="${ok ? 'ok' : 'bad'}"><dt>${name}</dt><dd><i style="--w:${Math.min(100, (need / can) * 80).toFixed(1)}%"></i><span>${v(need)} / ${v(can)} ${unit}<small>${what}</small></span><b>${ok ? 'đạt' : short}</b></dd></div>`; }).join('')}</dl>`;
 /** The story: name, one line, the real window that does it, the numbers if any. */
 const TALE = [
-  ['Đọc mô hình', 'ETABS, Revit, SAFE vào một mô hình.', ['cua-so', 2397, 1437, 'Cửa sổ dcviet: cây dự án, mặt bằng, mô hình 3D và thuộc tính']],
-  ['Nội lực', 'Mô men, lực cắt, xoắn từng vùng.', ['bo-tri', 2247, 1305, 'Biểu đồ mô men, lực cắt và ba mặt cắt của một dầm']],
-  ['Kiểm tra TCVN', 'Cần bao nhiêu, chịu được bao nhiêu.', ['kiem-tra', 1882, 921, 'Bảng thiết kế trực quan của một dầm không đạt ở gối trái'], BEFORE],
-  ['Bố trí thép', 'Thêm 2Ø20 lớp dưới. Tính lại ngay.', ['thep-3d', 1620, 690, 'Lồng thép 3D của một dầm'], AFTER],
-  ['Bản vẽ', 'Xuất PDF, DXF; DWG đang phát triển.<br>Vẽ 2D và dựng 3D thẳng vào dự án Revit.', ['ban-ve', 2600, 1840, 'Tờ bản vẽ thép dầm'], null, ['khai-trien', 1942, 818, 'Bảng khai triển thanh thép']]];
+  ['Đọc mô hình', 'Dữ liệu ETABS, Revit, SAFE về chung một mô hình.', ['cua-so', 2397, 1437, 'Cửa sổ dcviet: cây dự án, mặt bằng, mô hình 3D và thuộc tính']],
+  ['Nội lực', 'Mô men, lực cắt, mô men xoắn theo từng vùng của dầm.', ['bo-tri', 2247, 1305, 'Biểu đồ mô men, lực cắt và ba mặt cắt của một dầm']],
+  ['Kiểm tra TCVN', 'So nội lực với khả năng chịu lực. Dầm này thiếu về uốn, vết nứt quá rộng.', ['kiem-tra', 1882, 921, 'Bảng thiết kế trực quan của một dầm không đạt ở gối trái'], BEFORE],
+  ['Bố trí thép', 'Thêm 2Ø20 ở lớp dưới, tính lại: đạt cả uốn, cắt và nứt.', ['thep-3d', 1620, 690, 'Lồng thép 3D của một dầm'], AFTER],
+  ['Bản vẽ', 'Xuất PDF, DXF.<br>Dựng 2D, 3D trực tiếp vào dự án Revit.', ['ban-ve', 2600, 1840, 'Tờ bản vẽ thép dầm'], null, ['khai-trien', 1942, 818, 'Bảng khai triển thanh thép']]];
 const pic = (p, kind = '') => `<button type="button" class="pic ${kind || p[0]}" data-do="zoom" aria-label="Xem lớn: ${p[3]}">${shot(...p)}</button>`;
 const about = () => `<section class="tale" data-face="0" aria-label="dcviet thiết kế một dầm"><div class="stage">
-    <div class="leaf first" data-i="0"><h1>Kỹ sư <span>thế hệ mới,</span><br>cùng sức mạnh AI.</h1><p>Thiết kế bê tông cốt thép theo TCVN 5574:2018.</p><p class="go2">${https(DOWNLOAD.url) ? `<a class="main" href="${GET}">Tải về dcviet</a>` : `<a class="main" href="${CONTACT}">Đăng ký dùng thử</a>`}<a href="${SAMPLE}">Xem dự án mẫu</a></p></div>
+    <div class="leaf first" data-i="0"><h1>Kỹ sư <span>thế hệ mới,</span><br>cùng sức mạnh AI.</h1><p>Từ mô hình ETABS đến bản vẽ cốt thép, theo TCVN 5574:2018.</p><div class="ways"><p class="go2">${https(DOWNLOAD.url) ? `<a class="main" href="${GET}">Tải về dcviet</a>` : `<a class="main" href="${CONTACT}">Đăng ký dùng thử</a>`}<a href="${SAMPLE}">Xem dự án mẫu</a></p>${cue('data-do="scene" data-i="1"')}</div></div>
     ${TALE.map(([name, words, p, r, more], i) => `<article class="leaf${r ? ' sums' : ''}" data-i="${i + 1}"><header><i>${i + 1}</i><h2>${name}</h2></header><p>${words}</p>${r ? gauge(r) : ''}${more ? pic(more, 'more') : ''}${pic(p)}</article>`).join('')}
     <nav class="strip" aria-label="Các bước">${TALE.map(([name], i) => `<button type="button" data-do="scene" data-i="${i + 1}" aria-label="${name}"><i>${i + 1}</i><em>${name}</em></button>`).join('')}</nav></div></section>
   <div class="sheet"><p class="made">Dầm và nội lực minh họa; kết quả do bộ tính dcviet cho ra. Ảnh chụp dcviet với công trình minh họa.</p>
-  <section class="talk"><div><h2>Bạn nói.<br>AI làm.<br>Bạn duyệt.</h2><p>Nối AI bạn đang dùng: Claude Code, Claude Desktop, Codex.</p><p>Theo mặc định, dcviet chờ bạn duyệt trước khi ghi vào ETABS, Revit.</p><p class="go2"><a href="${GUIDE}">Cách nối</a></p></div>${order}</section>
-  <section class="pair two"><a href="${SAMPLE}">${plan()}<b>Xem trên web</b><span>Máy tính, điện thoại. Không cần cài dcviet.</span></a><div>${pic(['cot-vach', 728, 890, 'Mặt bằng cột, vách đọc từ ETABS'])}<b>Cột, vách, sàn</b><span>Đã đọc và đối chiếu mô hình. Phần tính toán đang được phát triển.</span></div></section>
+  <section class="talk"><div><h2>Bạn nói.<br>AI làm.<br>Bạn duyệt.</h2><p>Nối Claude Code, Claude Desktop hoặc Codex với dcviet để hỏi về mô hình và giao việc thiết kế.</p><p>Theo mặc định, dcviet chờ bạn duyệt trước khi ghi vào ETABS, Revit.</p><p class="go2"><a href="${GUIDE}">Cách nối AI</a></p></div>${order}</section>
+  <section class="pair two"><a href="${SAMPLE}">${plan()}<b>Chia sẻ trên web</b><span>Chủ đầu tư, nhà thầu xem trên máy tính, điện thoại, không cần cài dcviet. Mỗi bên thấy phần được cấp quyền.</span></a><div>${pic(['cot-vach', 728, 890, 'Mặt bằng cột, vách đọc từ ETABS'])}<b>Cột, vách, sàn</b><span>Đọc và đối chiếu mô hình. Phần tính toán đang được phát triển.</span></div></section>
   <p class="made">Kỹ sư có chứng chỉ hành nghề kiểm tra kết quả trước khi đưa vào hồ sơ.</p>${siteFoot()}</div>`;
 
 /** The head of an ordinary page: its name, one line. */
@@ -118,7 +118,7 @@ export function createSite(host, on) {
   function tell() {
     const t = q('.tale'), cards = [...t.querySelectorAll('.leaf')], flat = () => { t.classList.add('flat'); cards.forEach((c) => { c.inert = false; }); };
     t.querySelectorAll('img').forEach((m) => { m.decoding = 'sync'; m.loading = 'eager'; }); // a card never comes with an empty picture; the pictures of the next scene are made ready ahead
-    const face = (i) => { cards[i + 1]?.querySelectorAll('img').forEach((m) => m.decode().catch(() => {})); t.dataset.face = i; cards.forEach((c, j) => { c.inert = j !== i; c.classList.toggle('on', j === i); }); t.querySelectorAll('[data-do=scene]').forEach((b) => { const on = +b.dataset.i === i; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); }); };
+    const face = (i) => { cards[i + 1]?.querySelectorAll('img').forEach((m) => m.decode().catch(() => {})); t.dataset.face = i; cards.forEach((c, j) => { c.inert = j !== i; c.classList.toggle('on', j === i); }); t.querySelectorAll('.strip [data-do=scene]').forEach((b) => { const on = +b.dataset.i === i; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); }); };
     if (cards.length !== FACES) throw new Error('site: a scene without its words'); face(0);
     try { story = createTale(t, host, { face, lost: () => { story = null; flat(); } }); } catch (e) { console.warn('tale:', e.message); flat(); }
   }
