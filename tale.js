@@ -72,7 +72,7 @@ export function createTale(tale, scroller, { face, lost }) {
     const arrow = (name, to, thick) => { const a = new THREE.Group(), m = flat(name), shaft = new THREE.Mesh(new THREE.CylinderGeometry(thick, thick, 1, 14).rotateZ(Math.PI / 2).translate(-0.5, 0, 0), m), tip = new THREE.Mesh(new THREE.ConeGeometry(thick * 2.6, thick * 13, 24).rotateZ(-Math.PI / 2).translate(-thick * 6.5, 0, 0), m); a.add(shaft, tip); a.scale.x = 1; if (to < 0) a.rotation.y = Math.PI; a.userData = { set: (l) => { shaft.scale.x = Math.max(0.001, l - thick * 12); shaft.position.x = -thick * 12; a.visible = l > thick * 13; } }; section.add(a); return a; };
     const pulls = ends.filter((e) => e.low).map((e) => ({ e, a: arrow('orange', 1, 0.0055) })), DEEP = 0.17;
     const press = new THREE.Group(), block = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: ink('blue'), transparent: true, opacity: 0.3, depthWrite: false, fog: false, side: THREE.DoubleSide })), frameOf = strokes(box12(0.5, 0.5, 0.5), null, 1.3, ink('blue')); block.renderOrder = 4; frameOf.renderOrder = 5; press.add(block, frameOf); section.add(press);
-    const pushes = [-0.36, 0, 0.36].map((z) => ({ z: z * WB, a: arrow('blue', -1, 0.0055) }));
+    const pushes = [-0.36, 0, 0.36].map((z) => ({ z: z * WB, a: arrow('blue', -1, 0.0055) })), above = ends.find((e) => !e.low)?.at.y ?? HB / 2; // without a zone in compression the bars above are pushed
     const verdict = ['bad', 'ok'].map((name) => { const p = SQUARE.flatMap(([a, b], j) => { const [c, d] = SQUARE[(j + 1) % 4]; return [0.006, (a * HB) / 2, (b * WB) / 2, 0.006, (c * HB) / 2, (d * WB) / 2]; }), l = strokes(p, null, small ? 2.2 : 3, ink(name)); l.renderOrder = 7; section.add(l); return l; });
 
     // ---- the sizes of the drawing at the end
@@ -96,7 +96,7 @@ export function createTale(tale, scroller, { face, lost }) {
     let cur = calm ? goal() : 0, began = 0, before = 0, shown = -1, slow = false, times = [], raf = 0, stopped = false, mouse = { x: 0, y: 0 }, lean = { x: 0, y: 0 }, last = '', main = fine;
     function draw(p, t) {
       let i = STEPS.length - 1; while (i && p < STEPS[i]) i--; if (i !== shown) { shown = i; face(i); }
-      const gone = ease(0.42, 0.485, p), inside = p > 0.44, cut = 1 - (1 - HALF) * (ease(0.455, 0.52, p) - ease(0.845, 0.89, p)), at0 = (cut - 0.5) * LB, sect = ease(0.515, 0.55, p) * (1 - ease(0.79, 0.81, p)), fresh = ease(0.62, 0.675, p), mended = ease(0.67, 0.7, p), x = (BEFORE.x + (AFTER.x - BEFORE.x) * mended) * M;
+      const gone = ease(0.42, 0.485, p), inside = p > 0.44, cut = 1 - (1 - HALF) * (ease(0.455, 0.52, p) - ease(0.845, 0.89, p)), at0 = (cut - 0.5) * LB, sect = ease(0.515, 0.55, p) * (1 - ease(0.79, 0.81, p)), fresh = ease(0.62, 0.675, p), mended = ease(0.67, 0.7, p), x = (BEFORE.x + (AFTER.x - BEFORE.x) * mended) * M, squeezed = Math.round(x / M) > 0;
       grow.uGrow.value = ease(0.2, 2.6, t) * (1 - gone * 1.02); boxes.visible = gone < 1; pieces.forEach((a, k) => boxes.setMatrixAt(k, mA.compose(a.pos, a.turn, k === picked.i && inside ? vB.set(0, 0, 0) : a.size))); boxes.instanceMatrix.needsUpdate = true;
       rise.uUp.value = ease(0.24, 0.36, p); const seen = 1 - ease(0.43, 0.475, p); diagram.visible = rise.uUp.value > 0 && seen > 0; fillMat.uniforms.o.value = seen; for (const c of curves) c.material.uniforms.o.value = seen;
       const mark = ease(0.1, 0.15, p) * (1 - ease(0.44, 0.47, p)); ring.visible = mark > 0; ring.material.uniforms.o.value = mark; scene.fog.density = 0.0035 + 0.012 * ease(0.1, 0.2, p) * (1 - ease(0.42, 0.47, p));
@@ -108,7 +108,7 @@ export function createTale(tale, scroller, { face, lost }) {
       if (section.visible) {
         for (const e of ends) { e.dot.visible = !e.fresh || fresh > 0.02; e.dot.position.x = 0.004 + (e.fresh ? OUT * (1 - fresh) : 0); }
         for (const { e, a } of pulls) { a.position.set(e.at.x + 0.36 * sect, e.at.y, e.at.z); a.userData.set(e.fresh ? 0.36 * mended : 0.36 * sect); if (e.fresh) a.position.x = 0.004 + 0.36 * mended; }
-        press.position.set((DEEP * sect) / 2 + 0.004, HB / 2 - x / 2, 0); press.scale.set(DEEP * sect, x, WB); for (const q of pushes) { q.a.position.set(DEEP * sect + 0.004, HB / 2 - x / 2, q.z); q.a.userData.set(0.2 * sect); }
+        press.visible = squeezed; press.position.set((DEEP * sect) / 2 + 0.004, HB / 2 - x / 2, 0); press.scale.set(DEEP * sect, x, WB); for (const q of pushes) { q.a.position.set((squeezed ? DEEP * sect : 0) + 0.004, squeezed ? HB / 2 - x / 2 : above, q.z); q.a.userData.set(0.2 * sect); }
         verdict[0].material.uniforms.o.value = sect * (1 - mended); verdict[1].material.uniforms.o.value = sect * mended;
       }
       let k = 0; while (k < stops.length - 2 && p > stops[k + 1][0]) k++; const [p0, e0, l0, s0] = stops[k], [p1, e1, l1, s1] = stops[k + 1], u = ease(p0, p1, p); eye.lerpVectors(e0, e1, u); look.lerpVectors(l0, l1, u);
@@ -119,8 +119,8 @@ export function createTale(tale, scroller, { face, lost }) {
       notes(0.12 * ease(0.845, 0.915, p)); dims.material.uniforms.o.value = ease(0.92, 0.96, p); dims.visible = p > 0.92;
       const top = HB / 2 + TALL; name.at.copy(bm).add(V(0, HB / 2 + 0.25, 0)); say(name, `<b>Dầm ${pick.name}</b>300×600 · nhịp 8,7 m`, ease(0.13, 0.17, p) * (1 - ease(0.24, 0.27, p)));
       const said = ease(0.33, 0.37, p) * (1 - ease(0.42, 0.45, p)); hogs.forEach((h, j) => { h.at.copy(bm).add(V(((j ? 1 : -1) * full.x) / 2, top, 0)); say(h, `<b>−${NEED.M}</b>`, said); }); sag.at.copy(bm).add(V(0, HB / 2 - TALL, 0)); say(sag, `<b>+${NEED.M}</b>kN·m`, said);
-      zone.at.copy(bm).add(V(at0 + DEEP, HB / 2 - (close ? 0 : x / 2), close ? 0 : -WB / 2)); say(zone, `<b>Bê tông nén</b>x = ${Math.round(x / M)} mm`, ease(0.54, 0.56, p) * (1 - ease(0.785, 0.8, p)));
-      const e = ends.find((n) => n.low && !n.fresh); pull.at.copy(bm).add(V(at0 + 0.36, e.at.y, close ? 0 : -WB / 2 + 0.05)); say(pull, `<b>Thép kéo</b>${mended > 0.5 ? '3Ø22 + 2Ø20' : '3Ø22'}`, ease(0.54, 0.56, p) * (1 - ease(0.785, 0.8, p)));
+      zone.at.copy(bm).add(V(at0 + DEEP, HB / 2 - (close ? 0 : x / 2), close ? 0 : -WB / 2)); say(zone, squeezed ? `<b>Bê tông nén</b>x = ${Math.round(x / M)} mm` : '<b>Thép trên</b>chịu nén', ease(0.54, 0.56, p) * (1 - ease(0.785, 0.8, p)));
+      const e = ends.find((n) => n.low && !n.fresh); pull.at.copy(bm).add(V(at0 + 0.36, e.at.y, close ? 0 : -WB / 2 + 0.05)); say(pull, `<b>Thép kéo</b>${mended > 0.5 ? '3Ø20 + 2Ø20' : '3Ø20'}`, ease(0.54, 0.56, p) * (1 - ease(0.785, 0.8, p)));
       length.at.copy(bm).add(V(0, yDim, WB / 2)); say(length, `${String(Math.round(X1 - X0)).replace(/\B(?=(\d{3})+$)/g, ' ')}`, ease(0.94, 0.97, p));
       kit.draw(main);
     }

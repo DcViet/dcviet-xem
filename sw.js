@@ -1,6 +1,6 @@
 // Keeps the page's own files on the device, so that it opens without a network. Registered only on a plain web host (offline.js), never on the page of a running dcviet.
 // The two lines below are filled in when the page is published (dang-trang.ps1): BUILD names this set of files, FILES holds the SHA-256 of each one. Empty = keep nothing.
-const BUILD = '3eea6ca97457';
+const BUILD = '7a0d0a79db21';
 const FILES = {
   '404.html': '3f196d77e73e92667c2a0066f8a287abdb97e1d1508b24f8bf158a1612e67b18',
   'account.js': '94c8f2621df1955acd5fa228c1beed286c728f07bcf58ac6530b50d43c45dd81',
@@ -48,15 +48,15 @@ const FILES = {
   'report-rules.js': '67040c51c9cccea25a9a51cceb59f28f44b68a667b8ce2dfbdf5b8bb5f3079ce',
   'reports.css': '3c941ffb4bfaa0c4e16e23e34100b3cefdd766e2f7c03bd7493b6c48eeabb326',
   'reports.js': 'b335ceefb384a9b86f338dee0ea49af2fd7fa1444615dd122cf364299246b5cd',
-  'sample-line.js': '9af072a0e2df5314aa52c21234c0c20c2bcb3f4570ff266cdd62f6f8fff3ea08',
+  'sample-line.js': 'ad146244bdd3c868a0bbc1e04fb63f1739f96cd1ccb1c2975cd0ae07df7a078e',
   'share.js': 'fc9afae1f73728893a6df8e56b3d631a46e9555aed6e65b08a8b77a2cf5c4cc9',
   'site.css': 'de52db649d487fa13dbae96a91c520be3f92492de9a1bed8127d1f2658c8f7ed',
   'site.js': '5c3498186efe3f906254db1d628750a732c834bac4f03c4f8ea25820d1420ff3',
   'site-info.js': '831b28894bf44a23f21a8f4377ca04605140de3d23d4af94ee12270f5657e637',
   'slab-steel.js': '3281064786dc778b327c4778aa6dfdb923b2059d89dc5843b8e594f1d30ccfbd',
-  'story-beam.js': '3814dfd98376c7dc7064a21594b9df0997e940f61a62d421105ca0ef9cec3f6e',
+  'story-beam.js': '0be14b96c0fdcb4cd00c6f1849bddb183bd455a525ebbc0074f0dc1d94586fc6',
   'style.css': '86c97e01b60caac92e6659a2ddb82d5830ce008b6245280d1328da2dfcd7f700',
-  'tale.js': '33af876343b3d74b93262ed6658ddd1bb00087a00306cb128669c40cfcc98876',
+  'tale.js': '935ee41fd9ceafaa97ce25e73e6ea43a4614b325da39a360382e95187dd9ffff',
   'theme.js': 'acfd7822c293dda558e2d63f46ad373b0518f51dca8db5ce4010e09604cd4acf',
   'theme-early.js': 'a4f4fb4bdffccdfc5d03896d3f08f12795d0217812dfe10a6ea94f961d8edf12',
   'vendor/three/LICENSE': '8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc',
