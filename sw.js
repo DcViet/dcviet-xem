@@ -1,6 +1,6 @@
 // Keeps the page's own files on the device, so that it opens without a network. Registered only on a plain web host (offline.js), never on the page of a running dcviet.
 // The two lines below are filled in when the page is published (dang-trang.ps1): BUILD names this set of files, FILES holds the SHA-256 of each one. Empty = keep nothing.
-const BUILD = '7a0d0a79db21';
+const BUILD = 'de01a5331e38';
 const FILES = {
   '404.html': '3f196d77e73e92667c2a0066f8a287abdb97e1d1508b24f8bf158a1612e67b18',
   'account.js': '94c8f2621df1955acd5fa228c1beed286c728f07bcf58ac6530b50d43c45dd81',
@@ -32,11 +32,11 @@ const FILES = {
   'layers.js': '790db59604b8848529e3b880ab3728326abdf72160960c8d82b9e850958085ac',
   'manage.js': '9ae6c07226a2613e7c9a302825729f79e0e76a29f29b14220f66808fd9b3beef',
   'manifest.webmanifest': '3469b0e6eccda4cd837df54fe906870a0808797959b0b4473e026ffebf9475b6',
-  'nav.js': 'eee1214cf6ecaaa61fb5fc6e2f0f126fd72b765232db5cfd036dc5a376c702e5',
+  'nav.js': 'ace985ea1e9c44c07b8bb291368a09d9a01107672524c676be2dbe718d121e95',
   'nha-mau.bin': '42559cac1f2a910b645dfd9ace76f7efee3c4576592c356dbab1a6c6a7de7a0d',
   'offline.js': '2b9d954193573328c60db5fb78f081c10832a14f8336f3943693476d66cabe42',
   'package.js': 'f77750a23a78bf704cda99fa5e570b02ed5bdf8d5057c901a57bf5d576ff32c3',
-  'paper.css': 'b7a46b4bc1e1c3af2dab1b99f25ab7dbce0eb2fb9dc2f9a899db5e96698ac9e3',
+  'paper.css': '9959af91e542b4062012e3e1f3e63554ff85f3759e158eaeaa55be4150179a81',
   'paper3d.js': 'd9fed03ec7606505898fd0eb836bea66511dbc4dc21a6650839180b5fcc1f9d2',
   'paper-view.css': '191d3ee97829e8f7861e558f874acec52331a8cc68cdef20efdc3e22e56a85ce',
   'part-forces.js': 'a4e3d55a781f210ed139f900c693a0c87b308a57f14f999ff9041cd014383902',
@@ -50,8 +50,8 @@ const FILES = {
   'reports.js': 'b335ceefb384a9b86f338dee0ea49af2fd7fa1444615dd122cf364299246b5cd',
   'sample-line.js': 'ad146244bdd3c868a0bbc1e04fb63f1739f96cd1ccb1c2975cd0ae07df7a078e',
   'share.js': 'fc9afae1f73728893a6df8e56b3d631a46e9555aed6e65b08a8b77a2cf5c4cc9',
-  'site.css': 'de52db649d487fa13dbae96a91c520be3f92492de9a1bed8127d1f2658c8f7ed',
-  'site.js': '5c3498186efe3f906254db1d628750a732c834bac4f03c4f8ea25820d1420ff3',
+  'site.css': 'c093bf3cedd541d7ab74954baad56b787b4de283453ad92ec7dce4cae2b514f4',
+  'site.js': '239a9a603251679a961c3fc7d2237d52182e51fb88592c531879c3014ab17d7c',
   'site-info.js': '831b28894bf44a23f21a8f4377ca04605140de3d23d4af94ee12270f5657e637',
   'slab-steel.js': '3281064786dc778b327c4778aa6dfdb923b2059d89dc5843b8e594f1d30ccfbd',
   'story-beam.js': '0be14b96c0fdcb4cd00c6f1849bddb183bd455a525ebbc0074f0dc1d94586fc6',

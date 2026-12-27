@@ -21,10 +21,9 @@ body:is(.gated,.fronted,.sited){overflow:hidden}
 .held .stage,.held .sheet-frame,.held .strip{position:absolute}.intro .stage{inset:0;overflow:hidden}.intro canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .held>:is(h1,.note,.cue,.acts){position:absolute;z-index:2;margin:0}
 .intro .note{right:38px;top:82px;max-width:38em;text-align:right;white-space:pre-line}.intro .note::first-line{font-weight:700;text-transform:uppercase;color:var(--blue)}
-.intro h1{left:38px;bottom:106px;font:700 clamp(27px,3.2vw,47px)/1.24 var(--disp);letter-spacing:-.035em;text-transform:uppercase;white-space:pre-line}
-.intro .cue{left:38px;bottom:59px}
-/* the page goes on below (WST-R59) */
-.cue{min-height:44px;padding:0;border:0;background:none;color:var(--dim);font:italic 14px var(--mono);cursor:pointer}.cue:hover{color:var(--ink)}.cue:focus-visible{outline:2px solid var(--orange);outline-offset:4px}
+.intro h1{left:38px;bottom:70px;font:700 clamp(27px,3.2vw,47px)/1.24 var(--disp);letter-spacing:-.035em;text-transform:uppercase;white-space:pre-line}
+/* the page goes on below: in the middle of the page, over the row of scenes (WST-R59) */
+.cue{position:absolute;z-index:2;left:50%;bottom:62px;translate:-50% 0;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:100px;padding:0;border:0;background:none;color:var(--dim);font:italic 14px/18px var(--mono);white-space:nowrap;cursor:pointer}.cue svg{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}.cue path{animation:roll 1.8s ease-in-out infinite}@keyframes roll{0%,15%,100%{transform:none}55%,65%{transform:translateY(6px)}}@media (prefers-reduced-motion:reduce){.cue path{animation:none}}.cue:hover{color:var(--ink)}.cue:focus-visible{outline:2px solid var(--orange);outline-offset:4px}
 .intro :is(h1,.note){transition:opacity .35s}.intro.pass :is(h1,.note){opacity:0}
 .intro .acts{left:38px;bottom:78px;display:flex;gap:12px;opacity:0;visibility:hidden;transition:opacity .5s,visibility .5s}.intro[data-face="4"] .acts{opacity:1;visibility:visible}.intro[data-face="4"] .cue{opacity:0}
 .intro .acts button{height:46px;padding:0 24px;border:1px solid var(--blue);background:var(--sheet);color:var(--blue);font:600 13.5px var(--mono);cursor:pointer}.intro .acts button:first-child{background:var(--blue);color:#fff}.intro .acts button:hover{background:var(--rust);border-color:var(--rust);color:#fff}
@@ -40,11 +39,11 @@ body:is(.gated,.fronted,.sited){overflow:hidden}
 .intro .cr{z-index:4;background:var(--face);border:1px solid var(--pen);font-size:12px;line-height:1.5;white-space:pre}.intro .cr b{display:block;padding:4px 11px;border-bottom:1px solid var(--hair);font-weight:700;color:var(--blue);text-transform:uppercase}.intro .cr span{display:block;padding:5px 11px 6px}
 .intro.cad .stage{cursor:none}.intro.cad :is(.cx,.cy){opacity:.42}.intro.cad .cb,.intro.cad.hit .cr{opacity:1}
 @media (max-width:800px){
-  .sheet-frame{inset:10px}.intro .note{left:24px;right:24px;top:72px;text-align:left;font-size:11.5px}.intro h1{left:24px;right:20px;bottom:100px}.intro .cue{left:24px;bottom:57px}
+  .sheet-frame{inset:10px}.intro .note{left:24px;right:24px;top:72px;text-align:left;font-size:11.5px}.intro h1{left:24px;right:20px;bottom:118px}
   .intro .acts{left:24px;right:24px;bottom:70px}.intro .acts button{padding:0 14px;font-size:12.5px}
   .strip{left:10px;right:10px;bottom:10px;height:44px}.strip button{justify-content:center;padding:0}.strip em{display:none}.strip .in{padding:0 14px}
   .lab{padding:0 7px;background:var(--sheet);border:1px solid var(--hair)}.lab::before,.lab small{display:none}}
-@media (max-height:520px){.intro .cue{bottom:52px}.intro h1{bottom:100px;font-size:24px}.intro .acts{bottom:62px}.intro .acts button{height:40px}.intro .note{top:70px;font-size:10.5px;line-height:1.45}.intro:is([data-face="3"],[data-face="4"]) .note{display:none}}
+@media (max-height:520px){.intro h1{bottom:62px;font-size:24px}.intro .acts{bottom:62px}.intro .acts button{height:40px}.intro .note{top:70px;font-size:10.5px;line-height:1.45}.intro:is([data-face="3"],[data-face="4"]) .note{display:none}}
 
 /* the end of the opening page: an ordinary sheet that comes up over the picture */
 .end{position:relative;z-index:3;box-sizing:border-box;min-height:100vh;padding:82px 16px 40px;background:inherit;border-top:1px solid var(--pen);font-size:14px}.end{background-color:var(--paper)}.intro:not(.past) .end a{visibility:visible}

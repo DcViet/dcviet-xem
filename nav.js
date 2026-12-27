@@ -2,7 +2,7 @@
 //   #/  the opening page · #/dang-nhap · #/du-an  the projects · #/du-an/<id>  the project itself · #/du-an/<id>/quan-ly · #/mat-khau · #/xem  a package or the sample, without an account · #/du-an-mau (before: #/nha-mau)  the made-up building, always · #/gioi-thieu, #/huong-dan, #/tai-ve, #/lien-he, #/quyen-rieng-tu  about dcviet (site.js)
 import { LEAD, account } from './account.js';
 /** The word that the page goes on below; pressed, it goes there. what: the attribute the page listens for. */
-export const cue = (what) => `<button type="button" class="cue" ${what}>cuộn xuống</button>`;
+export const cue = (what) => `<button type="button" class="cue" ${what}><svg viewBox="0 0 16 24" width="18" height="27" aria-hidden="true"><rect x=".75" y=".75" width="14.5" height="22.5" rx="7.25"/><path d="M8 5.5v4"/></svg>cuộn xuống</button>`;
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const HOME = '#/', SIGN_IN = '#/dang-nhap', PROJECTS = '#/du-an', PASSWORD = '#/mat-khau', VIEW = '#/xem', SAMPLE = '#/du-an-mau', ABOUT = '#/gioi-thieu', GUIDE = '#/huong-dan', GET = '#/tai-ve', CONTACT = '#/lien-he', PRIVACY = '#/quyen-rieng-tu';
 export const projectAt = (id) => `${PROJECTS}/${id}`, manageAt = (id) => projectAt(id) + '/quan-ly';
