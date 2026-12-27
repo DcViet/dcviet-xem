@@ -1,10 +1,9 @@
 // The pages about dcviet itself (spec docs/specs/web-style.md, WST-R30...R50): what it is (a story in 3D, tale.js), the guide, the download, the contact, the privacy, and the word for an address nobody knows. Drawing sheets like the other pages in front of the console; no server, nothing of a project.
 // The pictures anh-*.webp are the real windows of dcviet with a made-up building (dcvietTests/SitePicturesTests.cs, WST-R37): never a real project.
 // What they claim is what docs/gitbook and docs/user-guide/mcp.md say of the program: change both together.
-import { account } from './account.js';
 import { CONTACT, GET, GUIDE, HOME, SAMPLE, SIGN_IN, cue, esc, pageLinks, siteFoot } from './nav.js';
 import { demoHouse } from './demo-house.js';
-import { install, isApple, isInstalled } from './offline.js';
+import { install } from './offline.js';
 import { CONTACT_INFO as WHO, DOWNLOAD } from './site-info.js';
 import { AFTER, BEFORE, NEED } from './story-beam.js';
 import { FACES, createTale } from './tale.js';
@@ -66,13 +65,13 @@ const top = (name, words) => `<section class="hero short"><div><h1>${name}</h1><
 const steps = (list) => `<ol class="steps">${list.map(([name, words, code]) => `<li><b>${name}</b><span>${words}</span>${code ? `<code>${code}</code>` : ''}</li>`).join('')}</ol>`;
 const table = (rows) => `<table><tbody>${rows.map(([a, b]) => `<tr><th scope="row">${a}</th><td>${b}</td></tr>`).join('')}</tbody></table>`;
 
-const downloads = () => `<div class="sheet">${top('Tải về', 'Chương trình thiết kế cho Windows. Ứng dụng web cho mọi máy.')}
+const downloads = () => `<div class="sheet">${top('Tải về', 'Thiết kế trên Windows. Xem trên mọi máy.')}
   ${band('dcviet cho Windows', `${https(DOWNLOAD.url)
-    ? `<p class="go2"><a class="main" href="${esc(https(DOWNLOAD.url))}" rel="noopener">Tải dcviet ${esc(DOWNLOAD.version)}</a><span>${esc([DOWNLOAD.date, DOWNLOAD.size].filter(Boolean).join(' · '))}</span></p>${DOWNLOAD.sha256 ? `<p>SHA-256 <code>${esc(DOWNLOAD.sha256)}</code></p>` : ''}<p>Bản dùng thử cần giấy phép. Mở chương trình lần đầu, nó cho mã máy để bạn gửi xin.</p>`
-    : `<p class="soon"><b>Bản dùng thử được gửi riêng.</b> Mỗi bản kèm giấy phép theo máy.</p><p class="go2"><a class="main" href="${CONTACT}">Đăng ký dùng thử</a><a href="${GUIDE}">Cách cài</a></p>`}`)}
-  ${band('Máy cần có', table([['Windows', '10 (từ bản 1903) hoặc 11, 64-bit'], ['.NET Framework', '4.8, có sẵn trong các bản Windows trên'], ['ETABS', 'nhiều phiên bản: 2016 và từ 18 trở lên'], ['Revit', 'nhiều phiên bản; gói hiện tại kèm add-in cho Revit 2024'], ['SAFE', '22'], ['Kết nối AI', 'cầu nối MCP nằm sẵn trong gói']]) + '<p>Xem lại dự án đã lưu thì không cần ETABS hay Revit.</p>')}
-  ${band('Phạm vi tính', table([['Đã có', 'dầm: uốn, cắt, xoắn, vết nứt, neo nối, cắt thép'], ['Đang phát triển', 'tính toán cột, vách, sàn'], ['Chưa gồm', 'kiểm tra kháng chấn TCVN 9386:2012, lực dọc trong dầm, tiết diện chữ T']]))}
-  ${band('Ứng dụng web', `<p>Mở ngay trong trình duyệt. ${account.state === 'none' ? 'Khi mất mạng vẫn xem lại được dự án mẫu và các tệp .dcvview đã mở trên máy.' : 'Cần có mạng để xem.'}</p><p class="go2"><a class="main" href="${SAMPLE}">Xem dự án mẫu</a><button type="button" data-do="install" hidden>Cài lên máy này</button></p>${isInstalled() ? '' : isApple() ? '<p>iPhone, iPad: mở bằng Safari, bấm Chia sẻ, chọn Thêm vào MH chính.</p>' : '<p>Android, máy tính: mở bằng Chrome hoặc Edge để cài.</p>'}`)}${siteFoot()}</div>`;
+    ? `<p class="go2"><a class="main" href="${esc(https(DOWNLOAD.url))}" rel="noopener">Tải dcviet ${esc(DOWNLOAD.version)}</a><span>${esc([DOWNLOAD.date, DOWNLOAD.size].filter(Boolean).join(' · '))}</span><a href="${GUIDE}">Cách cài</a></p>${DOWNLOAD.sha256 ? `<p>SHA-256 <code>${esc(DOWNLOAD.sha256)}</code></p>` : ''}<p>Mỗi máy cần một giấy phép. Mở chương trình, sao chép mã máy rồi gửi để nhận.</p>`
+    : `${steps([['Đăng ký', 'Gửi yêu cầu dùng thử qua email. Trang Liên hệ soạn sẵn thư cho bạn.'], ['Nhận bộ cài', 'Một tệp ZIP, giải nén là chạy. Không cần quyền quản trị.'], ['Lấy giấy phép', 'Mở chương trình, sao chép mã máy rồi gửi lại. Mỗi máy một giấy phép.']])}<p class="go2"><a class="main" href="${CONTACT}">Đăng ký dùng thử</a><a href="${GUIDE}">Cách cài</a></p>`}`)}
+  ${band('Máy cần có', table([['Windows', '10 (từ bản 1903) hoặc 11, 64-bit'], ['ETABS', '2016, hoặc từ 18 trở lên'], ['Revit', 'Nhiều phiên bản. Bộ cài hiện kèm add-in cho Revit 2024.'], ['SAFE', '22'], ['AI', 'Không bắt buộc. Cầu nối MCP có sẵn trong bộ cài.']]) + '<p>Không có ETABS hay Revit vẫn mở xem được dự án đã lưu.</p>')}
+  ${band('Phạm vi tính', table([['Đã có', 'Dầm: uốn, cắt, xoắn, vết nứt theo TCVN 5574:2018; neo, nối, cắt thép.'], ['Đang phát triển', 'Cột, vách, sàn.'], ['Chưa có', 'Độ võng, kháng chấn TCVN 9386:2012, lực dọc trong dầm, tiết diện chữ T.']]))}
+  ${band('Xem trên web', `<p>Mở bằng trình duyệt trên máy tính, điện thoại. Cần internet để xem.</p><p class="go2"><a class="main" href="${SAMPLE}">Xem dự án mẫu</a><button type="button" data-do="install" hidden>Cài lên máy này</button></p>`)}${siteFoot()}</div>`;
 
 /** The guide: what docs/gitbook (bat-dau/quy-trinh.md, huong-dan) says at length, in the fewest words. */
 const guide = () => { const parts = [
