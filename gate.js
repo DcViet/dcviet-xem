@@ -4,40 +4,35 @@ import { CONTACT, PASSWORD, PRIVACY, PROJECTS, SAMPLE, VIEW, esc, manageAt, newP
 import { askFirst, createManage } from './manage.js';
 import { SIGN_IN_AT } from './site-info.js';
 import { onPaper } from './theme.js';
-/** A beam over two spans as dcviet notes it on a drawing: bars, stirrups, marks, sizes. An ornament, not data. */
-function picture() {
-  const y0 = 120, y1 = 200, ends = [[52, 330], [354, 700]]; let ties = '';
-  for (const [a, b] of ends) for (let x = a + 8; x < b - 4; x += (x - a) / (b - a) < 0.25 || (x - a) / (b - a) > 0.74 ? 9 : 18) ties += `M${x.toFixed(1)} ${y0 + 7}V${y1 - 7}`;
-  const note = (n, kind, x, y, to, text) => `<path class="p-dim" d="M${to} ${kind === 'bot' ? y1 - 9 : kind === 'top' ? y0 + 9 : 160}V${y}H${x - 13}M${to - 4} ${(kind === 'bot' ? y1 - 9 : kind === 'top' ? y0 + 9 : 160) + 4}l8 -8"/><circle class="b-${kind}" cx="${x}" cy="${y}" r="13"/><text class="mid" x="${x}" y="${y}">${n}</text><text class="t-${kind}" x="${x + 20}" y="${y}">${text}</text>`;
-  const size = (a, b, text) => `<path class="p-dim" d="M${a - 8} 316H${b + 8}M${a} 286V324M${b} 286V324M${a - 5} 321l10 -10M${b - 5} 321l10 -10"/><text class="mid" x="${(a + b) / 2}" y="304">${text}</text>`;
-  return `<svg class="gate-pic" viewBox="0 0 752 340" fill="none" aria-hidden="true"><path class="p-sup" d="M28 ${y1}h24v64h-24zM330 ${y1}h24v64h-24zM700 ${y1}h24v64h-24z"/><path class="p-con" d="M28 ${y0}H724V${y1}H28z"/>
-    <path class="p-tie" d="${ties}"/><path class="p-top draw" pathLength="1" d="M36 ${y0 + 38}V${y0 + 9}H716V${y0 + 38}"/><path class="p-top draw" pathLength="1" d="M236 ${y0 + 17}H456"/><path class="p-bot draw" pathLength="1" d="M36 ${y1 - 9}H716"/><path class="p-bot draw" pathLength="1" d="M100 ${y1 - 17}H272M424 ${y1 - 17}H628"/>
-    ${note(1, 'top', 118, 74, 92, '2Ø20')}${note(2, 'top', 306, 74, 280, '3Ø20')}${note(5, 'tie', 552, 74, 526, 'Ø8a200')}${note(3, 'bot', 176, 240, 150, '3Ø22')}${note(4, 'bot', 520, 240, 494, '2Ø20')}${size(40, 342, '6 000')}${size(342, 712, '7 200')}</svg>`;
-}
-
 /** on: { project(id), open(), file(), signedIn(), left(why) }; project answers when the project is on the screen, or throws with a message for the reader; open tells the project behind this screen, { id, name }, if any; signedIn goes to the page asked for. */
 export function createGate(host, on) {
-  let closable = false, face = ''; // face: the page in front, as its link is called
+  let art = null, closable = false, face = ''; // face: the page in front, as its link is called
   const lock = (yes) => { host.hidden = !yes; document.body.classList.toggle('gated', yes); onPaper(); };
   const frame = (inner, { wide = false, here = '', note = 'chỉ xem' } = {}) => {
     host.classList.toggle('wide', wide); face = here; host.scrollTop = 0;
-    host.innerHTML = `<div class="sheet-frame"></div>${pageLinks(here, on.open())}<div class="gate-art">${picture()}</div><section class="gate-card" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="gateTitle"><header><b>Hồ sơ kết cấu</b><span>${esc(note)}</span></header>${inner}</section>`;
-    lock(true); host.querySelector('.gate-card').focus({ preventScroll: true }); // the keys (Esc, Tab) work from here, and a screen reader reads the title
+    host.innerHTML = `<div class="sheet-frame"></div>${pageLinks(here, on.open())}<div class="gate-art"></div><section class="gate-card" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="gateTitle"><header><b>Hồ sơ kết cấu</b>${note ? `<span>${esc(note)}</span>` : ''}</header>${inner}</section>`;
+    art ||= picture(); host.querySelector('.gate-art').replaceWith(art.el); lock(true); host.querySelector('.gate-card').focus({ preventScroll: true }); // the keys (Esc, Tab) work from here, and a screen reader reads the title
   };
+  /** One floor of the made-up house, turning (floor-turn.js); it stays the same one while the screens in front change. */
+  function picture() {
+    const el = document.createElement('div'); let stop = null, gone = false; el.className = 'gate-art'; el.innerHTML = '<img src="./anh-mat-bang.webp" width="1440" height="900" alt="Mặt bằng minh họa" decoding="async">';
+    if (!matchMedia('(prefers-reduced-motion:reduce)').matches) import('./floor-turn.js').then((m) => { if (!gone) stop = m.turnFloor(el, host); }, () => {}); // without it the still picture stays
+    return { el, stop() { gone = true; stop?.(); } };
+  }
   const say = (text, good = false) => { const e = host.querySelector('.gate-say'); if (e) { e.textContent = text || ''; e.hidden = !text; e.classList.toggle('good', good); if (text) e.scrollIntoView({ block: 'nearest' }); } };
   const busy = (button, text) => { const was = button.textContent; button.textContent = text; button.disabled = true; return () => { button.textContent = was; button.disabled = false; }; };
 
   function signInFace(message = '', canClose = false) {
-    const off = account.state === 'none'; closable = off || canClose; // without a server the fields stay shut: nobody should type a password that goes nowhere
+    const off = account.state === 'none'; closable = canClose; // without a server the fields stay shut: nobody should type a password that goes nowhere
     frame(`<h1 id="gateTitle">Đăng nhập</h1>
-      ${off ? (/^https:\/\//.test(SIGN_IN_AT) ? `<p class="gate-off">Đăng nhập ở máy chủ dự án.</p><a class="go" href="${esc(SIGN_IN_AT)}">Tới trang đăng nhập</a>` : `<p class="gate-off">Cổng đăng nhập chưa mở trên trang này. Xem trước <a href="${SAMPLE}">dự án mẫu</a>, hoặc mở tệp .dcvview bạn được gửi.</p>`) : '<p class="dim">Xem mặt bằng, kết quả và thép của các dự án được chia sẻ cho bạn.</p>'}
+      ${off ? (/^https:\/\//.test(SIGN_IN_AT) ? `<p class="dim">Dự án được chia sẻ nằm ở một trang riêng.</p><a class="go" href="${esc(SIGN_IN_AT)}">Tới trang đăng nhập</a>` : `<p class="gate-off">Cổng đăng nhập chưa mở trên trang này. Xem trước <a href="${SAMPLE}">dự án mẫu</a>, hoặc mở tệp .dcvview bạn được gửi.</p>`) : '<p class="dim">Xem các dự án được chia sẻ với bạn.</p>'}
       <form novalidate${off && SIGN_IN_AT ? ' hidden' : ''}><fieldset ${off ? 'disabled' : ''}>
         <label for="gateMail">Email</label><input id="gateMail" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required>
         <label for="gatePass">Mật khẩu</label><span class="pass"><input id="gatePass" name="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required><button type="button" data-act="eye" aria-pressed="false" aria-controls="gatePass">Hiện</button></span>
         <p class="gate-say" role="alert" hidden></p>
         <button class="go" type="submit">Đăng nhập</button></fieldset></form>
-      <button type="button" class="quiet" data-act="file">Mở tệp .dcvview từ máy này</button>${closable ? '<button type="button" class="quiet" data-act="back">Quay lại trang xem</button>'  : ''}
-      <dl class="gate-help"><dt>Chưa có tài khoản</dt><dd>Người quản lý dự án gửi lời mời. Chưa có dự án thì <a href="${CONTACT}">liên hệ</a>.</dd><dt>Quên mật khẩu</dt><dd>Nhờ người quản trị gửi đường dẫn đặt lại.</dd><dt>Dữ liệu của bạn</dt><dd><a href="${PRIVACY}">Trang này giữ gì</a></dd></dl>`, { here: 'signIn' });
+      <button type="button" class="quiet" data-act="file">Mở tệp .dcvview, không cần tài khoản</button>${closable ? '<button type="button" class="quiet" data-act="back">Quay lại phần đang xem</button>'  : ''}
+      <dl class="gate-help"><dt>Chưa có tài khoản</dt><dd>Liên hệ người quản lý dự án để nhận lời mời.</dd><dt>Quên mật khẩu</dt><dd><a href="${CONTACT}">Liên hệ</a> để nhận đường dẫn đặt lại.</dd><dt>Quyền riêng tư</dt><dd><a href="${PRIVACY}">Trang này lưu gì</a></dd></dl>`, { here: 'signIn', note: '' });
     say(message); if (!off) host.querySelector('#gateMail').focus({ preventScroll: true });
   }
 
@@ -122,6 +117,6 @@ export function createGate(host, on) {
     const all = [...host.querySelectorAll('a[href],button,input,select')].filter((x) => !x.matches(':disabled') && x.offsetParent), first = all[0], last = all[all.length - 1];
     if (!host.contains(document.activeElement)) { e.preventDefault(); first.focus(); } else if (e.shiftKey && (document.activeElement === first || document.activeElement.matches('.gate-card'))) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   });
-  function close() { lock(false); host.innerHTML = ''; }
+  function close() { art?.stop(); art = null; lock(false); host.innerHTML = ''; }
   return { get title() { return `${host.querySelector('#gateTitle')?.textContent || 'Đăng nhập'} · dcviet`; }, signIn: signInFace, invite: inviteFace, projects: projectsFace, password: passwordFace, manage: manageFace, close, get isOpen() { return !host.hidden; } };
 }

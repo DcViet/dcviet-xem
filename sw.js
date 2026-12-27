@@ -1,6 +1,6 @@
 // Keeps the page's own files on the device, so that it opens without a network. Registered only on a plain web host (offline.js), never on the page of a running dcviet.
 // The two lines below are filled in when the page is published (dang-trang.ps1): BUILD names this set of files, FILES holds the SHA-256 of each one. Empty = keep nothing.
-const BUILD = '170b053edf44';
+const BUILD = '3eea6ca97457';
 const FILES = {
   '404.html': '3f196d77e73e92667c2a0066f8a287abdb97e1d1508b24f8bf158a1612e67b18',
   'account.js': '94c8f2621df1955acd5fa228c1beed286c728f07bcf58ac6530b50d43c45dd81',
@@ -11,6 +11,7 @@ const FILES = {
   'anh-cua-so.webp': '1c62d516ea08d79c4e5db4e7ffe23b4e80dec8904e3c0d7f94be84cb2bad27ca',
   'anh-khai-trien.webp': 'd13860cde5e272b2a2dfd691563e12e9123adcd1d39ff4a20ad1b1f610826255',
   'anh-kiem-tra.webp': '9d4ca9383803f5ca2d5bd44d8a4e0e2d871e5d27b0b2554b5bbdf61247049dca',
+  'anh-mat-bang.webp': '554679f2fb5359a8576e2965bb4f481979af841bcb8857a646a9640a0b443221',
   'anh-thep-3d.webp': '62f20e3fb3c5b57010b52b63caa849ed0c02b76373ec94d78642580e116c57a9',
   'app.js': '76f845d6fc964d1b83e457b192fdfea45859950900a1ad9a0ef9f621ac29de89',
   'beamwin.js': 'f5808d68fa83922287e05a3f1920c6b32708093f579b595d6d92ec40abbba9cf',
@@ -18,8 +19,9 @@ const FILES = {
   'demo-bars.js': '76895afe720ee29821980079cf9e4ec662329158afc6f527bfc3d517073ee65d',
   'demo-house.js': '9ee1493e85ee0f6a11a1ec59901ea65d5032b65e92453a530a935b0a2ae7c696',
   'floors.js': '70e29c5d123f1f31aa7b5d47bb29ac2134432c1ef37eae5ae57da3297bb4a67d',
+  'floor-turn.js': 'f71d96fe2869917ed4872626f53fbab7992e1b19936bd52a8adcbee498e497a3',
   'forces.js': 'cad0ebf75995a28248706d01e8fe52451833c16f1e8ccf245c572227fb767e41',
-  'gate.js': '2f13a8ccdfeac8d9c8d21afaf2ca2d34865b63bfc74b98e3e69a8796be761184',
+  'gate.js': '59a02932a7db4b79bd516ab80ae9e08908a699b0b219c8079c77702d4cf99e68',
   'icons/app-192.png': '2f16f9c4f62fc2e0ae9043a565fe05cf0670c85d6e88ff7be608b59eccbfd61e',
   'icons/app-32.png': '0065bc645bb8099a9cd03fe8b8cdd8dc284d38c8a80b5a2d12112480d69ef471',
   'icons/app-512.png': '67fe9f67a2d60fba3f2ed760d4e3a4c12696a788db2d9d6e7d5aabad8654b463',
@@ -34,8 +36,8 @@ const FILES = {
   'nha-mau.bin': '42559cac1f2a910b645dfd9ace76f7efee3c4576592c356dbab1a6c6a7de7a0d',
   'offline.js': '2b9d954193573328c60db5fb78f081c10832a14f8336f3943693476d66cabe42',
   'package.js': 'f77750a23a78bf704cda99fa5e570b02ed5bdf8d5057c901a57bf5d576ff32c3',
-  'paper.css': 'dfd43242adc8079eefff8a90a06e720181021ad6bbce52ca8506a1f5f41023cd',
-  'paper3d.js': 'e3bd45fcf81ac1febfbeaa9bce777ca6ab10ec33fda48943325ea90a8aa027d1',
+  'paper.css': 'b7a46b4bc1e1c3af2dab1b99f25ab7dbce0eb2fb9dc2f9a899db5e96698ac9e3',
+  'paper3d.js': 'd9fed03ec7606505898fd0eb836bea66511dbc4dc21a6650839180b5fcc1f9d2',
   'paper-view.css': '191d3ee97829e8f7861e558f874acec52331a8cc68cdef20efdc3e22e56a85ce',
   'part-forces.js': 'a4e3d55a781f210ed139f900c693a0c87b308a57f14f999ff9041cd014383902',
   'parts.js': 'd6769b532863abaa5f3bc24a6f5b7826df1b97a39f095dc151dbf72f3fe848f7',
@@ -49,7 +51,7 @@ const FILES = {
   'sample-line.js': '9af072a0e2df5314aa52c21234c0c20c2bcb3f4570ff266cdd62f6f8fff3ea08',
   'share.js': 'fc9afae1f73728893a6df8e56b3d631a46e9555aed6e65b08a8b77a2cf5c4cc9',
   'site.css': 'de52db649d487fa13dbae96a91c520be3f92492de9a1bed8127d1f2658c8f7ed',
-  'site.js': 'afdba5e772959f4f89a47e5a45eb7207154032921b721e5aa80a962ca3a41da1',
+  'site.js': '5c3498186efe3f906254db1d628750a732c834bac4f03c4f8ea25820d1420ff3',
   'site-info.js': '831b28894bf44a23f21a8f4377ca04605140de3d23d4af94ee12270f5657e637',
   'slab-steel.js': '3281064786dc778b327c4778aa6dfdb923b2059d89dc5843b8e594f1d30ccfbd',
   'story-beam.js': '3814dfd98376c7dc7064a21594b9df0997e940f61a62d421105ca0ef9cec3f6e',

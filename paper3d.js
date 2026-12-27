@@ -10,10 +10,10 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&am
 export const SQUARE = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
 export const css3d = (m) => 'matrix3d(' + m.elements.map((n, i) => (i === 10 ? 1 : +(n / m.elements[15]).toFixed(9))).join() + ')';
 
-/** The sheet with its camera, sun, materials and pens. host: where the colours are read; room(): width and height in CSS pixels; sized(): called when they changed. */
-export function paperStage(canvas, host, { small, room, sized }) {
+/** The sheet with its camera, sun, materials and pens. host: where the colours are read; room(): width and height in CSS pixels; sized(): called when they changed; clear: nothing is drawn where nothing stands, the page shows there. */
+export function paperStage(canvas, host, { small, room, sized, clear = false }) {
   const css = getComputedStyle(host), ink = (name) => new THREE.Color(css.getPropertyValue('--' + name).trim());
-  const R = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  const R = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: clear, premultipliedAlpha: !clear, powerPreference: 'high-performance' });
   R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.toneMapping = THREE.NoToneMapping;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, 0.1, 600); scene.background = ink('paper'); scene.fog = new THREE.FogExp2(ink('paper'), 0.0075);
   const PX = { value: 1 }, SIZE = { value: new THREE.Vector2(1, 1) }; // device pixels in a CSS pixel; the picture in CSS pixels
@@ -70,7 +70,8 @@ export function paperStage(canvas, host, { small, room, sized }) {
     gl_FragColor=vec4(vec3(clamp(1.-s*.3,0.,1.)),1.);}`, { z: { value: null }, tn: { value: new THREE.Vector2() }, px: { value: new THREE.Vector2() } });
   const soft = pass('uniform sampler2D a;uniform vec2 px;void main(){float c=Z(v),s=0.,k=0.;for(int i=0;i<4;i++)for(int j=0;j<4;j++){vec2 u=v+(vec2(float(i),float(j))-1.5)*px;float w=max(1e-3,1.-abs(Z(u)-c)/(c*.012));s+=texture2D(a,u).r*w;k+=w;}gl_FragColor=vec4(vec3(s/k),1.);}', { z: { value: null }, a: { value: null }, px: { value: new THREE.Vector2() } });
   const last = pass(`uniform sampler2D a,b;uniform float uPx;void main(){vec3 x=texture2D(a,v).rgb*mix(vec3(.66,.73,.88),vec3(1.),texture2D(b,v).r);x=mix(x*12.92,1.055*pow(max(x,vec3(0.)),vec3(1./2.4))-.055,step(.0031308,x));
-    if(texture2D(z,v).r>=1.){vec2 g=floor(gl_FragCoord.xy/uPx),f=step(mod(g,18.),vec2(.5)),c=step(mod(g,90.),vec2(.5));x*=mix(vec3(1.),vec3(.76,.85,.96),max(max(f.x,f.y)*.2,max(c.x,c.y)*.42));}gl_FragColor=vec4(x,1.);}`, { z: { value: null }, a: { value: null }, b: { value: null }, uPx: PX });
+    if(texture2D(z,v).r>=1.){vec2 g=floor(gl_FragCoord.xy/uPx),f=step(mod(g,18.),vec2(.5)),c=step(mod(g,90.),vec2(.5));x*=mix(vec3(1.),vec3(.76,.85,.96),max(max(f.x,f.y)*.2,max(c.x,c.y)*.42));}
+    float k=1.;${clear ? 'k=0.;ivec2 e=textureSize(z,0)-1;vec2 to=vec2(e+1)/(vec2(textureSize(b,0))*2.);for(int i=-1;i<2;i++)for(int j=-1;j<2;j++)k+=1.-step(1.,texelFetch(z,clamp(ivec2(gl_FragCoord.xy*to)+ivec2(i,j),ivec2(0),e),0).r);k/=9.;' : ''}gl_FragColor=vec4(x,k);}`, { z: { value: null }, a: { value: null }, b: { value: null }, uPx: PX });
   const run = (m, to) => { sheet.material = m; R.setRenderTarget(to); R.render(flatScene, flatCam); };
   const view = { w: 0, h: 0 }, own = Math.max(1, devicePixelRatio); let HI = 2;
   function size() {
