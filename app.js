@@ -792,7 +792,7 @@ async function serverTold({ role, version, parts = [], kinds = null, reports: ne
 const openNow = () => (app.project && app.project.as === account.as ? app.project : null);
 let turning = 0; const PAGE_OF_SITE = SITE_PAGES;
 /** The name on the tab of the browser: of the page in front, else of the project. */
-function entitle() { const w = app.ws || {}; setBehind(account.state === 'none' && (app.pack || (app.ws && !app.demo))); document.title = site.isOpen ? site.title : gate.isOpen ? gate.title : intro.isOpen ? 'DCFrame · Thiết kế kết cấu cùng sức mạnh AI' : (w.ProjectName || 'Tổng quan') + ' · DCFrame'; }
+function entitle() { const w = app.ws || {}; setBehind(account.state === 'none' && (app.pack || (app.ws && !app.demo))); document.title = site.isOpen ? site.title : gate.isOpen ? gate.title : intro.isOpen ? 'DCFrame · Môi trường thiết kế kết cấu cho kỹ sư và AI' : (w.ProjectName || 'Tổng quan') + ' · DCFrame'; }
 /** Writes the address of what is on the screen; while a page is being brought up from its address, in place of that address. */
 function at(address) { if (location.hash !== address) history[turning ? 'replaceState' : 'pushState'](null, '', address); entitle(); }
 const clear = () => {

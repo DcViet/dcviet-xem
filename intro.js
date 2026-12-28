@@ -8,7 +8,7 @@ import { plan } from './site.js';
 import { M, RIGHT, SQUARE, UP, V, at, beamBox, beamNotes, chance, css3d, ease, esc, isTie, paperBars, paperStage } from './paper3d.js';
 import { onPaper } from './theme.js';
 
-const TITLE = 'Bên trong\nbộ hồ sơ kết cấu.';
+const TITLE = 'Kiểm soát tổng thể\nđến từng cấu kiện.';
 const CUT = 0.3; // the part of the beam that keeps its concrete at the end
 const STEPS = [0, 0.17, 0.44, 0.755, 0.93], STOPS = [0, 0.3, 0.58, 0.835, 1]; // where a scene begins, and where its button goes, along the scrolling (0…1)
 

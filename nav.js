@@ -36,7 +36,7 @@ export function navMenu() {
 /** The foot of the public pages: every page once more, and what dcviet is, as the title block of a drawing. */
 export function siteFoot() {
   const col = (name, list) => `<div><small>${name}</small>${list.map(([to, text]) => `<a href="${to}">${text}</a>`).join('')}</div>`;
-  return `<footer class="foot"><div class="cols"><div class="brand-of">${MARK}<b>DCFrame</b><small>by dcviet</small><span>Thiết kế kết cấu<br>cùng sức mạnh AI.</span></div>${col('Phần mềm', [[HOME, 'Trang chủ'], [ABOUT, 'Giới thiệu'], [GUIDE, 'Hướng dẫn']])}${col('Bắt đầu', [[GET, 'Tải về'], [SAMPLE, 'Dự án mẫu'], account.state === 'in' ? [PROJECTS, 'Dự án của bạn'] : [SIGN_IN, 'Đăng nhập']])}${col('Thông tin', [[CONTACT, 'Liên hệ'], [PRIVACY, 'Quyền riêng tư']])}</div>
+  return `<footer class="foot"><div class="cols"><div class="brand-of">${MARK}<b>DCFrame</b><small>by dcviet</small><span>Môi trường thiết kế kết cấu<br>cho kỹ sư và AI.</span></div>${col('Phần mềm', [[HOME, 'Trang chủ'], [ABOUT, 'Giới thiệu'], [GUIDE, 'Hướng dẫn']])}${col('Bắt đầu', [[GET, 'Tải về'], [SAMPLE, 'Dự án mẫu'], account.state === 'in' ? [PROJECTS, 'Dự án của bạn'] : [SIGN_IN, 'Đăng nhập']])}${col('Thông tin', [[CONTACT, 'Liên hệ'], [PRIVACY, 'Quyền riêng tư']])}</div>
     <p><span>© 2026 dcviet Engineering</span><span>TCVN 5574:2018</span><span>ETABS · Revit · SAFE 22</span></p></footer>`;
 }
 /** The menu of the person signed in, in the project itself: the way to every other page. */

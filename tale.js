@@ -86,7 +86,7 @@ export function createTale(tale, scroller, { face, lost }) {
     const eye = V(0, 0, 0), look = V(0, 0, 0); let stops = [];
     function route() {
       const wide = view.w / view.h, far = small ? 2.35 : Math.max(1, 1.62 / wide), near = small ? 1.55 : Math.max(1, 1.5 / wide), all = small ? 2.15 : Math.max(1, 1.62 / wide), off = (o, x, y, z, f) => o.clone().add(V(x, y, z).multiplyScalar(f)), b = bm.clone(), card = small ? [0, 0.36] : [0.42, 0], aside = small ? [0.02, 0.4] : [0.36, 0];
-      stops = [[0, off(foot, -27, 27, 46, small ? far : far * 1.18), foot.clone(), small ? [0, 0.34] : lying ? [-0.5, 0.05] : [-0.3, 0.42]], [0.08, off(foot, -27, 27, 46, small ? far : far * 1.18), foot.clone(), small ? [0, 0.34] : lying ? [-0.5, 0.05] : [-0.3, 0.42]], [0.18, off(b, -11, 11, 25, far), b.clone(), card], [0.27, off(b, -9, 9, 23, far), b.clone(), card],
+      stops = [[0, off(foot, -27, 27, 46, small ? far : far * 1.18), foot.clone(), small ? [0, view.h < 720 ? 0.56 : 0.38] : lying ? [-0.5, 0.05] : [-0.3, 0.42]], [0.08, off(foot, -27, 27, 46, small ? far : far * 1.18), foot.clone(), small ? [0, view.h < 720 ? 0.56 : 0.38] : lying ? [-0.5, 0.05] : [-0.3, 0.42]], [0.18, off(b, -11, 11, 25, far), b.clone(), card], [0.27, off(b, -9, 9, 23, far), b.clone(), card],
         [0.36, off(b, -5, 4, 19, all), b.clone(), card], [0.43, off(b, 0, 3.2, 19.5, all), b.clone(), card], [0.545, off(b, 2.05, 0.68, 1.9, near), off(b, 0.05, -0.02, 0, 1), aside], [0.8, off(b, 1.95, 0.6, 1.9, near), off(b, 0.05, -0.02, 0, 1), aside],
         [0.885, off(b, 5, 3.4, 18, all), b.clone(), card], [1, off(b, 0, 0, 20, all), b.clone(), card]];
     }
