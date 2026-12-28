@@ -26,7 +26,7 @@ export function createIntro(host) {
   }
   const acts = () => `<div class="acts">${go.map((g, i) => `<button type="button" data-go="${i}">${esc(g.text)}</button>`).join('')}</div>`;
   /** The end of the page: the ways to the other pages. */
-  const end = () => `<section class="end" aria-label="Bắt đầu"><div class="sheet"><h2>Bắt đầu từ đây.</h2><div class="doors">${[[ABOUT, 'Giới thiệu', 'Một dầm đi qua dcviet, từ mô hình đến bản vẽ.'], [SAMPLE, 'Dự án mẫu', 'Mặt bằng, 3D, thép, nội lực. Mở ngay trên web.'], [GET, 'Tải về', 'Chương trình cho Windows.'], [GUIDE, 'Hướng dẫn', 'Cài đặt, nối AI, chia sẻ dự án.']].map(([to, name, words], i) => `<a href="${to}"><i>${i + 1}</i><b>${name}</b><span>${words}</span></a>`).join('')}</div>${siteFoot()}</div></section>`;
+  const end = () => `<section class="end" aria-label="Bắt đầu"><div class="sheet"><h2>Bắt đầu từ đây.</h2><div class="doors">${[[ABOUT, 'Giới thiệu', 'Một dầm đi qua DCFrame, từ mô hình đến bản vẽ.'], [SAMPLE, 'Dự án mẫu', 'Mặt bằng, 3D, thép, nội lực. Mở ngay trên web.'], [GET, 'Tải về', 'Chương trình cho Windows.'], [GUIDE, 'Hướng dẫn', 'Cài đặt, nối AI, chia sẻ dự án.']].map(([to, name, words], i) => `<a href="${to}"><i>${i + 1}</i><b>${name}</b><span>${words}</span></a>`).join('')}</div>${siteFoot()}</div></section>`;
   function flat() { live = null; host.classList.add('flat'); host.innerHTML = `<div class="top">${pageLinks('home', project, false)}</div><section class="plain"><div><h1>${TITLE}</h1>${acts()}</div>${plan()}</section>${end()}`; }
   function close() { live?.stop(); live = null; host.hidden = true; host.classList.remove('flat'); host.innerHTML = ''; document.body.classList.remove('fronted'); onPaper(); }
 

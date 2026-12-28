@@ -1,7 +1,7 @@
 {
-  "name": "dcviet",
-  "short_name": "dcviet",
-  "description": "Xem gói .dcvview của dcviet: mặt bằng, kết quả, thép, 3D, biểu đồ M, V, T. Chỉ đọc.",
+  "name": "DCFrame",
+  "short_name": "DCFrame",
+  "description": "Xem gói .dcvview của DCFrame: mặt bằng, kết quả, thép, 3D, biểu đồ M, V, T. Chỉ đọc.",
   "lang": "vi",
   "start_url": "./",
   "scope": "./",

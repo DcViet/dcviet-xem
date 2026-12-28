@@ -39,8 +39,8 @@ export function whole([first, ...rest]) {
 const STATES = ['notcalculated', 'incomplete', 'passed', 'failed', 'stale'];
 /** What the list of versions shows of a package; throws, with a message for the reader, for what is not one. The counts are of the check states dcviet wrote, not a judgement made here. */
 export function aboutOf(root) {
-  if (root?.format !== 'dcviet-view' || !root.project?.workspace__state || typeof root.stories !== 'object') throw new Error('Đây không phải gói xem .dcvview của dcviet.');
-  if (root.version !== 1) throw new Error('Gói này do bản dcviet mới hơn trang này xuất ra. Tải lại trang rồi đăng lại.');
+  if (root?.format !== 'dcviet-view' || !root.project?.workspace__state || typeof root.stories !== 'object') throw new Error('Đây không phải gói xem .dcvview của DCFrame.');
+  if (root.version !== 1) throw new Error('Gói này do bản DCFrame mới hơn trang này xuất ra. Tải lại trang rồi đăng lại.');
   const beams = {}; for (const story of Object.values(root.stories)) for (const b of story?.beam__table?.Beams || []) { const s = typeof b.Overall === 'number' ? STATES[b.Overall] : String(b.Overall || 'notcalculated').toLowerCase(), k = STATES.includes(s) ? s : 'notcalculated'; beams[k] = (beams[k] || 0) + 1; }
   const ws = root.project.workspace__state; return { source: String(root.projectId || ''), name: String(ws.ProjectName || ''), file: String(ws.File || ''), number: String(ws.ProjectNumber || ''), builtUtc: String(root.builtUtc || ''), beams, floors: floorsIn(root).sort((a, b) => (a.z == null) - (b.z == null) || a.z - b.z).map((f) => [f.name, f.beams]) };
 }

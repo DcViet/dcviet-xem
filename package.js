@@ -6,7 +6,7 @@ export const FORMAT = 'dcviet-view', VERSION = 1, EXTENSION = '.dcvview';
 
 async function textOf(blob) {
   const head = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
-  if (head[0] !== 0x1f || head[1] !== 0x8b) throw new Error(`Đây không phải gói xem ${EXTENSION} của dcviet.`);
+  if (head[0] !== 0x1f || head[1] !== 0x8b) throw new Error(`Đây không phải gói xem ${EXTENSION} của DCFrame.`);
   if (typeof DecompressionStream === 'undefined') throw new Error('Trình duyệt này cũ, chưa mở được gói xem. Hãy cập nhật trình duyệt.');
   try { return await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).text(); }
   catch { throw new Error('Gói xem bị hỏng hoặc tải chưa hết.'); }
@@ -21,8 +21,8 @@ const plain = (text) => text.replace(/[<>"]/g, (c) => LOOKALIKE[c]);
 export async function openPackage(blob, name, access = null) {
   const texts = await Promise.all([blob].flat().map(textOf));
   let root; try { root = whole(texts.map((text) => JSON.parse(text, (key, value) => (typeof value === 'string' ? plain(value) : value)))); } catch { throw new Error('Gói xem bị hỏng hoặc tải chưa hết.'); }
-  if (root?.format !== FORMAT) throw new Error(`Đây không phải gói xem ${EXTENSION} của dcviet.`);
-  if (!(root.version <= VERSION)) throw new Error('Gói xem này do bản dcviet mới hơn trang web xuất ra. Hãy cập nhật trang web.');
+  if (root?.format !== FORMAT) throw new Error(`Đây không phải gói xem ${EXTENSION} của DCFrame.`);
+  if (!(root.version <= VERSION)) throw new Error('Gói xem này do bản DCFrame mới hơn trang web xuất ra. Hãy cập nhật trang web.');
   if (access && root.access) Object.assign(root.access, access); // which version it is and whether it is issued: only the server knows
   const own = (o, k) => (o && Object.hasOwn(o, k) ? o[k] : null), project = root.project, stories = Object.fromEntries(Object.entries(root.stories || {}).map(([k, v]) => [plain(k), v]));
   if (!own(project, 'workspace__state') ) throw new Error('Gói xem thiếu dữ liệu.');

@@ -118,5 +118,5 @@ export function createGate(host, on) {
     if (!host.contains(document.activeElement)) { e.preventDefault(); first.focus(); } else if (e.shiftKey && (document.activeElement === first || document.activeElement.matches('.gate-card'))) { e.preventDefault(); last.focus(); } else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   });
   function close() { art?.stop(); art = null; lock(false); host.innerHTML = ''; }
-  return { get title() { return `${host.querySelector('#gateTitle')?.textContent || 'Đăng nhập'} · dcviet`; }, signIn: signInFace, invite: inviteFace, projects: projectsFace, password: passwordFace, manage: manageFace, close, get isOpen() { return !host.hidden; } };
+  return { get title() { return `${host.querySelector('#gateTitle')?.textContent || 'Đăng nhập'} · DCFrame`; }, signIn: signInFace, invite: inviteFace, projects: projectsFace, password: passwordFace, manage: manageFace, close, get isOpen() { return !host.hidden; } };
 }

@@ -49,9 +49,9 @@ const isFilled = (s) => s.TableBeams > 0 || !sees('dam');
 /** One answer of dcviet: from the open view package, else from the running program through the relay. */
 async function tool(name, args) {
   if (app.pack) return app.pack.answer(name, args);
-  if (isKept()) throw Object.assign(new Error('Trang này không nối với dcviet.'), { status: 404 });
+  if (isKept()) throw Object.assign(new Error('Trang này không nối với DCFrame.'), { status: 404 });
   const r = await fetch('/api/tool', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, arguments: args || {} }) });
-  const j = await r.json().catch(() => ({ error: 'Trang này không nối với dcviet.' })); // a plain web host has no relay
+  const j = await r.json().catch(() => ({ error: 'Trang này không nối với DCFrame.' })); // a plain web host has no relay
   if (!r.ok) throw Object.assign(new Error(j.error || r.status), { status: r.status });
   return j;
 }
@@ -106,7 +106,7 @@ async function load() {
     const ws = await tool('workspace__state');
     if (app.pack !== from) return; // a package was opened while dcviet was still answering
     app.ws = ws; if (!app.pack) app.alone = false;
-    app.demo = false; app.note = app.pack ? ((app.pack.access?.name || 'gói xem') + ' · ' + when(app.pack.builtAt)) : 'đang đọc dcviet';
+    app.demo = false; app.note = app.pack ? ((app.pack.access?.name || 'gói xem') + ' · ' + when(app.pack.builtAt)) : 'đang đọc DCFrame';
   } catch (e) {
     if (app.pack !== from) return;
     // No dcviet behind this page (a relay without a token, a plain web host): the package last opened on this device, else the one put beside the page, when there is one.
@@ -122,7 +122,7 @@ async function load() {
     // Made-up beams must never stand in for a project that is only busy or closed: demo data is for a relay started without a token (503); otherwise wait and ask again.
     const made = e.status === 503 && await readSample().catch(() => null); if (app.pack !== from) return;
     if (made) { demoData(made); app.demo = true; app.note = 'minh họa · ' + String(e.message).slice(0, 60); }
-    else { app.ws = { ProjectName: 'Đang chờ dcviet…', Stories: [] }; app.demo = false; app.note = 'chưa đọc được dcviet, đang thử lại'; app.story = null; render(); setTimeout(() => { if (!app.pack && !app.demo) load(); }, 4000); return; }
+    else { app.ws = { ProjectName: 'Đang chờ DCFrame…', Stories: [] }; app.demo = false; app.note = 'chưa đọc được DCFrame, đang thử lại'; app.story = null; render(); setTimeout(() => { if (!app.pack && !app.demo) load(); }, 4000); return; }
   }
   const filled = (app.ws.Stories || []).filter(isFilled).map((s) => s.Name);
   if (!app.story || !filled.includes(app.story)) app.story = filled.includes(app.ws.SelectedStory) ? app.ws.SelectedStory : filled[0] || app.ws.SelectedStory;
@@ -157,7 +157,7 @@ function render() {
   $('projName').textContent = w.ProjectName || (w.File || '').replace(/\.[^.]+$/, '') || (app.pack?.access && app.pack.name) || 'Dự án chưa đặt tên';
   $('projMeta').textContent = [w.ProjectNumber, (w.Stories || []).length + ' tầng'].filter(Boolean).join(' · ');
   const access = app.pack?.access, part = access?.version && app.pack.partOf?.(app.story), own = { ...w, ...app.pack?.stateOf?.(app.story) }; // own: as the package of this storey has it (WFL-R08)
-  $('modeNote').textContent = part ? `${access.name} · bản ${part.n}` : app.note; $('modeNote').className = 'live' + (app.demo ? ' demo' : app.pack ? ' pack' : ''); $('modeNote').title = app.pack ? `${app.pack.name} · dcviet ${app.pack.app}: dữ liệu tại lúc xuất, không đổi theo dcviet` : '';
+  $('modeNote').textContent = part ? `${access.name} · bản ${part.n}` : app.note; $('modeNote').className = 'live' + (app.demo ? ' demo' : app.pack ? ' pack' : ''); $('modeNote').title = app.pack ? `${app.pack.name} · DCFrame ${app.pack.app}: dữ liệu tại lúc xuất, không đổi theo DCFrame` : '';
   drawWho();
   $('openPack').hidden = account.state === 'in' || !(app.pack || app.demo || !(w.Stories || []).length);
   entitle();
@@ -246,7 +246,7 @@ function renderBeam() {
     + `<div class="bsub">${esc(b.Width)} × ${esc(b.Height)} mm${b.Length != null ? ' · ' + Math.round(b.Length) + ' mm' : ''}${b.IsLocked ? ' · khóa' : ''}</div>`
     + caution()
     + (can('thep') ? '<button class="look" data-look>Xem kỹ dầm này</button>' : '') + reports.card()
-    + kv('Mã dcviet', b.Code) + (can('noiBo') ? kv('ETABS', b.EtabsLabel || b.EtabsName) + (b.RevitName ? '' : kv('Revit', 'chưa ghép')) : '') + forceText(b.Code) + barList(b.Code) + steelText(b.Code) + (can('ketQua') ? '<div class="sect">Kiểm tra</div>' + groups + (b.WarningCount ? kv('Cảnh báo', b.WarningCount) : '') : '');
+    + kv('Mã DCFrame', b.Code) + (can('noiBo') ? kv('ETABS', b.EtabsLabel || b.EtabsName) + (b.RevitName ? '' : kv('Revit', 'chưa ghép')) : '') + forceText(b.Code) + barList(b.Code) + steelText(b.Code) + (can('ketQua') ? '<div class="sect">Kiểm tra</div>' + groups + (b.WarningCount ? kv('Cảnh báo', b.WarningCount) : '') : '');
 }
 
 document.addEventListener('click', async (e) => {
@@ -327,7 +327,7 @@ async function forcesOf(story) {
   let data;
   if (app.demo) data = app.sample.answer('beam__force-diagrams', { Story: story });
   else try { data = await tool('beam__force-diagrams', { Story: story }); }
-  catch (e) { data = { Beams: [], Error: /unknown tool|không có công cụ|not found/i.test(e.message) ? 'bản dcviet đang mở chưa có lệnh đọc biểu đồ nội lực' : String(e.message) }; }
+  catch (e) { data = { Beams: [], Error: /unknown tool|không có công cụ|not found/i.test(e.message) ? 'bản DCFrame đang mở chưa có lệnh đọc biểu đồ nội lực' : String(e.message) }; }
   const byCode = new Map((data.Beams || []).map((l) => [l.Code, l])), made = {};
   app.forces[story] = { ...data, line: (code) => byCode.get(code), of: (code, kind) => { const kept = made[kind] = made[kind] || {}; return code in kept ? kept[code] : (kept[code] = diagramOf(byCode.get(code), kind)); } };
   if (story === app.story && app.sel != null) renderBeam(); // the card was drawn before its forces came
@@ -339,7 +339,7 @@ const scopeOf = (codes) => (!codes ? 'tầng' : codes.length > 1 ? 'trục' : 'd
 /** The scale switch and the colours; what is drawn, its unit and its scale go under the picture (forceNote), where a narrow screen shows them too. */
 function forceBar(data, codes) {
   const all = codes || (data.Beams || []).map((l) => l.Code), n = all.filter((c) => data.of(c, app.force)).length;
-  if (data.Error || !n) return `<span class="dim">${esc(data.Error || (app.force === 'T' && data.Beams?.length ? all.map((c) => data.line(c)?.TorsionProblem).find(Boolean) : '') || 'Chưa có biểu đồ nội lực: cần trích nội lực trong dcviet.')}</span>`;
+  if (data.Error || !n) return `<span class="dim">${esc(data.Error || (app.force === 'T' && data.Beams?.length ? all.map((c) => data.line(c)?.TorsionProblem).find(Boolean) : '') || 'Chưa có biểu đồ nội lực: cần trích nội lực trong DCFrame.')}</span>`;
   const drawn = all.map((c) => data.of(c, app.force)).filter(Boolean), states = new Set(drawn.flatMap((d) => d.pieces.map((p) => p.state)));
   return (all.length > 1 ? seg('own', [['0', 'Chung tỉ lệ'], ['1', 'Từng dầm']], app.forceOwn ? '1' : '0') : '')
     + `<span class="flegend">${!can('ketQua') ? '' : [['passed', 'đạt'], ['failed', 'không đạt'], ['none', 'chưa có kết quả']].filter(([k]) => states.has(k)).map(([k, t]) => `<i style="background:${TINT[k]}"></i>${t}`).join(' ')}</span>`;
@@ -621,7 +621,7 @@ async function barsOf(story, codes) {
   else for (let i = 0; i < need.length; i += MAX_BARS) {
     const part = need.slice(i, i + MAX_BARS);
     try { (await tool('beam__rebar-model', { Story: story, Beams: part })).Beams.forEach((l) => { kept[l.Code] = l; }); }
-    catch (e) { const why = /unknown tool|không có công cụ|not found/i.test(e.message) ? 'bản dcviet đang mở chưa có lệnh đọc thép 3D' : String(e.message); part.forEach((c) => { kept[c] = { Code: c, Problem: why, failed: true }; }); }
+    catch (e) { const why = /unknown tool|không có công cụ|not found/i.test(e.message) ? 'bản DCFrame đang mở chưa có lệnh đọc thép 3D' : String(e.message); part.forEach((c) => { kept[c] = { Code: c, Problem: why, failed: true }; }); }
   }
   return kept;
 }
@@ -706,7 +706,7 @@ const commands = [
   { t: 'Đổi sang chế độ tối', when: isLight, f: () => retone() },
   { t: 'Làm mới dữ liệu', f: async () => {
     if (app.project) return openProject(app.project.id, true).then(() => say('Đã đọc lại bản đăng mới nhất.'), (e) => (account.state === 'out' ? gate.signIn('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.') : say(e.message)));
-    if (app.pack && !app.pack.url) return say('Gói xem không tự đổi. Muốn số mới, xuất lại gói từ dcviet rồi mở gói đó.');
+    if (app.pack && !app.pack.url) return say('Gói xem không tự đổi. Muốn số mới, xuất lại gói từ DCFrame rồi mở gói đó.');
     if (app.pack) { const r = await fetch(app.pack.url).catch(() => null); if (r?.ok) await showPackage(await r.blob(), app.pack.name, app.pack.url); else say('Chưa tải lại được gói xem.'); return; }
     forget(); await load();
   } },
@@ -714,10 +714,10 @@ const commands = [
   { t: 'Mở tệp ' + EXTENSION, f: () => $('packFile').click() },
   { t: 'Gói trên máy này, cài trang như app', when: () => app.alone, f: () => openShelf(true) },
   { t: 'Trang mở đầu', f: () => { location.hash = HOME; } },
-  { t: 'Giới thiệu dcviet, tải về, liên hệ', f: () => { location.hash = ABOUT; } },
+  { t: 'Giới thiệu DCFrame, tải về, liên hệ', f: () => { location.hash = ABOUT; } },
   { t: 'Đăng nhập', when: () => account.state === 'out' || (account.state === 'none' && app.alone), f: () => { location.hash = SIGN_IN; } },
   { t: 'Dự án của tôi, đăng xuất', when: () => account.state === 'in', f: () => { location.hash = PROJECTS; } },
-  { t: 'Đọc dcviet đang chạy', when: () => !app.alone && account.state === 'none', f: async () => { app.pack = null; app.demo = false; forget(); app.story = null; await load(); } },
+  { t: 'Đọc DCFrame đang chạy', when: () => !app.alone && account.state === 'none', f: async () => { app.pack = null; app.demo = false; forget(); app.story = null; await load(); } },
   ...Object.entries(OBJECTS).flatMap(([object, o]) => o.layers.map((l) => ({ t: `${o.name}: ${l.long}`, when: () => objects().includes(object) && layersOf(object, { view: l.views?.[0] || app.view, can, compared: comparesParts, forced: () => app.demo, steeled }).includes(l), f: () => { if (l.views && !l.views.includes(app.view)) app.view = l.views[0]; else if (app.view === 'steel') app.view = 'map'; setLayer(object, l.k); render(); } }))),
   { t: 'Xem mô hình 3D', f: () => { app.view = '3d'; render(); } },
   { t: '3D: chỉ tầng đang xem', when: () => floors3d().length > 1 && !(app.view === '3d' && app.floorOnly), f: () => { app.view = '3d'; setFloorOnly(true); render(); } },
@@ -763,7 +763,7 @@ async function refreshShown() {
       const state = new Map(table.Beams.map((b) => [b.Code, b.Overall])); (app.geo[story]?.Beams || []).forEach((g) => { g.Overall = state.get(g.Code) ?? g.Overall; });
       const i = beamsOf().findIndex((b) => b.Code === code); app.sel = i < 0 ? null : i; render(); if (app.win?.isOpen) openBeam();
     }
-  } catch { if (!app.pack) { app.note = 'chưa đọc lại được dcviet'; render(); } } finally { refreshing = false; }
+  } catch { if (!app.pack) { app.note = 'chưa đọc lại được DCFrame'; render(); } } finally { refreshing = false; }
 }
 // Sign-in: only where a sign-in server stands behind the page. The rest of the page does not know where a package came from.
 /** Shows a project as this person (or the role they look as) is given it. Throws with a message for the reader; the screen then stays as it was. It is not kept on this device: who may see it is the server's to say each time. */
@@ -792,7 +792,7 @@ async function serverTold({ role, version, parts = [], kinds = null, reports: ne
 const openNow = () => (app.project && app.project.as === account.as ? app.project : null);
 let turning = 0; const PAGE_OF_SITE = SITE_PAGES;
 /** The name on the tab of the browser: of the page in front, else of the project. */
-function entitle() { const w = app.ws || {}; setBehind(account.state === 'none' && (app.pack || (app.ws && !app.demo))); document.title = site.isOpen ? site.title : gate.isOpen ? gate.title : intro.isOpen ? 'dcviet · Thiết kế kết cấu cùng sức mạnh AI' : (w.ProjectName || 'Tổng quan') + ' · dcviet'; }
+function entitle() { const w = app.ws || {}; setBehind(account.state === 'none' && (app.pack || (app.ws && !app.demo))); document.title = site.isOpen ? site.title : gate.isOpen ? gate.title : intro.isOpen ? 'DCFrame · Thiết kế kết cấu cùng sức mạnh AI' : (w.ProjectName || 'Tổng quan') + ' · DCFrame'; }
 /** Writes the address of what is on the screen; while a page is being brought up from its address, in place of that address. */
 function at(address) { if (location.hash !== address) history[turning ? 'replaceState' : 'pushState'](null, '', address); entitle(); }
 const clear = () => {
@@ -834,7 +834,7 @@ const gate = createGate($('gate'), {
 // The opening page (spec WST): the way in for somebody who has nothing to look at yet.
 const intro = createIntro($('intro'));
 function front() {
-  const open = openNow(), about = { text: 'Giới thiệu dcviet', run: () => { location.hash = ABOUT; } }, to = (text, address) => ({ text, run: () => { location.hash = address; } });
+  const open = openNow(), about = { text: 'Giới thiệu DCFrame', run: () => { location.hash = ABOUT; } }, to = (text, address) => ({ text, run: () => { location.hash = address; } });
   intro.open(account.state === 'out' ? [to('Đăng nhập', SIGN_IN), about] : account.state === 'in' ? [to('Dự án', PROJECTS), ...(open ? [to('Trở lại ' + open.name, projectAt(open.id))] : [])] : [app.demo ? { text: 'Xem dự án mẫu', run: () => { app.view = '3d'; render(); location.hash = SAMPLE; } } : to('Quay lại trang xem', VIEW), about], open);
   at(HOME);
 }

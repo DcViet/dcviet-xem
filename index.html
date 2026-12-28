@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- No script but the page's own files (and the import map below, by its hash): what a view package holds is only ever shown as text. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LXXKMipVXrS/zV+vrD51EZm1f8PkyQ0FEFIz3tPBlM8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>dcviet · Thiết kế kết cấu cùng sức mạnh AI</title>
-<meta name="description" content="dcviet: thiết kế kết cấu bê tông cốt thép theo TCVN 5574:2018, làm việc với ETABS, Revit và SAFE 22; trợ lý AI cá nhân của bạn nối vào để vận hành, kỹ sư duyệt. Trang web xem mặt bằng, 3D và thép.">
+<title>DCFrame · Thiết kế kết cấu cùng sức mạnh AI</title>
+<meta name="description" content="DCFrame: thiết kế kết cấu bê tông cốt thép theo TCVN 5574:2018, làm việc với ETABS, Revit và SAFE 22; trợ lý AI cá nhân của bạn nối vào để vận hành, kỹ sư duyệt. Trang web xem mặt bằng, 3D và thép.">
 <!-- The card shown where a link to the page is shared. dang-trang.ps1 writes the full address of the picture and of the page (trang.json). -->
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="dcviet">
+<meta property="og:site_name" content="DCFrame">
 <meta property="og:locale" content="vi_VN">
 <meta property="og:title" content="Thiết kế kết cấu cùng sức mạnh AI">
-<meta property="og:description" content="dcviet: thiết kế bê tông cốt thép theo TCVN 5574:2018, làm việc với ETABS, Revit và SAFE 22.">
+<meta property="og:description" content="DCFrame: thiết kế bê tông cốt thép theo TCVN 5574:2018, làm việc với ETABS, Revit và SAFE 22.">
 <meta property="og:image" content="https://dcviet.github.io/dcviet-xem/anh-chia-se.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -27,7 +27,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="dcviet">
+<meta name="apple-mobile-web-app-title" content="DCFrame">
 <script src="theme-early.js"></script>
 <link rel="preload" href="phong/cascadia-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="phong/cascadia-mono-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
@@ -39,14 +39,14 @@
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/"}}</script>
 </head>
 <body class="boot deciding">
-<noscript><p style="position:fixed;inset:0;z-index:99;margin:0;padding:15vh 8vw;background:#e6eef8;color:#14213d;font:18px/1.6 sans-serif"><b>dcviet</b><br>Thiết kế bê tông cốt thép theo TCVN 5574:2018. Trang này cần JavaScript: bật JavaScript rồi tải lại.</p></noscript>
+<noscript><p style="position:fixed;inset:0;z-index:99;margin:0;padding:15vh 8vw;background:#e6eef8;color:#14213d;font:18px/1.6 sans-serif"><b>DCFrame</b><br>Thiết kế bê tông cốt thép theo TCVN 5574:2018. Trang này cần JavaScript: bật JavaScript rồi tải lại.</p></noscript>
 <div class="atmos"></div>
 <div class="grid-bg"></div>
 <div class="grain"></div>
 <div class="vignette"></div>
 
 <header class="bar top" id="top">
-  <a class="brand" href="#/" title="Trang mở đầu"><svg class="logo" aria-hidden="true" viewBox="-140 -974 1038 1133" stroke-width="3" stroke-linejoin="round"><path d="M0 -970.3L242.5 -951.2L106.6 -850L-136 -869.1ZM290.1 -947.5L684.8 -916.5L548.8 -815.2L154.1 -846.3ZM686.4 -639.8L894 -623.5L758 -522.3L550.4 -538.6Z" fill="var(--logo-top,#9db9e6)" stroke="var(--logo-top,#9db9e6)"/><path d="M-136 -869.1L106.6 -850L106.6 -622L-136 -641ZM154.1 -846.3L548.8 -815.2L548.8 -587.2L154.1 -618.2ZM-136 -592.5L201.7 -566L201.7 -148.8L-136 -175.3ZM-136 -126.8L239.7 -97.3L239.7 130.8L-136 101.2ZM287.3 -93.5L548.8 -73L548.8 155.1L287.3 134.5ZM249.2 -562.2L758 -522.3L758 -105L249.2 -145Z" fill="var(--logo-line,#1c54a8)" stroke="var(--logo-line,#1c54a8)"/><path d="M548.8 -815.2L684.8 -916.5L684.8 -688.5L548.8 -587.2ZM684.8 -62.1L684.8 53.8L548.8 155.1L548.8 -72.8Z" fill="var(--logo-deep,#14213d)" stroke="var(--logo-deep,#14213d)"/><path d="M758 -522.3L894 -623.5L894 -206.3L758 -105Z" fill="var(--logo-mark,#c8420c)" stroke="var(--logo-mark,#c8420c)"/></svg><b>dcviet</b></a>
+  <a class="brand" href="#/" title="Trang mở đầu"><svg class="logo" aria-hidden="true" viewBox="0 0 200 200"><path d="M0 0H121L200 79V200H46L0 154ZM32 32H82A68 68 0 0 1 82 168H32Z" fill="var(--logo-pen,#1b3c86)" fill-rule="evenodd"/><path d="M138 0H200V62Z" fill="var(--logo-mark,#c8420c)"/></svg><b>DCFrame</b></a>
   <span class="sep"></span>
   <a class="crumb" id="crumb" href="#/du-an" hidden>Dự án<i>›</i></a>
   <b id="projName">—</b><span class="dim" id="projMeta"></span>
