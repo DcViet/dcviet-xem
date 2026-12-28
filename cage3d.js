@@ -1,7 +1,7 @@
 // The concrete and the bars of one beam (beam__rebar-model), drawn at their real size. Pure drawing: every line, bend, hook and place is dcviet's own.
 // Frame of the data, mm: X from end I to end J, Y to the right looking from I to J, Z up from the top face. Local scene axes: x = X, y = Z, z = Y.
 import * as THREE from 'three';
-import { tone, tinted } from './theme.js';
+import { isLight, tone, tinted } from './theme.js';
 
 export const ROLES = tinted({
   Top: { vn: 'Thép trên', color: 0x5aa9ff }, Bottom: { vn: 'Thép dưới', color: 0xff9a4a }, Side: { vn: 'Thép giữa', color: 0xb6dd4e },
@@ -64,7 +64,7 @@ export function buildCage(line) {
     const pts = []; for (let i = 0; i + 2 < s.Path.length; i += 3) pts.push(new THREE.Vector3((s.Path[i] - cx) * M, (s.Path[i + 2] - cz) * M, (s.Path[i + 1] - cy) * M));
     const geo = tube(pts, (s.Diameter / 2) * M); if (!geo) continue;
     const tie = s.Role === 'ClosedTie' || s.Role === 'CrossTie', color = (ROLES[s.Role] || ROLES.ClosedTie).color;
-    const mesh = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.38, metalness: 0.3, emissive: color, emissiveIntensity: 0.42, fog: false }), s.Shifts.length);
+    const mesh = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.38, metalness: 0.3, emissive: color, emissiveIntensity: isLight() ? 0.42 : 0.6, fog: false }), s.Shifts.length);
     s.Shifts.forEach((d, i) => mesh.setMatrixAt(i, tie ? mat4.makeTranslation(d * M, 0, 0) : mat4.makeTranslation(0, 0, d * M)));
     mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere();
     mesh.userData = { set: s, role: s.Role }; bars.push(mesh); g.add(mesh);

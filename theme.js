@@ -20,11 +20,13 @@ const PAPER = { ...LIGHT,
   '#4f78b8': '#ffffff', '#1a3a70': '#000000', '#dbe6f6': '#1b3c86', '#b4c2d8': '#ffffff', '#c7d4e8': '#ffffff', // slabs, walls, columns: white in 3D, walls filled in on the plan
   '#dff4ff': '#1b3c86', '#cfe6ff': '#1b3c86', '#9fb4d0': '#a9bfe3',
 };
+/** Dark: what is not a result or a bar is silver or the night blue of the ground, so that green, red, blue and orange say something. */
+const DARK = { '#2a4a7a': '#3a5080', '#4f78b8': '#6c88b8', '#1a3a70': '#1c2f55', '#3f6f9c': '#3b5483', '#1b2a40': '#182a4a', '#7df3ff': '#f1f3f6', '#cfe6ff': '#dfe3ea', '#dff4ff': '#e6eaf0', '#070a10': '#0a1222', '#0a0f18': '#0c1629', '#5f7596': '#6c84ae',
+  '#a9b8cd': '#dfe3ea', '#6b7789': '#8a919d', '#8fa0ba': '#8a919d', '#070b12': '#0a1222', '#cfe4ff': '#e6eaf0', '#dbe6f6': '#c3c9d3', '#b4c2d8': '#b9bfca', '#c7d4e8': '#ccd1da', '#9fb4d0': '#a8aeb9' };
 const text = (n) => '#' + n.toString(16).padStart(6, '0');
 /** The colour as it is drawn now: a text ('#rrggbb') or a number (0xrrggbb), answered in the same kind. */
 export function tone(color) {
-  if (!isLight()) return color;
-  const light = PAPER[typeof color === 'number' ? text(color) : color]; if (!light) return color;
+  const light = (isLight() ? PAPER : DARK)[typeof color === 'number' ? text(color) : color]; if (!light) return color;
   return typeof color === 'number' ? parseInt(light.slice(1), 16) : light;
 }
 /** The same table with its colours (the values, or the "color" of each value) read through tone() every time. */
@@ -32,7 +34,7 @@ export const tinted = (table) => Object.defineProperties({}, Object.fromEntries(
   [key, typeof v === 'object' ? { enumerable: true, value: Object.defineProperty({ ...v }, 'color', { enumerable: true, get: () => tone(v.color) }) } : { enumerable: true, get: () => tone(v) }])));
 
 // The bar of the browser takes the colour of what is on the screen: the console, or the squared paper of the pages in front of it (paper.css).
-const bar = () => document.querySelector('meta[name="theme-color"]')?.setAttribute('content', document.body?.matches('.gated,.fronted,.sited') ? '#e6eef8' : isLight() ? '#eef2f8' : '#05070b');
+const bar = () => document.querySelector('meta[name="theme-color"]')?.setAttribute('content', !isLight() ? '#070d1a' : document.body?.matches('.gated,.fronted,.sited') ? '#e6eef8' : '#eef2f8');
 /** A page came to the front or left it (its class is on the body by now). */
 export const onPaper = bar;
 /** Dark to light and back. */

@@ -149,5 +149,5 @@ export function createSite(host, on) {
     else if (what === 'copy') { const t = q('#cOut'); t.select(); try { await navigator.clipboard.writeText(t.value); q('.told').textContent = WHO.email ? `Đã sao chép. Dán vào email, gửi tới ${WHO.email}.` : 'Đã sao chép. Dán vào email hoặc Zalo để gửi.'; } catch { q('.told').textContent = 'Trình duyệt không cho sao chép. Chọn nội dung thư rồi chép bằng tay.'; } }
     else if (what === 'mail') { location.href = `mailto:${WHO.email}?subject=${encodeURIComponent('DCFrame: ' + v('cNeed'))}&body=${encodeURIComponent(q('#cOut').value.replace(/\n/g, '\r\n'))}`; q('.told').textContent = 'Không thấy ứng dụng email mở ra thì bấm Sao chép.'; }
   });
-  return { open, close, offer, get isOpen() { return !host.hidden; }, get title() { return title; } };
+  return { open, close, offer, repaint() { story?.repaint(); }, get isOpen() { return !host.hidden; }, get title() { return title; } };
 }

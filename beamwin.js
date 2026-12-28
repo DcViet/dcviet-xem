@@ -73,7 +73,7 @@ export function createBeamWindow(host, { onClose, onStep }) {
   const drop = (o) => { o.traverse((m) => { m.geometry?.dispose?.(); m.material?.dispose?.(); m.isInstancedMesh && m.dispose(); }); scene.remove(o); };
   function build() {
     if (cage) { drop(cage.group); drop(plane); }
-    sky.color.setHex(isPaper() ? 0xffffff : 0xcfe0ff); sky.groundColor.setHex(isPaper() ? 0xa9bfe3 : 0x182030); sky.intensity = isPaper() ? 2 : 1.3; // on paper the bars keep their own colour
+    sky.color.setHex(isPaper() ? 0xffffff : 0xcfe0ff); sky.groundColor.setHex(isPaper() ? 0xa9bfe3 : 0x182030); sky.intensity = isPaper() ? 2 : 2.2; // on paper the bars keep their own colour
     cage = buildCage(line); scene.add(cage.group);
     const h = (range[3] - range[2]) * 0.001 + 0.16, b = range[4] * 0.001 + 0.16;
     plane = new THREE.Mesh(new THREE.PlaneGeometry(b, h), new THREE.MeshBasicMaterial({ color: tone(0x7df3ff), transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })); plane.rotation.y = Math.PI / 2; plane.renderOrder = 3;

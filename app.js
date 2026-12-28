@@ -693,9 +693,9 @@ async function selectBeam(story, code) {
 
 /** Light to dark and back: the drawings are made again in the other colours, from what is already read. The camera, the zoom and the picked beam stay. */
 async function retone() {
-  switchTheme(); app.v3made = null; app.v3force = null; app.v3?.relight(); if (!app.ws) return; render(); if (app.win?.isOpen) await openBeam();
+  switchTheme(); for (const page of [intro, site, gate]) if (page.isOpen) page.repaint(); document.querySelector('.pages .tone')?.focus({ preventScroll: true }); app.v3made = null; app.v3force = null; app.v3?.relight(); if (!app.ws) return; render(); if (app.win?.isOpen) await openBeam();
 }
-$('tone').addEventListener('click', () => retone());
+$('tone').addEventListener('click', () => retone()); document.addEventListener('click', (e) => { if (e.target.closest?.('[data-tone]')) retone(); });
 
 /** The made-up building in place of whatever is shown. */
 async function showSample() { let made; const from = app.pack; try { made = await readSample(); } catch (e) { return say('Chưa mở được dự án mẫu: ' + e.message); } if (app.pack !== from) return;

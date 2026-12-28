@@ -22,13 +22,13 @@ export function createView3d(host, { onPick, onHover }) {
   controls.autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches; controls.autoRotateSpeed = 0.55;
   controls.addEventListener('start', () => { controls.autoRotate = false; });
   scene.fog = new THREE.FogExp2(0x070a10, 0.006);
-  const sky = new THREE.HemisphereLight(0x9fc0ff, 0x0a0f18, 0.9); scene.add(sky);
-  const sun = new THREE.DirectionalLight(0xbfd6ff, 1.1); sun.position.set(30, 60, 20); scene.add(sun);
-  const rim = new THREE.DirectionalLight(0xa78bfa, 0.8); rim.position.set(-40, 25, -30); scene.add(rim);
+  const sky = new THREE.HemisphereLight(0xd3d9e3, 0x0a0f18, 0.9); scene.add(sky);
+  const sun = new THREE.DirectionalLight(0xe6eaf2, 1.1); sun.position.set(30, 60, 20); scene.add(sun);
+  const rim = new THREE.DirectionalLight(0xc4cad6, 0.8); rim.position.set(-40, 25, -30); scene.add(rim);
   /** The haze and the lights of the light or dark page; what is drawn takes its colours when it is built. */
-  function relight() { scene.fog.color.setHex(tone(0x070a10)); sky.groundColor.setHex(tone(0x0a0f18)); sky.color.setHex(isLight() ? 0xffffff : 0x9fc0ff); sky.intensity = isLight() ? 1.6 : 0.9; rim.intensity = isLight() ? 0.3 : 0.8;
+  function relight() { scene.fog.color.setHex(tone(0x070a10)); sky.groundColor.setHex(tone(0x0a0f18)); sky.color.setHex(isLight() ? 0xffffff : 0xd3d9e3); sky.intensity = isLight() ? 1.6 : 0.9; rim.intensity = isLight() ? 0.3 : 0.8;
     // On paper: what the sun does not reach takes the blue of the shade, what it reaches is white, as on the opening page.
-    if (isPaper()) { sky.color.setHex(0xa9bfe3); sky.groundColor.setHex(0x9db4dc); sky.intensity = Math.PI; rim.intensity = 0; } sun.color.setHex(isPaper() ? 0xffffff : 0xbfd6ff); sun.intensity = isPaper() ? 2.6 : 1.1; }
+    if (isPaper()) { sky.color.setHex(0xa9bfe3); sky.groundColor.setHex(0x9db4dc); sky.intensity = Math.PI; rim.intensity = 0; } sun.color.setHex(isPaper() ? 0xffffff : 0xe6eaf2); sun.intensity = isPaper() ? 2.6 : 1.1; }
   /** Matt and inked on paper, a little gloss and glow otherwise. */
   const finish = (rough, metal) => (isPaper() ? { roughness: 1, metalness: 0 } : { roughness: rough, metalness: metal }), glow = (k) => (isPaper() ? 0 : k), ink = (k, strong = 0.85) => (isPaper() ? strong : k);
   relight();
@@ -50,14 +50,14 @@ export function createView3d(host, { onPick, onHover }) {
     if (len < 1e-6) return null;
     const h = b.Height * M, w = b.Width * M;
     const state = String(typeof b.Overall === 'string' ? b.Overall : ['notcalculated', 'incomplete', 'passed', 'failed', 'stale'][b.Overall]).toLowerCase();
-    const color = COLORS[state] ?? COLORS.notcalculated;
+    const color = faded && quietBeams && !isPaper() ? tone(0x5f7596) : COLORS[state] ?? COLORS.notcalculated; // dark: behind the slabs or the columns the other stories have no colour
     const mat = new THREE.MeshStandardMaterial({ color, ...finish(0.35, 0.25), emissive: color, emissiveIntensity: glow(faded ? 0.04 : 0.28), transparent: true, opacity: faded ? 0.18 : 0.96 });
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(len, h, w), mat);
     // Vertical position by the ETABS cardinal point; without it the line is taken as top centre (ETABS default). Horizontal offsets and end offsets are not applied. Not verified against a real model.
     const cp = b.CardinalPoint, up = cp >= 1 && cp <= 3 ? h / 2 : (cp >= 4 && cp <= 6) || cp === 10 || cp === 11 ? 0 : -h / 2;
     mesh.position.copy(s.clone().add(e).multiplyScalar(0.5)).add(new THREE.Vector3(0, up, 0));
     mesh.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir.normalize());
-    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: tone(0xdff4ff), transparent: true, opacity: faded ? ink(0.1, 0.22) : ink(0.4) }));
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: tone(0xdff4ff), transparent: true, opacity: faded ? ink(0.1, 0.22) : ink(0.55) }));
     mesh.add(edges);
     mesh.userData = { a: s, b: e, story, code: b.Code, section: `${b.Width}×${b.Height}`, state, baseColor: color, faded };
     return mesh;
@@ -81,7 +81,7 @@ export function createView3d(host, { onPick, onHover }) {
   }
 
   function verticalMesh(v, faded, own) {
-    const mat = new THREE.MeshStandardMaterial({ color: own ? own.color : v.Kind === 'Wall' ? tone(0xb4c2d8) : tone(0xc7d4e8), ...finish(0.5, 0.2), transparent: true, opacity: faded ? 0.1 : own?.off ? 0.12 : own ? 0.95 : 0.82 });
+    const mat = new THREE.MeshStandardMaterial({ color: own ? own.color : v.Kind === 'Wall' ? tone(0xb4c2d8) : tone(0xc7d4e8), ...finish(0.5, 0.2), ...(own && !own.off && !isPaper() && { emissive: own.color, emissiveIntensity: 0.4 }), transparent: true, opacity: faded ? 0.1 : own?.off ? 0.12 : own ? 0.95 : 0.82 });
     const height = Math.max(0.01, (v.TopZ - v.BottomZ) * M); let mesh;
     if (v.Kind === 'Wall') {
       const a = toScene(v.StartX, v.StartY, 0), c = toScene(v.EndX, v.EndY, 0), len = a.distanceTo(c); if (len < 1e-6) return null;
@@ -93,7 +93,7 @@ export function createView3d(host, { onPick, onHover }) {
       mesh.position.set(v.CenterX * M, (v.BottomZ + v.TopZ) / 2 * M, -v.CenterY * M);
       mesh.rotation.y = (v.Rotation || 0) * Math.PI / 180; // plan rotation, counter-clockwise seen from above
     }
-    mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: tone(0xdff4ff), transparent: true, opacity: faded ? ink(0.06, 0.2) : ink(0.28, own?.off ? 0.25 : 0.9) })));
+    mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: tone(0xdff4ff), transparent: true, opacity: faded ? ink(0.06, 0.2) : ink(0.5, own?.off ? 0.25 : 0.9) })));
     return mesh;
   }
 

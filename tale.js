@@ -17,7 +17,7 @@ export function createTale(tale, scroller, { face, lost }) {
   /** The card stands below the picture, not beside it: the same condition as in site.css. */
   const narrow = () => matchMedia('(max-width:799px),(max-aspect-ratio:1/1)').matches;
 
-  function build() {
+  function build(grown = false) { // grown: it only comes back in other colours
     const { stories, pick } = demoHouse(), low = stories[0], small = narrow(), lying = !small && stage.clientHeight < 520, close = small || lying, canvas = document.createElement('canvas'), page = document.createElement('div'); page.className = 'words'; page.ariaHidden = canvas.ariaHidden = 'true'; stage.prepend(canvas, page); // a canvas whose context was given back is of no more use: each picture brings its own
     const kit = paperStage(canvas, tale, { small, room: () => [stage.clientWidth, stage.clientHeight], sized: () => route() }), { scene, cam, sun, SUN, PX, ink, paperStone, strokes, fine, plain, view, size } = kit;
     const mA = new THREE.Matrix4(), vA = V(0, 0, 0), vB = V(0, 0, 0), none = new THREE.Quaternion();
@@ -44,10 +44,10 @@ export function createTale(tale, scroller, { face, lost }) {
       });
       for (const u of [0, 1]) { const c = on(u); arcs[0].push(c.x, c.y, c.z, c.x, c.y, c.z); more[0].push(0, y(u), k, 0); }
     }
-    const fillMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...rise, o: { value: 1 }, neg: { value: ink('blue') }, plus: { value: ink('orange') } }, vertexShader: `attribute vec3 aTall;varying float vH;${LIFT}void main(){vH=aTall.x;vec3 q=position;q.y+=aTall.x*up(aTall.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);}`,
+    const fillMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { ...rise, o: { value: 1 }, neg: { value: ink('steel') }, plus: { value: ink('orange') } }, vertexShader: `attribute vec3 aTall;varying float vH;${LIFT}void main(){vH=aTall.x;vec3 q=position;q.y+=aTall.x*up(aTall.y);gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);}`,
       fragmentShader: 'uniform vec3 neg,plus;uniform float o,uPx;varying float vH;void main(){float h=abs(fract(gl_FragCoord.x/uPx/7.)-.5)*7.;gl_FragColor=vec4(vH>0.?neg:plus,mix(.13,.55,1.-smoothstep(.35,.95,h))*o);}' });
     const fill = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)).setAttribute('aTall', new THREE.Float32BufferAttribute(tall, 3)).setIndex(idx), fillMat); fill.frustumCulled = false; fill.renderOrder = 4;
-    const curves = arcs.map((a, i) => { const l = strokes(a, more[i], small ? 1 : 1.3, ink(i ? 'orange' : 'blue'), { uniforms: rise, head: LIFT, move: 'a.y+=aE.x*up(aE.z);b.y+=aE.y*up(aE.z);' }); l.renderOrder = 5; return l; });
+    const curves = arcs.map((a, i) => { const l = strokes(a, more[i], small ? 1 : 1.3, ink(i ? 'orange' : 'steel'), { uniforms: rise, head: LIFT, move: 'a.y+=aE.x*up(aE.z);b.y+=aE.y*up(aE.z);' }); l.renderOrder = 5; return l; });
     const diagram = new THREE.Group().add(fill, ...curves); scene.add(diagram);
 
     // ---- an orange line round the beam that is followed
@@ -66,13 +66,13 @@ export function createTale(tale, scroller, { face, lost }) {
     const section = new THREE.Group(), flat = (name, o = {}) => new THREE.MeshBasicMaterial({ color: ink(name), fog: false, ...o }), ends = []; g.add(section);
     for (const s of pick.line.Sets.filter((n) => !isTie(n))) {
       let on = null; for (let i = 0; i + 5 < s.Path.length; i += 3) if (Math.min(s.Path[i], s.Path[i + 3]) < cx && Math.max(s.Path[i], s.Path[i + 3]) > cx) on = [s.Path[i + 1], s.Path[i + 2]]; if (!on) continue;
-      for (const d of s.Shifts) { const r = (s.Diameter / 2) * M, dot = new THREE.Group().add(new THREE.Mesh(new THREE.CircleGeometry(r + 0.0035, 40).rotateY(Math.PI / 2), flat('pen')), new THREE.Mesh(new THREE.CircleGeometry(r, 40).rotateY(Math.PI / 2).translate(0.001, 0, 0), flat(s.Role === 'Bottom' ? 'orange' : 'blue'))); dot.position.set(0.004, (on[1] - cz) * M, (on[0] + d - cy) * M); section.add(dot); ends.push({ dot, fresh: isNew(s), low: s.Role === 'Bottom', at: dot.position }); }
+      for (const d of s.Shifts) { const r = (s.Diameter / 2) * M, dot = new THREE.Group().add(new THREE.Mesh(new THREE.CircleGeometry(r + 0.0035, 40).rotateY(Math.PI / 2), flat('pen')), new THREE.Mesh(new THREE.CircleGeometry(r, 40).rotateY(Math.PI / 2).translate(0.001, 0, 0), flat(s.Role === 'Bottom' ? 'orange' : 'steel'))); dot.position.set(0.004, (on[1] - cz) * M, (on[0] + d - cy) * M); section.add(dot); ends.push({ dot, fresh: isNew(s), low: s.Role === 'Bottom', at: dot.position }); }
     }
     /** An arrow along the beam, drawn from its point: to = +1 out of the face (pull), -1 into it (push). */
     const arrow = (name, to, thick) => { const a = new THREE.Group(), m = flat(name), shaft = new THREE.Mesh(new THREE.CylinderGeometry(thick, thick, 1, 14).rotateZ(Math.PI / 2).translate(-0.5, 0, 0), m), tip = new THREE.Mesh(new THREE.ConeGeometry(thick * 2.6, thick * 13, 24).rotateZ(-Math.PI / 2).translate(-thick * 6.5, 0, 0), m); a.add(shaft, tip); a.scale.x = 1; if (to < 0) a.rotation.y = Math.PI; a.userData = { set: (l) => { shaft.scale.x = Math.max(0.001, l - thick * 12); shaft.position.x = -thick * 12; a.visible = l > thick * 13; } }; section.add(a); return a; };
     const pulls = ends.filter((e) => e.low).map((e) => ({ e, a: arrow('orange', 1, 0.0055) })), DEEP = 0.17;
-    const press = new THREE.Group(), block = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: ink('blue'), transparent: true, opacity: 0.3, depthWrite: false, fog: false, side: THREE.DoubleSide })), frameOf = strokes(box12(0.5, 0.5, 0.5), null, 1.3, ink('blue')); block.renderOrder = 4; frameOf.renderOrder = 5; press.add(block, frameOf); section.add(press);
-    const pushes = [-0.36, 0, 0.36].map((z) => ({ z: z * WB, a: arrow('blue', -1, 0.0055) })), above = ends.find((e) => !e.low)?.at.y ?? HB / 2; // without a zone in compression the bars above are pushed
+    const press = new THREE.Group(), block = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: ink('steel'), transparent: true, opacity: 0.3, depthWrite: false, fog: false, side: THREE.DoubleSide })), frameOf = strokes(box12(0.5, 0.5, 0.5), null, 1.3, ink('steel')); block.renderOrder = 4; frameOf.renderOrder = 5; press.add(block, frameOf); section.add(press);
+    const pushes = [-0.36, 0, 0.36].map((z) => ({ z: z * WB, a: arrow('steel', -1, 0.0055) })), above = ends.find((e) => !e.low)?.at.y ?? HB / 2; // without a zone in compression the bars above are pushed
     const verdict = ['bad', 'ok'].map((name) => { const p = SQUARE.flatMap(([a, b], j) => { const [c, d] = SQUARE[(j + 1) % 4]; return [0.006, (a * HB) / 2, (b * WB) / 2, 0.006, (c * HB) / 2, (d * WB) / 2]; }), l = strokes(p, null, small ? 2.2 : 3, ink(name)); l.renderOrder = 7; section.add(l); return l; });
 
     // ---- the sizes of the drawing at the end
@@ -93,7 +93,7 @@ export function createTale(tale, scroller, { face, lost }) {
 
     // ---- one picture
     const goal = () => { const n = tale.offsetHeight - stage.clientHeight; return n > 0 ? Math.min(1, Math.max(0, (scroller.scrollTop - tale.offsetTop) / n)) : 0; }, within = () => scroller.scrollTop < tale.offsetTop + tale.offsetHeight;
-    let cur = calm ? goal() : 0, began = 0, before = 0, shown = -1, slow = false, times = [], raf = 0, stopped = false, mouse = { x: 0, y: 0 }, lean = { x: 0, y: 0 }, last = '', main = fine;
+    let cur = calm || grown ? goal() : 0, began = 0, before = 0, shown = -1, slow = false, times = [], raf = 0, stopped = false, mouse = { x: 0, y: 0 }, lean = { x: 0, y: 0 }, last = '', main = fine;
     function draw(p, t) {
       let i = STEPS.length - 1; while (i && p < STEPS[i]) i--; if (i !== shown) { shown = i; face(i); }
       const gone = ease(0.42, 0.485, p), inside = p > 0.44, cut = 1 - (1 - HALF) * (ease(0.455, 0.52, p) - ease(0.845, 0.89, p)), at0 = (cut - 0.5) * LB, sect = ease(0.515, 0.55, p) * (1 - ease(0.79, 0.81, p)), fresh = ease(0.62, 0.675, p), mended = ease(0.67, 0.7, p), x = (BEFORE.x + (AFTER.x - BEFORE.x) * mended) * M, squeezed = Math.round(x / M) > 0;
@@ -126,7 +126,7 @@ export function createTale(tale, scroller, { face, lost }) {
     }
     // Drawn only while something moves: at rest, and below the story, the page costs nothing.
     const tick = (now) => {
-      if (stopped) return; raf = requestAnimationFrame(tick); if (!within()) { before = 0; return; } size(); began ||= now; const t = calm ? 9 : (now - began) / 1000, dt = Math.min(100, before ? now - before : 16), f = calm ? 1 : 1 - Math.exp(-dt * 0.0052), to = goal(); before = now;
+      if (stopped) return; raf = requestAnimationFrame(tick); if (!within()) { before = 0; return; } size(); began ||= now - (grown ? 9000 : 0); const t = calm ? 9 : (now - began) / 1000, dt = Math.min(100, before ? now - before : 16), f = calm ? 1 : 1 - Math.exp(-dt * 0.0052), to = goal(); before = now;
       cur += (to - cur) * f; if (Math.abs(to - cur) < 0.0002) cur = to; for (const a of ['x', 'y']) { lean[a] += ((calm ? 0 : mouse[a]) - lean[a]) * f; if (Math.abs(mouse[a] - lean[a]) < 0.002) lean[a] = mouse[a]; }
       const moving = cur !== to || t < 2.8, state = [cur, lean.x, lean.y, Math.min(t, 2.8), view.w, view.h, slow && moving].join(); if (state === last) { times = []; return; } last = state; main = slow && moving ? plain : fine; draw(cur, t);
       if (moving) times.push(dt); if (times.length > 45) { times.sort((a, b) => a - b); if (times[22] > 26) slow = true; times = []; }
@@ -140,7 +140,7 @@ export function createTale(tale, scroller, { face, lost }) {
     } catch (e) { stop(); throw e; }
     return { stop, get place() { return cur; } };
   }
-  function start() { try { live = build(); } catch (e) { console.warn('tale:', e.message); lost(); } }
+  function start(grown) { try { live = build(grown); } catch (e) { console.warn('tale:', e.message); lost(); } }
   live = build();
-  return { stop() { live?.stop(); live = null; }, go(i) { scroller.scrollTo({ top: tale.offsetTop + STOPS[i] * (tale.offsetHeight - stage.clientHeight), behavior: calm ? 'auto' : 'smooth' }); }, get place() { return live?.place; } };
+  return { stop() { live?.stop(); live = null; }, repaint() { if (!live) return; live.stop(); live = null; start(true); }, go(i) { scroller.scrollTo({ top: tale.offsetTop + STOPS[i] * (tale.offsetHeight - stage.clientHeight), behavior: calm ? 'auto' : 'smooth' }); }, get place() { return live?.place; } };
 }

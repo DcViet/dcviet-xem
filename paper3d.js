@@ -1,6 +1,7 @@
 // The drawing on squared paper (spec docs/specs/web-style.md, WST): what the 3D scenes of the outer pages share. intro.js (the way into the house) and tale.js (how a beam is checked) stand on it.
 // Drawing only. The colours are the ones of paper.css, read from the page. Scene: metres, Y up; the data: mm, Z up.
 import * as THREE from 'three';
+import { isLight } from './theme.js';
 
 export const M = 0.001, V = (x, y, z) => new THREE.Vector3(x, y, z), at = (x, y, z) => V(x * M, z * M, -y * M), UP = V(0, 1, 0), RIGHT = V(1, 0, 0);
 export const ease = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -12,7 +13,7 @@ export const css3d = (m) => 'matrix3d(' + m.elements.map((n, i) => (i === 10 ? 1
 
 /** The sheet with its camera, sun, materials and pens. host: where the colours are read; room(): width and height in CSS pixels; sized(): called when they changed; clear: nothing is drawn where nothing stands, the page shows there. */
 export function paperStage(canvas, host, { small, room, sized, clear = false }) {
-  const css = getComputedStyle(host), ink = (name) => new THREE.Color(css.getPropertyValue('--' + name).trim());
+  const css = getComputedStyle(host), ink = (name) => new THREE.Color((css.getPropertyValue('--d-' + name) || css.getPropertyValue('--' + name)).trim()), square = (name) => ({ value: ink(name).convertLinearToSRGB().sub(ink('paper').convertLinearToSRGB()) }); // square: how much a line of the squared paper differs from it
   const R = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: clear, premultipliedAlpha: !clear, powerPreference: 'high-performance' });
   R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap; R.toneMapping = THREE.NoToneMapping;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, 0.1, 600); scene.background = ink('paper'); scene.fog = new THREE.FogExp2(ink('paper'), 0.0075);
@@ -22,7 +23,7 @@ export function paperStage(canvas, host, { small, room, sized, clear = false }) 
   fill.position.set(46, 14, 30); scene.add(new THREE.HemisphereLight(0xffffff, 0x8b8f98, 0.75), sun, sun.target, fill);
 
   // ---- the material: white in the sun, blue in the shade, an ink line round every face; a piece grows along its length and goes the same way
-  const INK = { cLit: { value: ink('face') }, cShade: { value: ink('shade') }, cBlue: { value: ink('blue') }, cPen: { value: ink('pen') } };
+  const INK = { cLit: { value: ink('face') }, cShade: { value: ink('shade') }, cBlue: { value: ink('cut') }, cPen: { value: ink('pen') } };
   function paperStone(own) {
     const m = new THREE.MeshStandardMaterial({ color: 0xdcdddf, roughness: 0.86, metalness: 0 });
     m.onBeforeCompile = (s) => {
@@ -69,9 +70,9 @@ export function paperStage(canvas, host, { small, room, sized, clear = false }) 
     for(int i=0;i<14;i++){float a=(float(i)+g)/14.,h=(float(i)+g)*2.39996+g*6.2832;vec3 w=P(v+vec2(cos(h),sin(h))*k*sqrt(a))-p;float d=length(w);s+=max(0.,dot(N,w)/max(d,1e-4)-.07)*max(0.,1.-d*d/(R*R*1.6));}
     gl_FragColor=vec4(vec3(clamp(1.-s*.3,0.,1.)),1.);}`, { z: { value: null }, tn: { value: new THREE.Vector2() }, px: { value: new THREE.Vector2() } });
   const soft = pass('uniform sampler2D a;uniform vec2 px;void main(){float c=Z(v),s=0.,k=0.;for(int i=0;i<4;i++)for(int j=0;j<4;j++){vec2 u=v+(vec2(float(i),float(j))-1.5)*px;float w=max(1e-3,1.-abs(Z(u)-c)/(c*.012));s+=texture2D(a,u).r*w;k+=w;}gl_FragColor=vec4(vec3(s/k),1.);}', { z: { value: null }, a: { value: null }, px: { value: new THREE.Vector2() } });
-  const last = pass(`uniform sampler2D a,b;uniform float uPx;void main(){vec3 x=texture2D(a,v).rgb*mix(vec3(.66,.73,.88),vec3(1.),texture2D(b,v).r);x=mix(x*12.92,1.055*pow(max(x,vec3(0.)),vec3(1./2.4))-.055,step(.0031308,x));
-    if(texture2D(z,v).r>=1.){vec2 g=floor(gl_FragCoord.xy/uPx),f=step(mod(g,18.),vec2(.5)),c=step(mod(g,90.),vec2(.5));x*=mix(vec3(1.),vec3(.76,.85,.96),max(max(f.x,f.y)*.2,max(c.x,c.y)*.42));}
-    float k=1.;${clear ? 'k=0.;ivec2 e=textureSize(z,0)-1;vec2 to=vec2(e+1)/(vec2(textureSize(b,0))*2.);for(int i=-1;i<2;i++)for(int j=-1;j<2;j++)k+=1.-step(1.,texelFetch(z,clamp(ivec2(gl_FragCoord.xy*to)+ivec2(i,j),ivec2(0),e),0).r);k/=9.;' : ''}gl_FragColor=vec4(x,k);}`, { z: { value: null }, a: { value: null }, b: { value: null }, uPx: PX });
+  const last = pass(`uniform sampler2D a,b;uniform float uPx;uniform vec3 g1,g2;void main(){vec3 x=texture2D(a,v).rgb*mix(vec3(.66,.73,.88),vec3(1.),texture2D(b,v).r);x=mix(x*12.92,1.055*pow(max(x,vec3(0.)),vec3(1./2.4))-.055,step(.0031308,x));
+    if(texture2D(z,v).r>=1.){vec2 g=floor(gl_FragCoord.xy/uPx),f=step(mod(g,18.),vec2(.5)),c=step(mod(g,90.),vec2(.5));${isLight() ? 'x*=mix(vec3(1.),vec3(.76,.85,.96),max(max(f.x,f.y)*.2,max(c.x,c.y)*.42));' : 'x+=max(c.x,c.y)>0.?g1:g2*max(f.x,f.y);'}}
+    float k=1.;${clear ? 'k=0.;ivec2 e=textureSize(z,0)-1;vec2 to=vec2(e+1)/(vec2(textureSize(b,0))*2.);for(int i=-1;i<2;i++)for(int j=-1;j<2;j++)k+=1.-step(1.,texelFetch(z,clamp(ivec2(gl_FragCoord.xy*to)+ivec2(i,j),ivec2(0),e),0).r);k/=9.;' : ''}gl_FragColor=vec4(x,k);}`, { z: { value: null }, a: { value: null }, b: { value: null }, uPx: PX, g1: square('g1'), g2: square('g2') });
   const run = (m, to) => { sheet.material = m; R.setRenderTarget(to); R.render(flatScene, flatCam); };
   const view = { w: 0, h: 0 }, own = Math.max(1, devicePixelRatio); let HI = 2;
   function size() {
@@ -94,7 +95,7 @@ export function paperStage(canvas, host, { small, room, sized, clear = false }) 
 
 /** The colours of the bars of a cage, as on the drawings of dcviet: top blue, bottom orange, stirrups grey. */
 export function paperBars(kit, cage) {
-  const BAR = { Top: kit.ink('blue'), Bottom: kit.ink('orange') }, TIE = kit.ink('tie');
+  const BAR = { Top: kit.ink('steel'), Bottom: kit.ink('orange') }, TIE = kit.ink('tie');
   for (const b of cage.bars) { const color = BAR[b.userData.role] || TIE; b.material.dispose(); b.material = new THREE.MeshLambertMaterial({ color, emissive: color, fog: false, transparent: true }); b.renderOrder = 1; }
 }
 
@@ -106,7 +107,7 @@ export function beamBox(line) {
 
 /** The notes on the bars of one beam. page: where the words are put; cut: the part of the beam that keeps its concrete (a note keeps off its edge). Answers draw(now). */
 export function beamNotes(kit, cage, line, { page, small, cut = 1 }) {
-  const { X1, cx, cy, cz, LB, WB, HB } = beamBox(line), { ink, cam } = kit, BAR = { Top: ink('blue'), Bottom: ink('orange') }, TIE = ink('tie');
+  const { X1, cx, cy, cz, LB, WB, HB } = beamBox(line), { ink, cam } = kit, BAR = { Top: ink('steel'), Bottom: ink('orange') }, TIE = ink('tie');
   // ---- the notes, as dcviet writes them on a section: a rake with a leg on every bar (slashes on stirrups), a square way out of the beam, a bubble with the mark and "nØd" beside it
   const K = small ? 2 : 1, BR = 0.112 * K, FONT = 0.14 * K, STUB = 0.13 * K, GAP = 0.05 * K, ROD = 0.0085 * K, zF = WB / 2 + 0.22, tags = [], rodsAt = [], beads = [];
   {
@@ -143,7 +144,7 @@ export function beamNotes(kit, cage, line, { page, small, cut = 1 }) {
       rod(V(x, y, zF), V(x, rowY, zF), 0.38, 0.72); rod(V(x, rowY, zF), V(x + STUB, rowY, zF), 0.7, 0.82);
       const color = BAR[s.Role] || TIE, centre = V(x + STUB + BR, rowY, zF), disc = new THREE.Group(), face = new THREE.Mesh(new THREE.CylinderGeometry(BR, BR, 0.035 * K, 64).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: ink('face'), fog: false })), rim = new THREE.Mesh(new THREE.TorusGeometry(BR, 0.0115 * K, 12, 64), new THREE.MeshBasicMaterial({ color, fog: false }));
       rim.position.z = 0.0175 * K; disc.add(face, rim); disc.position.copy(centre); cage.group.add(disc);
-      const el = document.createElement('div'); el.className = 'tag'; el.innerHTML = `<i>${esc(s.Mark)}</i><b style="left:${((BR + GAP) / FONT) * 40}px;color:var(--${s.Role === 'Bottom' ? 'rust' : s.Role === 'Top' ? 'blue' : 'tie'})">${esc(text)}</b>`; page.append(el);
+      const el = document.createElement('div'); el.className = 'tag'; el.innerHTML = `<i>${esc(s.Mark)}</i><b style="left:${((BR + GAP) / FONT) * 40}px;color:var(--${s.Role === 'Bottom' ? 'rust' : s.Role === 'Top' ? 'steel' : 'tie'})">${esc(text)}</b>`; page.append(el);
       tags.push({ el, disc, at: centre.clone().add(V(0, 0, 0.02 * K)), late: (x + LB / 2) / LB, q: 0 });
     });
   }

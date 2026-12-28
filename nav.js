@@ -15,6 +15,8 @@ export function readAddress(hash) {
 export const roleChooser = () => (!account.user?.lead ? '' : `<label class="as${account.as ? ' other' : ''}"><span>Xem như</span><select data-as aria-label="Xem trang như vai trò">${[{ id: '', name: LEAD }, ...account.user.roles].map((r) => `<option value="${esc(r.id)}"${r.id === account.as ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label>`);
 /** The logo of dcviet, one drawing for every size: a square plate with the letter D cut out and its upper right corner set apart (../logo-net.svg; spec WST-R53). The colours can be set by --logo-pen and --logo-mark. index.html holds the same drawing. */
 export const MARK = '<svg class="logo" aria-hidden="true" viewBox="0 0 200 200"><path d="M0 0H121L200 79V200H46L0 154ZM32 32H82A68 68 0 0 1 82 168H32Z" fill="var(--logo-pen,#1b3c86)" fill-rule="evenodd"/><path d="M138 0H200V62Z" fill="var(--logo-mark,#c8420c)"/></svg>';
+/** Light or dark, on every page: app.js (and the admin's page) listens for data-tone. */
+export const TONE = '<button type="button" class="tone" data-tone title="Chế độ sáng / tối" aria-label="Chế độ sáng / tối"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>';
 /** back: something of the reader's own (a package, the running program) is on the screen behind the pages, without an account: the row of links leads back to it. */
 const behind = { back: false };
 export function setBehind(back) { behind.back = !!back; document.querySelectorAll('.pages .back').forEach((e) => { e.hidden = !back; }); }
@@ -23,7 +25,7 @@ export function pageLinks(here, open, role = true) {
   const link = (to, text, on, kind = '', more = '') => `<a href="${to}"${on ? ' aria-current="page"' : ''}${kind ? ` class="${kind}"` : ''}${more}>${esc(text)}</a>`, signed = account.state === 'in';
   const site = link(ABOUT, 'Giới thiệu', here === 'about') + link(GUIDE, 'Hướng dẫn', here === 'guide') + link(GET, 'Tải về', here === 'get') + link(CONTACT, 'Liên hệ', here === 'contact');
   const work = signed ? link(PROJECTS, 'Dự án', here === 'projects' || here === 'manage') + (open ? link(projectAt(open.id), open.name, false, 'open') : '') : '';
-  return `<nav class="pages" aria-label="Các trang"><div><a href="${HOME}" class="home" aria-label="DCFrame, trang chủ">${MARK}DCFrame</a>${work || link(HOME, 'Trang chủ', here === 'home') + site}<i></i>${work ? site : link(VIEW, 'Đang xem', false, 'back', behind.back ? '' : ' hidden') + link(SAMPLE, 'Dự án mẫu') + link(SIGN_IN, 'Đăng nhập', here === 'signIn', 'enter')}<button type="button" class="more" data-nav aria-expanded="false">Menu</button></div>${role ? roleChooser() : ''}</nav>`;
+  return `<nav class="pages" aria-label="Các trang"><div><a href="${HOME}" class="home" aria-label="DCFrame, trang chủ">${MARK}DCFrame</a>${work || link(HOME, 'Trang chủ', here === 'home') + site}<i></i>${work ? site : link(VIEW, 'Đang xem', false, 'back', behind.back ? '' : ' hidden') + link(SAMPLE, 'Dự án mẫu') + link(SIGN_IN, 'Đăng nhập', here === 'signIn', 'enter')}${TONE}<button type="button" class="more" data-nav aria-expanded="false">Menu</button></div>${role ? roleChooser() : ''}</nav>`;
 }
 /** Opens and shuts the row of links on a narrow screen; a press elsewhere or Esc shuts it. */
 export function navMenu() {

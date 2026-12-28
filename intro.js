@@ -30,7 +30,8 @@ export function createIntro(host) {
   function flat() { live = null; host.classList.add('flat'); host.innerHTML = `<div class="top">${pageLinks('home', project, false)}</div><section class="plain"><div><h1>${TITLE}</h1>${acts()}</div>${plan()}</section>${end()}`; }
   function close() { live?.stop(); live = null; host.hidden = true; host.classList.remove('flat'); host.innerHTML = ''; document.body.classList.remove('fronted'); onPaper(); }
 
-  function build() {
+  /** grown: the house stands already, and the picture is where the page is: it only comes back in other colours. */
+  function build(grown = false) {
     const house = demoHouse(), { stories, pick } = house, low = stories[0], small = innerWidth < 800;
     const sum = (k, list = stories) => list.reduce((n, s) => n + s[k].length, 0), counts = (list) => `${sum('beams', list)} dầm · ${sum('walls', list)} vách · ${sum('slabs', list)} ô sàn`;
     const ties = pick.line.Sets.filter(isTie), tie = ties[0], hoops = tie && `SH${tie.Mark} · Ø${tie.Diameter} · ${ties.reduce((n, s) => n + s.Shifts.length, 0)} đai · ${[...new Set(ties.map((s) => 'a' + Math.round(s.Spacing)))].join(', ')}`; // the stirrups on one line
@@ -147,7 +148,7 @@ export function createIntro(host) {
       host.querySelectorAll('.strip [data-step]').forEach((b, j) => { b.classList.toggle('on', j === i); if (j === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
     }
     function frame(now) {
-      began ||= now; const t = calm ? 9 : (now - began) / 1000; cur += (goal() - cur) * (calm ? 1 : 1 - Math.exp(-Math.min(250, Math.max(1, now - (before || now - 16))) * 0.0047));
+      if (!began) { began = now - (grown ? 9000 : 0); if (grown) cur = goal(); } const t = calm ? 9 : (now - began) / 1000; cur += (goal() - cur) * (calm ? 1 : 1 - Math.exp(-Math.min(250, Math.max(1, now - (before || now - 16))) * 0.0047));
       const p = cur, open = ease(0.13, 0.31, p) * (1 - ease(0.4, 0.5, p)), back = ease(0.655, 0.69, p), inside = p > 0.62;
       grow.uGrow.value = ease(1.1, 4.2, t) * (1 - ease(0.655, 0.745, p) * 1.02); RISE.uOpen.value = open; RISE.uFloor.value = ease(0.5, 0.6, p) * (1 - ease(0.62, 0.7, p)); RISE.uLow.value = 70 * (1 - ease(0.33, 0.42, p)); RISE.uHigh.value = 90 * ease(0.45, 0.53, p);
       scene.fog.density = (small ? 0.0026 : 0.0044) + 0.006 * ease(0.38, 0.45, p) * (1 - ease(0.5, 0.58, p)) + 0.016 * ease(0.69, 0.8, p); const haze = scene.fog.density * 0.6;
@@ -190,5 +191,7 @@ export function createIntro(host) {
     const step = b.dataset.step === 'next' ? Math.min(STOPS.length - 1, +host.dataset.face + 1) : b.dataset.step;
     host.scrollTo({ top: STOPS[step] * length(), behavior: calm ? 'auto' : 'smooth' });
   });
-  return { open, close, get isOpen() { return !host.hidden; }, get live() { return live; } };
+  /** Light to dark and back. */
+  function repaint() { if (!live) return; const y = host.scrollTop; live.stop(); try { live = build(true); } catch (e) { console.warn('intro:', e.message); flat(); } host.scrollTop = y; }
+  return { open, close, repaint, get isOpen() { return !host.hidden; }, get live() { return live; } };
 }

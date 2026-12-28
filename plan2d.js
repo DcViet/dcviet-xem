@@ -47,7 +47,7 @@ export function createPlan(host, { onPick, onHover }) {
     if (faint) g.setAttribute('opacity', 0.12);
     for (const state of Object.keys(TINT)) {
       const own = d.pieces.filter((p) => p.state === state); if (!own.length) continue;
-      const area = el('path', { d: own.map((p) => `M${X(p.pts[0][0]).toFixed(1)} 0L${path(p.pts)}L${X(p.pts[p.pts.length - 1][0]).toFixed(1)} 0Z`).join(''), fill: TINT[state], 'fill-opacity': 0.27 }, g);
+      const area = el('path', { d: own.map((p) => `M${X(p.pts[0][0]).toFixed(1)} 0L${path(p.pts)}L${X(p.pts[p.pts.length - 1][0]).toFixed(1)} 0Z`).join(''), fill: TINT[state], 'fill-opacity': isPaper() ? 0.27 : 0.36 }, g);
       if (b.strip != null) area.dataset.strip = b.strip; else area.dataset.code = b.Code;
     }
     const line = el('g', { transform: at, opacity: faint ? 0.12 : 0.95 }, gLine);
@@ -108,7 +108,7 @@ export function createPlan(host, { onPick, onHover }) {
       let d = 'M' + p.map(([x, y]) => `${x} ${-y}`).join('L') + 'Z';
       for (const h of s.Openings || []) { const hp = pts(h); if (hp.length >= 3) d += 'M' + hp.map(([x, y]) => `${x} ${-y}`).join('L') + 'Z'; }
       const own = data.partMode === 'slab' ? data.paint(s) : null, on = picked('slab', i);
-      const shape = el('path', { d, 'fill-rule': 'evenodd', fill: own ? own.color : on && isPaper() ? '#a9bfe3' : tone('#2a4a7a'), 'fill-opacity': own ? (own.off ? 0.05 : on ? 0.75 : 0.42) : on ? 0.5 : 0.16, stroke: on ? tone('#7df3ff') : own ? own.color : isPaper() ? '#9db3da' : tone('#4f78b8'), 'stroke-opacity': on || isPaper() ? 1 : own ? (own.off ? 0.15 : 0.9) : 0.45, 'stroke-width': on ? 3 : 1, 'vector-effect': 'non-scaling-stroke' }, gSlab);
+      const shape = el('path', { d, 'fill-rule': 'evenodd', fill: own ? own.color : on && isPaper() ? '#a9bfe3' : tone('#2a4a7a'), 'fill-opacity': own ? (own.off ? 0.05 : on ? 0.75 : isPaper() ? 0.42 : 0.6) : on ? 0.5 : 0.16, stroke: on ? tone('#7df3ff') : own ? own.color : isPaper() ? '#9db3da' : tone('#4f78b8'), 'stroke-opacity': on || isPaper() ? 1 : own ? (own.off ? 0.15 : 0.9) : 0.45, 'stroke-width': on ? 3 : 1, 'vector-effect': 'non-scaling-stroke' }, gSlab);
       if (s.Simulated) shape.setAttribute('stroke-dasharray', '3 4'); // drawn in dcviet, not in ETABS yet
       open(shape, 'slab', i);
       if (own && !own.off) { const h = heart(p); mark(data.partNote('slab', s), h.x, -h.y, h.room * 0.9, tone('#ffffff')); }
@@ -120,7 +120,7 @@ export function createPlan(host, { onPick, onHover }) {
       const g = el('g', { transform: `translate(${x1} ${y1}) rotate(${(Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI})`, style: 'cursor:pointer' }, gBeam);
       const c = data.colors?.[b.Code] || COLORS[stateOf(b.Overall)] || COLORS.notcalculated;
       if (data.dim?.has(b.Code)) g.setAttribute('opacity', 0.15); else if (data.partMode) g.setAttribute('opacity', data.partMode === 'slab' ? 0.35 : 0.5);
-      const r = el('rect', { x: 0, y: -w / 2, width: len, height: w, fill: c, 'fill-opacity': 0.3, stroke: c, 'stroke-width': 1.6, 'vector-effect': 'non-scaling-stroke' }, g);
+      const r = el('rect', { x: 0, y: -w / 2, width: len, height: w, fill: c, 'fill-opacity': isPaper() ? 0.3 : 0.42, stroke: c, 'stroke-width': 1.6, 'vector-effect': 'non-scaling-stroke' }, g);
       g.dataset.code = b.Code; r.dataset.code = b.Code; beamEls.push({ r, code: b.Code, c, b });
       all.push([x1, y1], [x2, y2]);
       if (data.partMode) continue; // the columns, walls or slabs are in front: the names of the beams are under the mouse
@@ -223,7 +223,7 @@ export function createPlan(host, { onPick, onHover }) {
     const t0 = performance.now(), run = (t) => { const p = Math.min(1, Math.max(0, (t - t0) / 650)), e = 1 - Math.pow(1 - p, 4); vb = from.map((v, i) => v + (to[i] - v) * e); if (p >= 1) fit(); setVb(); if (p < 1) glide = requestAnimationFrame(run); };
     vb = from; glide = requestAnimationFrame(run);
   }
-  function select(code) { for (const e of beamEls) { const on = code && e.code === code; e.r.setAttribute('fill-opacity', on ? 0.75 : 0.3); e.r.setAttribute('stroke-width', on ? 3.2 : 1.6); if (isPaper()) for (const k of ['fill', 'stroke']) e.r.setAttribute(k, on ? tone('#7df3ff') : e.c); } }
+  function select(code) { for (const e of beamEls) { const on = code && e.code === code; e.r.setAttribute('fill-opacity', on ? 0.75 : isPaper() ? 0.3 : 0.42); e.r.setAttribute('stroke-width', on ? 3.2 : 1.6); for (const k of isPaper() ? ['fill', 'stroke'] : ['stroke']) e.r.setAttribute(k, on ? tone('#7df3ff') : e.c); } }
 
   svg.addEventListener('wheel', (ev) => {
     ev.preventDefault(); if (!vb) return; cancelAnimationFrame(glide);
