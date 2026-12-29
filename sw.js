@@ -1,6 +1,6 @@
 // Keeps the page's own files on the device, so that it opens without a network. Registered only on a plain web host (offline.js), never on the page of a running dcviet.
 // The two lines below are filled in when the page is published (dang-trang.ps1): BUILD names this set of files, FILES holds the SHA-256 of each one. Empty = keep nothing.
-const BUILD = '3879d25aa57c';
+const BUILD = '306bcef8ddbe';
 const FILES = {
   '404.html': '668d3e6aa29d426ca3e386c9356a3fe58e9e00d299bd84851932d7da63813d9d',
   'account.js': '94c8f2621df1955acd5fa228c1beed286c728f07bcf58ac6530b50d43c45dd81',
@@ -13,7 +13,7 @@ const FILES = {
   'anh-kiem-tra.webp': '9d4ca9383803f5ca2d5bd44d8a4e0e2d871e5d27b0b2554b5bbdf61247049dca',
   'anh-mat-bang.webp': '554679f2fb5359a8576e2965bb4f481979af841bcb8857a646a9640a0b443221',
   'anh-thep-3d.webp': '62f20e3fb3c5b57010b52b63caa849ed0c02b76373ec94d78642580e116c57a9',
-  'app.js': '6e96d4cbb90ea095963622c86f6a49116419a9fa1bd5a809671ffdcd74f78e7e',
+  'app.js': '44512693748cd124ff3f61c59a50f2ff3edba6b6454fd407b0437ce0e7f434ea',
   'beamwin.js': 'c835d563170c5df9d479c9b36e34aa291a3aa42d7dbe3ed015fa7ff1f7ae8f9b',
   'cage3d.js': '0fe6658cf395d08dbc04e2732ddb709844cb9d8d318acb41421ea3c1d6e253e3',
   'demo-bars.js': '76895afe720ee29821980079cf9e4ec662329158afc6f527bfc3d517073ee65d',
@@ -29,7 +29,7 @@ const FILES = {
   'icons/app-touch-180.png': '0b068d8cbe875e0e2bd34f97b45514d0c9841034c5f911913e0d14b498b7084e',
   'index.html': '34910bdc98be63bdeaa7388631844780dd6b2c290291d2f86ecf30b1ea2ee589',
   'intro.js': '75ad77c22d933c9eefb7d984160697c40a3ac30f9deb2847605ca74a621c5e98',
-  'layers.js': '790db59604b8848529e3b880ab3728326abdf72160960c8d82b9e850958085ac',
+  'layers.js': 'ffaf4a5921d58a258733d7e1db281718d9689084bf7a7c52c78b9b64466bb8a4',
   'manage.js': '9ae6c07226a2613e7c9a302825729f79e0e76a29f29b14220f66808fd9b3beef',
   'manifest.webmanifest': '401c64992627d96ceb81b3b4d23889711cced00de2b11429802bbc139959dc3f',
   'nav.js': '1fe5b8ce2762f5fabe4fac0caa0aee8944f1fa84868102fb262fdb34f8040b64',
@@ -40,11 +40,11 @@ const FILES = {
   'paper3d.js': '930502740c6fcb2a35f65a966c81abea1e3ded31728c912adf93e5df3ce0da0e',
   'paper-view.css': '4403436ba8f66b1aec088d4b904356e251805d42952dcf4b9fa1e0a207930589',
   'part-forces.js': 'a4e3d55a781f210ed139f900c693a0c87b308a57f14f999ff9041cd014383902',
-  'parts.js': '7706325b170d2813897ddb4c9bacda8a8842b1a7958bc9070f34023ba034c5c8',
+  'parts.js': '15070909fab693de4cf0b8446deafc2ee2d6de27cfde72a74346d616ae1eaf66',
   'phong/cascadia-mono-latin.woff2': '63c934c2c9c87115caf5ab65bae2fa5f63d18a76b0010a8dac6efda993847c13',
   'phong/cascadia-mono-vietnamese.woff2': '78f33360d63b1725bcc7d398e268d1660dafec0bb55610cea7b70531cff78d18',
   'phong/LICENSE': '82c05d6c53dfa0c9025985c19e371810020b74ed2c61d51d370f2a8ab2506d52',
-  'plan2d.js': 'e7599ebe02d82e95cc060b6a15bc87fac01754fbb1c219fe9eb9916e0d77b664',
+  'plan2d.js': '74a77e8631e77a93f1bae5421a79af2777a5f50bada0307099f262b2dd53ce63',
   'report-rules.js': '67040c51c9cccea25a9a51cceb59f28f44b68a667b8ce2dfbdf5b8bb5f3079ce',
   'reports.css': '3c941ffb4bfaa0c4e16e23e34100b3cefdd766e2f7c03bd7493b6c48eeabb326',
   'reports.js': 'b335ceefb384a9b86f338dee0ea49af2fd7fa1444615dd122cf364299246b5cd',
@@ -64,7 +64,7 @@ const FILES = {
   'vendor/three/three.core.js': '613e370f76638fdef83926642bf256dc9615684922de1ce1f63a8583e5d78578',
   'vendor/three/three.module.js': '104f56145899722094556490d787aae0617cc2fc3382f31df02d724ea1aee341',
   'vert-steel.js': '5e5bb9e31832e27400d9fabe8614e921f5a690da386c64b09cd182f4b1f70ab8',
-  'view3d.js': 'ff572e3bbadb86032ad2c97cc316b4134fe1c84bc5c18784e7a9c2a699aa6c6d',
+  'view3d.js': '007188a7581d24ac63106017d0c115d2fed898f650344b689e01be8f669c0c35',
 };
 // The browser storage is shared with every other site of the same address: only caches of this name are ever touched.
 const PREFIX = 'dcviet-xem-', NAME = PREFIX + BUILD;

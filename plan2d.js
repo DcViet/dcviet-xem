@@ -94,7 +94,7 @@ export function createPlan(host, { onPick, onHover }) {
     mark(`${c.name} · ${c.main}`, ...side(-1), c.Lx * 1.05, c.color, flat, -70, 36); mark(c.tie, ...side(1), c.Lx, quiet, flat, 230, 30);
   }
 
-  /** data: { flagged(mode, element): carries a report that waits, beams, verts: columns and walls, slabs, partMode: '' | 'vert' | 'slab', paint(part) → { color, off }, partNote(mode, part), part: the picked { mode, i }, partsOpen: whether they can be picked, marks: part → the size of its force, strips: the design strips with their diagrams (part-forces.js), rebars: the additional slab steel (slab-steel.js), cages: the sections of the columns and walls (vert-steel.js) }, selCode: code of the selected beam */
+  /** data: { flagged(mode, element): carries a report that waits, beams, verts: columns and walls, slabs, partMode: '' | 'vert' | 'slab', paint(part) → { color, off }, partNote(mode, part), part: the picked { mode, i }, partsOpen: whether they can be picked, marks: part → the size of its force, strips: the design strips with their diagrams (part-forces.js), rebars: the additional slab steel (slab-steel.js), cages: the sections of the columns and walls (vert-steel.js) }, beamNotes: code → what stands below that beam }, selCode: code of the selected beam */
   function setData(data, selCode) {
     svg.replaceChildren(); beamEls = []; notes = []; values = []; noteScale = 0; if (data.reframe) cancelAnimationFrame(glide); // a redraw of the same story must not stop a glide halfway
     const all = [];
@@ -143,6 +143,7 @@ export function createPlan(host, { onPick, onHover }) {
       const st = data.steel?.[b.Code], title = data.nameOf ? data.nameOf(b.Code) : b.Code || '';
       if (data.axisLabels?.[b.Code]) note(len / 2, -1, 190, 9, [[-60, data.axisLabels[b.Code]]]);
       else if (!st) note(len / 2, -1, 220, 8.5, [[-60, title]], len);
+      if (data.beamNotes?.[b.Code]) note(len / 2, 1, 200, 8.5, [[200, data.beamNotes[b.Code], c, true]], len);
       if (st && data.steelCodes?.has(b.Code)) {
         // Three positions Trái · Giữa · Phải at 1/6, 1/2, 5/6 of the length from end I (spec PDO-R31 a): top lines on the screen-upper side, bottom lines and the stirrup on the lower side.
         const size = 150, step = 190, room = len / 3;

@@ -37,21 +37,21 @@ export function createView3d(host, { onPick, onHover }) {
   let curtains = [], labels = [];
   let cages = [], barHover = null, glide = null, lit = null, home = null;
   const show = { concrete: 'soft', Top: true, Bottom: true, Side: true, ClosedTie: true, CrossTie: true };
-  let parts = [], quietBeams = false, pickedPart = null;
+  let parts = [], quietBeams = false, compared = false, pickedPart = null;
   let picks = [], hovered = null, selectedKey = null, framed = null, running = false, raf = 0;
   const ray = new THREE.Raycaster(), pointer = new THREE.Vector2();
 
   const dispose = (g) => { g.traverse((o) => { o.geometry?.dispose?.(); if (o.material) [].concat(o.material).forEach((m) => m.dispose()); o.isInstancedMesh && o.dispose(); }); g.clear(); };
   function clear() { dispose(root); picks = []; parts = []; hovered = null; }
 
-  function beamMesh(b, story, faded) {
+  function beamMesh(b, story, faded, own) {
     const s = toScene(b.StartX, b.StartY, b.StartZ), e = toScene(b.EndX, b.EndY, b.EndZ);
     const dir = e.clone().sub(s), len = dir.length();
     if (len < 1e-6) return null;
     const h = b.Height * M, w = b.Width * M;
     const state = String(typeof b.Overall === 'string' ? b.Overall : ['notcalculated', 'incomplete', 'passed', 'failed', 'stale'][b.Overall]).toLowerCase();
-    const color = faded && quietBeams && !isPaper() ? tone(0x5f7596) : COLORS[state] ?? COLORS.notcalculated; // dark: behind the slabs or the columns the other stories have no colour
-    const mat = new THREE.MeshStandardMaterial({ color, ...finish(0.35, 0.25), emissive: color, emissiveIntensity: glow(faded ? 0.04 : 0.28), transparent: true, opacity: faded ? 0.18 : 0.96 });
+    const color = own ? new THREE.Color(own.color).getHex() : faded && (compared || (quietBeams && !isPaper())) ? tone(0x5f7596) : COLORS[state] ?? COLORS.notcalculated; // dark: behind the slabs or the columns the other stories have no colour; nor beside a comparison, where the colours of the checks would be read as its own
+    const mat = new THREE.MeshStandardMaterial({ color, ...finish(0.35, 0.25), emissive: color, emissiveIntensity: glow(faded ? 0.04 : 0.28), transparent: true, opacity: faded ? 0.18 : own?.off ? 0.12 : 0.96 });
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(len, h, w), mat);
     // Vertical position by the ETABS cardinal point; without it the line is taken as top centre (ETABS default). Horizontal offsets and end offsets are not applied. Not verified against a real model.
     const cp = b.CardinalPoint, up = cp >= 1 && cp <= 3 ? h / 2 : (cp >= 4 && cp <= 6) || cp === 10 || cp === 11 ? 0 : -h / 2;
@@ -97,14 +97,14 @@ export function createView3d(host, { onPick, onHover }) {
     return mesh;
   }
 
-  /** stories: [{ name, elevation, beams, slabs, verticals }]; paint: { mode: 'vert' | 'slab', of(part) → { color, off } } when the columns and walls, or the slabs, of the story are in front. */
+  /** stories: [{ name, elevation, beams, slabs, verticals }]; paint: { mode: 'vert' | 'slab' | 'beam', of(part) → { color, off } } when the columns and walls, or the slabs, of the story are in front, or its beams are compared with Revit. */
   function setData(stories, activeStory, paint) {
-    clear(); quietBeams = !!paint;
+    clear(); quietBeams = !!paint && paint.mode !== 'beam'; compared = paint?.mode === 'beam';
     const own = (mode, x, faded) => (!faded && paint?.mode === mode ? paint.of(x) : null), take = (m, mode, i, faded) => { if (!m) return null; root.add(m); if (!faded) { m.userData.part = { mode, i }; parts.push(m); } return m; };
     const box = new THREE.Box3(), active = new THREE.Box3(); // the whole model, and the story shown
     for (const st of stories) {
       const faded = !!activeStory && st.name !== activeStory;
-      for (const b of st.beams || []) { const m = beamMesh(b, st.name, faded); if (m) { root.add(m); picks.push(m); box.expandByObject(m); if (!faded) active.expandByObject(m); } }
+      for (const b of st.beams || []) { const m = beamMesh(b, st.name, faded, own('beam', b, faded)); if (m) { root.add(m); picks.push(m); box.expandByObject(m); if (!faded) active.expandByObject(m); } }
       (st.verticals || []).forEach((v, i) => { const m = take(verticalMesh(v, faded, own('vert', v, faded)), 'vert', i, faded); if (m) { box.expandByObject(m); if (!faded) active.expandByObject(m); } });
       (st.slabs || []).forEach((sl, i) => { const m = take(slabMesh(sl, sl.ElevationMm ?? st.elevation ?? 0, faded, own('slab', sl, faded)), 'slab', i, faded); if (m && !(st.beams || []).length) { box.expandByObject(m); active.expandByObject(m); } });
     }

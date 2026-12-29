@@ -10,6 +10,7 @@ export const OBJECTS = {
   beam: { name: 'Dầm', layers: [
     { k: 'info', name: (view) => (view === '3d' ? 'Khối dầm' : 'Mã dầm'), long: 'mã dầm' },
     { k: 'steel', name: 'Thép', long: 'thép trên mặt bằng', part: 'thep', views: ['map'] },
+    { k: 'compare', name: 'So với Revit', long: 'so với Revit', part: 'noiBo', compares: true },
     force('M'), force('V'), force('T')] },
   vert: { name: 'Cột, vách', layers: [{ k: 'size', name: 'Tiết diện', long: 'tiết diện' }, { k: 'steel', name: 'Thép', long: 'thép cột, vách', part: 'thep', steel: true }, { k: 'compare', name: 'So với Revit', long: 'so với Revit', part: 'noiBo', compares: true }, ...forcesOf('vert')] },
   slab: { name: 'Sàn', layers: [{ k: 'size', name: 'Bề dày', long: 'bề dày, diện tích' }, { k: 'steel', name: 'Thép', long: 'thép gia cường sàn', part: 'thep', forces: true }, { k: 'compare', name: 'So với Revit', long: 'so với Revit', part: 'noiBo', compares: true }, ...forcesOf('slab')] },
