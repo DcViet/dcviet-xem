@@ -1,6 +1,6 @@
 // Keeps the page's own files on the device, so that it opens without a network. Registered only on a plain web host (offline.js), never on the page of a running dcviet.
 // The two lines below are filled in when the page is published (dang-trang.ps1): BUILD names this set of files, FILES holds the SHA-256 of each one. Empty = keep nothing.
-const BUILD = 'f0cad7f21531';
+const BUILD = 'be3ddaece9d9';
 const FILES = {
   '404.html': '668d3e6aa29d426ca3e386c9356a3fe58e9e00d299bd84851932d7da63813d9d',
   'account.js': '94c8f2621df1955acd5fa228c1beed286c728f07bcf58ac6530b50d43c45dd81',
@@ -52,7 +52,7 @@ const FILES = {
   'sample-line.js': 'ad146244bdd3c868a0bbc1e04fb63f1739f96cd1ccb1c2975cd0ae07df7a078e',
   'share.js': '3fd25480c4d8c4dc9fbb286fe0fc0bda1f2ed9ca565a579d4b340a2c2f10a68f',
   'site.css': 'de9b88df8682e891be8ca3dd75974af75778266a588bb563fc22348d35217973',
-  'site.js': '6f112e11e933ebb8242131998c6630e7aaf65c55f5c036f29eed133f9bb8322e',
+  'site.js': 'd17c4092ed7fa05d41dece70fe38ed49edf97fcd57f34540c91b562882c9f6ff',
   'site-info.js': '831b28894bf44a23f21a8f4377ca04605140de3d23d4af94ee12270f5657e637',
   'slab-steel.js': '3281064786dc778b327c4778aa6dfdb923b2059d89dc5843b8e594f1d30ccfbd',
   'steps.js': 'e244b2d1f70dc6ed301f926091d8cc74bcce6ce9bc2e1fe2b93150964c760128',
