@@ -1,5 +1,6 @@
 // Columns, walls and slabs of a story, and its beams beside Revit: how they are named, grouped, coloured and written in the card. Display only: sizes, levels, areas and the comparison with Revit are what dcviet
 // returned (vertical__geometry, slabs__geometry, beam__geometry); this page counts and adds them up, and measures the length of a wall or a beam between the two ends given.
+import { piecesOf, sizeOfBeam } from './steps.js';
 import { tone, isLight } from './theme.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (v, digits = 0) => Number(v || 0).toLocaleString('vi-VN', { maximumFractionDigits: digits });
@@ -51,9 +52,9 @@ export const tipOfPart = (mode, x) => (mode === 'slab' ? ['Sàn ' + (x.Name || '
 const side = (v) => num(v, 1).replaceAll('.', ''), sizeText = (b, h) => (b && h ? side(b) + '×' + side(h) : null);
 /** What stands under the name of a beam that differs: dcviet ≠ Revit. */
 export const noteOfBeam = (b) => (b.Compare === 'Differs' ? `${sizeText(b.Width, b.Height)} ≠ ${sizeText(b.RevitWidth, b.RevitHeight)}` : '');
-export const tipOfBeam = (b) => [sizeText(b.Width, b.Height), compareOf('beam', b)[1], b.Compare === 'Differs' && 'Revit ' + sizeText(b.RevitWidth, b.RevitHeight)].filter(Boolean).join(' · ');
+export const tipOfBeam = (b) => [sizeOfBeam(b), compareOf('beam', b)[1], b.Compare === 'Differs' && 'Revit ' + sizeText(b.RevitWidth, b.RevitHeight)].filter(Boolean).join(' · ');
 /** The rows of the picked beam (its beam__geometry line) about Revit; name: its Mark. */
-export const beamAgainstRevit = (b, name) => (b?.Compare ? '<div class="sect">So với Revit</div>' + kv('Kết quả', compareOf('beam', b)[1]) + kv('b × h DCFrame', sizeText(b.Width, b.Height)) + kv('b × h Revit', sizeText(b.RevitWidth, b.RevitHeight)) + kv('Loại dầm Revit', b.RevitSection) + (b.Compare === 'NotLinked' ? '' : kv('Tên Revit', name)) : '');
+export const beamAgainstRevit = (b, name) => (b?.Compare ? '<div class="sect">So với Revit</div>' + kv('Kết quả', compareOf('beam', b)[1]) + kv('b × h DCFrame', piecesOf(b) ? sizeOfBeam(b) : sizeText(b.Width, b.Height)) + kv('b × h Revit', sizeText(b.RevitWidth, b.RevitHeight)) + kv('Loại dầm Revit', b.RevitSection) + (b.Compare === 'NotLinked' ? '' : kv('Tên Revit', name)) : '');
 
 /** The card of the picked part. compare: whether this reader is given the comparison with Revit. */
 export function partCard(mode, x, compare) {

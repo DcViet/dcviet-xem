@@ -2,6 +2,8 @@
 // ETABS (x, y) -> SVG (x, -y) so that +Y points up the screen. Zoom with the wheel, pan by dragging, click a beam to select it.
 import { TINT, CURVE, fmt } from './forces.js';
 import { isPaper, tone, tinted } from './theme.js';
+import { bender } from './curves.js';
+import { piecesOf, sizeOfBeam, stepsOf } from './steps.js';
 const NS = 'http://www.w3.org/2000/svg';
 const COLORS = tinted({ passed: '#32f0a4', failed: '#ff5468', stale: '#ffb340', incomplete: '#ffb340', notcalculated: '#6b7789', plain: '#5b9bd5' }); // plain: this reader is not given the check results
 const el = (name, attrs = {}, parent) => { const e = document.createElementNS(NS, name); for (const k in attrs) e.setAttribute(k, attrs[k]); parent?.appendChild(e); return e; };
@@ -116,11 +118,16 @@ export function createPlan(host, { onPick, onHover }) {
     }
     for (const b of data.beams || []) {
       const x1 = b.StartX, y1 = -b.StartY, x2 = b.EndX, y2 = -b.EndY, len = Math.hypot(x2 - x1, y2 - y1); if (len < 1) continue;
-      const w = Math.max(b.Width || 300, 120);
+      const pieces = piecesOf(b), w = Math.max(pieces ? Math.max(...pieces.map((p) => p.Width)) : b.Width || 300, 120);
       const g = el('g', { transform: `translate(${x1} ${y1}) rotate(${(Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI})`, style: 'cursor:pointer' }, gBeam);
       const c = data.colors?.[b.Code] || COLORS[stateOf(b.Overall)] || COLORS.notcalculated;
       if (data.dim?.has(b.Code)) g.setAttribute('opacity', 0.15); else if (data.partMode) g.setAttribute('opacity', data.partMode === 'slab' ? 0.35 : 0.5);
-      const r = el('rect', { x: 0, y: -w / 2, width: len, height: w, fill: c, 'fill-opacity': isPaper() ? 0.3 : 0.42, stroke: c, 'stroke-width': 1.6, 'vector-effect': 'non-scaling-stroke' }, g);
+      // Along its arc when asked: the same frame, x from I to J, y to the right.
+      const curve = data.curves?.get(b.Code), bend = curve && bender(curve), n = curve && Math.max(2, Math.ceil(curve.angle / 0.052)), edge = (y) => Array.from({ length: n + 1 }, (_, i) => { const p = bend((curve.len * i) / n, y); return p.x.toFixed(1) + ' ' + p.y.toFixed(1); });
+      const wide = !curve && pieces && new Set(pieces.map((p) => p.Width)).size > 1, side = (k) => pieces.flatMap((p) => [`${p.From} ${(k * p.Width) / 2}`, `${p.To} ${(k * p.Width) / 2}`]);
+      const r = el(curve || wide ? 'path' : 'rect', { ...(wide ? { d: 'M' + [...side(-1), ...side(1).reverse()].join('L') + 'Z' } : curve ? { d: 'M' + [...edge(-w / 2), ...edge(w / 2).reverse()].join('L') + 'Z' } : { x: 0, y: -w / 2, width: len, height: w }), fill: c, 'fill-opacity': isPaper() ? 0.3 : 0.42, stroke: c, 'stroke-width': 1.6, 'vector-effect': 'non-scaling-stroke' }, g);
+      // A step of the top face is a line across the beam, a step of the underside alone is dashed: it is not seen from above.
+      if (!curve) for (const s of stepsOf(b)) el('path', { d: `M${s.x} ${-w / 2}V${w / 2}`, stroke: c, 'stroke-width': 2.4, 'vector-effect': 'non-scaling-stroke', 'pointer-events': 'none', ...(Math.abs(s.top) > 1 ? {} : { 'stroke-dasharray': '3 3' }) }, g);
       g.dataset.code = b.Code; r.dataset.code = b.Code; beamEls.push({ r, code: b.Code, c, b });
       all.push([x1, y1], [x2, y2]);
       if (data.partMode) continue; // the columns, walls or slabs are in front: the names of the beams are under the mouse
@@ -252,7 +259,7 @@ export function createPlan(host, { onPick, onHover }) {
     }
     const code = ev.target?.dataset?.code, strip = stripAt(ev.target); const e = strip != null ? { b: strips.find((s) => s.strip === strip) } : beamEls.find((x) => x.code === code);
     const at = () => { const r = svg.getBoundingClientRect(), x = vb[0] + ((ev.clientX - r.left) / r.width) * vb[2], y = -(vb[1] + ((ev.clientY - r.top) / r.height) * vb[3]), dx = e.b.EndX - e.b.StartX, dy = e.b.EndY - e.b.StartY; return Math.min(1, Math.max(0, ((x - e.b.StartX) * dx + (y - e.b.StartY) * dy) / (dx * dx + dy * dy))); };
-    onHover?.(strip != null ? { strip, along: at(), x: ev.clientX, y: ev.clientY } : e ? { along: at(), code: e.code, section: `${e.b.Width}×${e.b.Height}`, state: stateOf(e.b.Overall), x: ev.clientX, y: ev.clientY } : partAt(ev.target) ? { part: partAt(ev.target), x: ev.clientX, y: ev.clientY } : null);
+    onHover?.(strip != null ? { strip, along: at(), x: ev.clientX, y: ev.clientY } : e ? { along: at(), code: e.code, section: sizeOfBeam(e.b), state: stateOf(e.b.Overall), x: ev.clientX, y: ev.clientY } : partAt(ev.target) ? { part: partAt(ev.target), x: ev.clientX, y: ev.clientY } : null);
   });
   svg.addEventListener('pointercancel', (ev) => { lift(ev); dragging = null; });
   svg.addEventListener('pointerup', (ev) => { lift(ev); svg.style.cursor = 'grab'; const was = dragging; dragging = null; if (was && !moved) onPick?.(was.code, was.part, was.strip); });

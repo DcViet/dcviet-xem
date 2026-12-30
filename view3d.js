@@ -2,7 +2,9 @@
 // check state as the map. Nothing here calculates engineering values.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import { buildCage, setText, tube } from './cage3d.js';
+import { bentBox, buildCage, setText, solidOf, tube } from './cage3d.js';
+import { bender } from './curves.js';
+import { boxesOf, piecesOf, sizeOfBeam } from './steps.js';
 import { TINT, CURVE, fmt } from './forces.js';
 import { tone, tinted, isLight, isPaper } from './theme.js';
 
@@ -44,22 +46,24 @@ export function createView3d(host, { onPick, onHover }) {
   const dispose = (g) => { g.traverse((o) => { o.geometry?.dispose?.(); if (o.material) [].concat(o.material).forEach((m) => m.dispose()); o.isInstancedMesh && o.dispose(); }); g.clear(); };
   function clear() { dispose(root); picks = []; parts = []; hovered = null; }
 
-  function beamMesh(b, story, faded, own) {
+  /** curve: a value of curvesOf (curves.js), and the box follows its arc; null = straight. */
+  function beamMesh(b, story, faded, own, curve = null) {
     const s = toScene(b.StartX, b.StartY, b.StartZ), e = toScene(b.EndX, b.EndY, b.EndZ);
     const dir = e.clone().sub(s), len = dir.length();
     if (len < 1e-6) return null;
-    const h = b.Height * M, w = b.Width * M;
+    const boxes = !curve && piecesOf(b) && boxesOf(b), low = boxes && Math.min(...boxes.map((p) => p.Z0)), h = boxes ? -low * M : b.Height * M, w = b.Width * M; // a stepped beam: from its highest top to its lowest bottom
     const state = String(typeof b.Overall === 'string' ? b.Overall : ['notcalculated', 'incomplete', 'passed', 'failed', 'stale'][b.Overall]).toLowerCase();
     const color = own ? new THREE.Color(own.color).getHex() : faded && (compared || (quietBeams && !isPaper())) ? tone(0x5f7596) : COLORS[state] ?? COLORS.notcalculated; // dark: behind the slabs or the columns the other stories have no colour; nor beside a comparison, where the colours of the checks would be read as its own
     const mat = new THREE.MeshStandardMaterial({ color, ...finish(0.35, 0.25), emissive: color, emissiveIntensity: glow(faded ? 0.04 : 0.28), transparent: true, opacity: faded ? 0.18 : own?.off ? 0.12 : 0.96 });
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(len, h, w), mat);
+    const bend = curve && bender(curve), bent = bend && bentBox(0, curve.len, -b.Width / 2, b.Width / 2, -h / 2, h / 2, curve.angle, (X, Y) => { const p = bend(X, Y); return { x: (p.x - curve.len / 2) * M, y: p.y * M }; });
+    const mesh = new THREE.Mesh(bent ? bent.body : boxes ? solidOf(boxes, (len / M) / 2, 0, low / 2) : new THREE.BoxGeometry(len, h, w), mat);
     // Vertical position by the ETABS cardinal point; without it the line is taken as top centre (ETABS default). Horizontal offsets and end offsets are not applied. Not verified against a real model.
     const cp = b.CardinalPoint, up = cp >= 1 && cp <= 3 ? h / 2 : (cp >= 4 && cp <= 6) || cp === 10 || cp === 11 ? 0 : -h / 2;
     mesh.position.copy(s.clone().add(e).multiplyScalar(0.5)).add(new THREE.Vector3(0, up, 0));
     mesh.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir.normalize());
-    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: tone(0xdff4ff), transparent: true, opacity: faded ? ink(0.1, 0.22) : ink(0.55) }));
+    const edges = new THREE.LineSegments(bent ? bent.edges : new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: tone(0xdff4ff), transparent: true, opacity: faded ? ink(0.1, 0.22) : ink(0.55) }));
     mesh.add(edges);
-    mesh.userData = { a: s, b: e, story, code: b.Code, section: `${b.Width}×${b.Height}`, state, baseColor: color, faded };
+    mesh.userData = { a: s, b: e, story, code: b.Code, section: sizeOfBeam(b), state, baseColor: color, faded };
     return mesh;
   }
 
@@ -97,14 +101,14 @@ export function createView3d(host, { onPick, onHover }) {
     return mesh;
   }
 
-  /** stories: [{ name, elevation, beams, slabs, verticals }]; paint: { mode: 'vert' | 'slab' | 'beam', of(part) → { color, off } } when the columns and walls, or the slabs, of the story are in front, or its beams are compared with Revit. */
+  /** stories: [{ name, elevation, beams, curves: the beams drawn along their arc (curves.js) or null, slabs, verticals }]; paint: { mode: 'vert' | 'slab' | 'beam', of(part) → { color, off } } when the columns and walls, or the slabs, of the story are in front, or its beams are compared with Revit. */
   function setData(stories, activeStory, paint) {
     clear(); quietBeams = !!paint && paint.mode !== 'beam'; compared = paint?.mode === 'beam';
     const own = (mode, x, faded) => (!faded && paint?.mode === mode ? paint.of(x) : null), take = (m, mode, i, faded) => { if (!m) return null; root.add(m); if (!faded) { m.userData.part = { mode, i }; parts.push(m); } return m; };
     const box = new THREE.Box3(), active = new THREE.Box3(); // the whole model, and the story shown
     for (const st of stories) {
       const faded = !!activeStory && st.name !== activeStory;
-      for (const b of st.beams || []) { const m = beamMesh(b, st.name, faded, own('beam', b, faded)); if (m) { root.add(m); picks.push(m); box.expandByObject(m); if (!faded) active.expandByObject(m); } }
+      for (const b of st.beams || []) { const m = beamMesh(b, st.name, faded, own('beam', b, faded), st.curves?.get(b.Code)); if (m) { root.add(m); picks.push(m); box.expandByObject(m); if (!faded) active.expandByObject(m); } }
       (st.verticals || []).forEach((v, i) => { const m = take(verticalMesh(v, faded, own('vert', v, faded)), 'vert', i, faded); if (m) { box.expandByObject(m); if (!faded) active.expandByObject(m); } });
       (st.slabs || []).forEach((sl, i) => { const m = take(slabMesh(sl, sl.ElevationMm ?? st.elevation ?? 0, faded, own('slab', sl, faded)), 'slab', i, faded); if (m && !(st.beams || []).length) { box.expandByObject(m); active.expandByObject(m); } });
     }
@@ -127,7 +131,7 @@ export function createView3d(host, { onPick, onHover }) {
   }
 
   // ---- the bars of the picked beam(s) ----
-  /** list: [{ story, geo: beam__geometry line, line: beam__rebar-model line }] or empty; focusOn: codes the camera glides to, null = the camera stays. */
+  /** list: [{ story, geo: beam__geometry line, line: beam__rebar-model line, curve: its arc or null }] or empty; focusOn: codes the camera glides to, null = the camera stays. */
   function setDetail(list, focusOn) {
     const had = cages.length > 0;
     dispose(detail); cages = []; barHover = null; lit = null;
@@ -138,8 +142,9 @@ export function createView3d(host, { onPick, onHover }) {
       if (!body) continue;
       u.normalize();
       const right = new THREE.Vector3().crossVectors(u, new THREE.Vector3(0, 1, 0)).normalize(), up = new THREE.Vector3().crossVectors(right, u);
-      const cage = buildCage(d.line);
-      cage.group.position.copy(body.position); cage.group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(u, up, right));
+      const cage = buildCage(d.line, d.curve);
+      cage.group.position.copy(body.position); if (!d.curve) cage.group.position.addScaledVector(u, cage.middle * M - s.distanceTo(e) / 2); // X of the bars is measured from end I, and the concrete between two supports is seldom in the middle
+      cage.group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(u, up, right));
       if (!focusOn || focusOn.has(d.geo.Code)) { box.expandByObject(body); along = along || u; }
       body.geometry.dispose(); body.material.dispose();
       cage.key = d.story + '\u0000' + d.geo.Code; cage.story = d.story; cage.code = d.geo.Code;
@@ -176,7 +181,7 @@ export function createView3d(host, { onPick, onHover }) {
       // An unseen sheet as high as the diagram: what the mouse meets, so that a value can be read anywhere on it.
       const hi = Math.max(0, ...d.hi), lo = Math.min(0, ...d.lo), sheet = new THREE.Mesh(new THREE.PlaneGeometry(len, Math.max(0.05, (hi - lo) * k)), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
       sheet.position.copy(at(d.L / 2, (hi + lo) / 2)); sheet.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), new THREE.Vector3(u.x, 0, u.z).normalize()); sheet.visible = false; sheet.updateMatrixWorld();
-      sheet.userData = { a, b, story, code: geo.Code, section: `${geo.Width}×${geo.Height}`, state: body.userData.state }; forces.add(sheet); curtains.push(sheet);
+      sheet.userData = { a, b, story, code: geo.Code, section: sizeOfBeam(geo), state: body.userData.state }; forces.add(sheet); curtains.push(sheet);
       for (const [s, v] of d.tops) labels.push({ v, text: fmt(v), pos: at(s, v), a, b, sign: Math.sign(v), inward: s < d.L * 0.12 ? 1 : s > d.L * 0.88 ? -1 : 0 });
     }
     for (const state in areas) {

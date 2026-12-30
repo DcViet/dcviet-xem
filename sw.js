@@ -1,6 +1,6 @@
 // Keeps the page's own files on the device, so that it opens without a network. Registered only on a plain web host (offline.js), never on the page of a running dcviet.
 // The two lines below are filled in when the page is published (dang-trang.ps1): BUILD names this set of files, FILES holds the SHA-256 of each one. Empty = keep nothing.
-const BUILD = '306bcef8ddbe';
+const BUILD = 'f0cad7f21531';
 const FILES = {
   '404.html': '668d3e6aa29d426ca3e386c9356a3fe58e9e00d299bd84851932d7da63813d9d',
   'account.js': '94c8f2621df1955acd5fa228c1beed286c728f07bcf58ac6530b50d43c45dd81',
@@ -13,9 +13,10 @@ const FILES = {
   'anh-kiem-tra.webp': '9d4ca9383803f5ca2d5bd44d8a4e0e2d871e5d27b0b2554b5bbdf61247049dca',
   'anh-mat-bang.webp': '554679f2fb5359a8576e2965bb4f481979af841bcb8857a646a9640a0b443221',
   'anh-thep-3d.webp': '62f20e3fb3c5b57010b52b63caa849ed0c02b76373ec94d78642580e116c57a9',
-  'app.js': '44512693748cd124ff3f61c59a50f2ff3edba6b6454fd407b0437ce0e7f434ea',
-  'beamwin.js': 'c835d563170c5df9d479c9b36e34aa291a3aa42d7dbe3ed015fa7ff1f7ae8f9b',
-  'cage3d.js': '0fe6658cf395d08dbc04e2732ddb709844cb9d8d318acb41421ea3c1d6e253e3',
+  'app.js': 'f54a4e9140136b509f2f21d9764dcce9905cac3244715934e3551b5ecae5c5e0',
+  'beamwin.js': 'fdbf33fca6c31e7fa773a7e6c8f0d4e8e2dc628c1a6b19d3eef891bf20b603a0',
+  'cage3d.js': 'e8c7a4399be92562740c6738b444bf7ffb354ee008122cad5d91091f3332a995',
+  'curves.js': 'd14accc2ebbdb55f71243e00c4fa07ef69939eaa5f1a9f0741a127781ccd3c63',
   'demo-bars.js': '76895afe720ee29821980079cf9e4ec662329158afc6f527bfc3d517073ee65d',
   'demo-house.js': '9ee1493e85ee0f6a11a1ec59901ea65d5032b65e92453a530a935b0a2ae7c696',
   'floors.js': '70e29c5d123f1f31aa7b5d47bb29ac2134432c1ef37eae5ae57da3297bb4a67d',
@@ -40,11 +41,11 @@ const FILES = {
   'paper3d.js': '930502740c6fcb2a35f65a966c81abea1e3ded31728c912adf93e5df3ce0da0e',
   'paper-view.css': '4403436ba8f66b1aec088d4b904356e251805d42952dcf4b9fa1e0a207930589',
   'part-forces.js': 'a4e3d55a781f210ed139f900c693a0c87b308a57f14f999ff9041cd014383902',
-  'parts.js': '15070909fab693de4cf0b8446deafc2ee2d6de27cfde72a74346d616ae1eaf66',
+  'parts.js': '19d46ef32b18b409341a49527f3315aa00b85dc5edb0167067fb2a5a078d96f5',
   'phong/cascadia-mono-latin.woff2': '63c934c2c9c87115caf5ab65bae2fa5f63d18a76b0010a8dac6efda993847c13',
   'phong/cascadia-mono-vietnamese.woff2': '78f33360d63b1725bcc7d398e268d1660dafec0bb55610cea7b70531cff78d18',
   'phong/LICENSE': '82c05d6c53dfa0c9025985c19e371810020b74ed2c61d51d370f2a8ab2506d52',
-  'plan2d.js': '74a77e8631e77a93f1bae5421a79af2777a5f50bada0307099f262b2dd53ce63',
+  'plan2d.js': 'b3c8a20611f175e67eb5e4629da0f2b91e575600ab8ff85e6f7dc8caf2711b9f',
   'report-rules.js': '67040c51c9cccea25a9a51cceb59f28f44b68a667b8ce2dfbdf5b8bb5f3079ce',
   'reports.css': '3c941ffb4bfaa0c4e16e23e34100b3cefdd766e2f7c03bd7493b6c48eeabb326',
   'reports.js': 'b335ceefb384a9b86f338dee0ea49af2fd7fa1444615dd122cf364299246b5cd',
@@ -54,6 +55,7 @@ const FILES = {
   'site.js': '6f112e11e933ebb8242131998c6630e7aaf65c55f5c036f29eed133f9bb8322e',
   'site-info.js': '831b28894bf44a23f21a8f4377ca04605140de3d23d4af94ee12270f5657e637',
   'slab-steel.js': '3281064786dc778b327c4778aa6dfdb923b2059d89dc5843b8e594f1d30ccfbd',
+  'steps.js': 'e244b2d1f70dc6ed301f926091d8cc74bcce6ce9bc2e1fe2b93150964c760128',
   'story-beam.js': '0be14b96c0fdcb4cd00c6f1849bddb183bd455a525ebbc0074f0dc1d94586fc6',
   'style.css': '3e41dd6d1b2d31653542f0bb501f45dc241f7e371eb9e6d1fab3ce3400ad364d',
   'tale.js': 'dc41a6a75ead4f49a4196466ba780a369aa3af360a1b7d9dc0a47431f54e3868',
@@ -64,7 +66,7 @@ const FILES = {
   'vendor/three/three.core.js': '613e370f76638fdef83926642bf256dc9615684922de1ce1f63a8583e5d78578',
   'vendor/three/three.module.js': '104f56145899722094556490d787aae0617cc2fc3382f31df02d724ea1aee341',
   'vert-steel.js': '5e5bb9e31832e27400d9fabe8614e921f5a690da386c64b09cd182f4b1f70ab8',
-  'view3d.js': '007188a7581d24ac63106017d0c115d2fed898f650344b689e01be8f669c0c35',
+  'view3d.js': '19845ecc80dfb6d2b05af9713ce50f272e2f09a0730becf8de13f74afc31c026',
 };
 // The browser storage is shared with every other site of the same address: only caches of this name are ever touched.
 const PREFIX = 'dcviet-xem-', NAME = PREFIX + BUILD;

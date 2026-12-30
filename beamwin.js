@@ -4,11 +4,10 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
 import { isPaper, tone } from './theme.js';
 import { buildCage, join, setText, ROLES } from './cage3d.js';
+import { cutAt, endOf, isTie, points, rampsOf, runsOf, sideOf, slopeText } from './steps.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const isTie = (s) => s.Role === 'ClosedTie' || s.Role === 'CrossTie';
 const hex = (role) => '#' + (ROLES[role] || ROLES.ClosedTie).color.toString(16).padStart(6, '0');
-const points = (s) => { const p = []; for (let i = 0; i + 2 < s.Path.length; i += 3) p.push([s.Path[i], s.Path[i + 1], s.Path[i + 2]]); return p; };
 const mm = (v) => Math.round(v).toLocaleString('vi-VN');
 /** " (L/4)": the typical rule dcviet cut this bar or this zone by, when it says one. */
 const ruleText = (s) => (s.CutRule ? ` (${s.CutRule})` : '');
@@ -21,11 +20,11 @@ function barData(line) {
   const rows = [...marks.values()].map(({ s, zones }) => {
     const n = s.Count || (zones.length ? zones.reduce((a, z) => a + z.Shifts.length, 0) : s.Shifts.length), steps = [...new Set(zones.map((z) => z.Spacing).filter(Boolean))].map(Math.round);
     const ends = [['I', s.StartAnchorage, s.StartHook, line.StartSupport], ['J', s.EndAnchorage, s.EndHook, line.EndSupport]].map(([e, a, h, sup]) => {
-      if (a == null) return ''; const L = line.StartSupport?.Face ?? Math.min(...(line.Concrete || []).map((c) => c.X0)), R = line.EndSupport?.Face ?? Math.max(...(line.Concrete || []).map((c) => c.X1)), v = e === 'I' ? s.StartX : s.EndX, stops = v > L + 1 && v < R - 1;
+      if (a == null) return ''; const L = line.StartSupport?.Face ?? Math.min(...(line.Concrete || []).map((c) => c.X0)), R = line.EndSupport?.Face ?? Math.max(...(line.Concrete || []).map((c) => c.X1)), v = e === 'I' ? s.StartX : s.EndX, stops = v > L + 1 && v < R - 1, odd = endOf(s, e, L, R);
       // A cut in the span is measured as the elevation shows it: from the end the bar comes from.
       const other = e === 'I' ? !(s.EndX < R - 1) : s.StartX > L + 1, cut = other ? `cách J ${mm(R - v)}` : `cách I ${mm(v - L)}`;
-      return `<span><u>${e}</u>${a > 0 ? `neo ${mm(a)}${h > 0 ? ` (móc ${mm(h)})` : ''}` : stops ? `cắt ${cut}${ruleText(s)}` : sup ? 'tới mép gối' : 'hết dầm, không neo'}</span>`;
-    }).join('');
+      return `<span><u>${e}</u>${a > 0 ? `neo ${mm(a)}${h > 0 ? ` (móc ${mm(h)})` : ''}` : odd?.hook ? `bẻ tại bậc, ${cut}: đứng ${mm(odd.hook)}, kéo tiếp ${mm(odd.foot)}` : odd?.past ? `kéo qua mép gối ${mm(odd.past)}` : stops ? `cắt ${cut}${ruleText(s)}` : sup ? 'tới mép gối' : 'hết dầm, không neo'}</span>`;
+    }).join('') + (isTie(s) ? '' : rampsOf(s).map((r) => `<span>xiên ${slopeText(r)} dài ${mm(Math.abs(r.b - r.a))}, ${r.rise < 0 ? 'xuống' : 'lên'} ${mm(Math.abs(r.rise))}</span>`).join(''));
     return `<div data-mark="${s.Mark}" style="--c:${hex(s.Role)}"><i></i><b>${s.Mark}</b><strong>${zones.length ? `${n} đai Ø${s.Diameter}${steps.length ? ' a' + steps.join('/') : ''}` : `${n}Ø${s.Diameter}`}</strong><em>${s.CutLength ? 'L ' + mm(s.CutLength) : ''}</em>${ends ? `<p>${ends}</p>` : ''}<small>${[ROLES[s.Role]?.vn, s.Layer ? 'lớp ' + s.Layer : '', s.Weight != null ? kg(s.Weight) : '', s.Manual ? 'chỉnh tay' : ''].filter(Boolean).join(' · ')}</small></div>`;
   });
   const total = [...marks.values()].reduce((a, { s }) => a + (s.Weight || 0), 0), laps = line.Laps || [];
@@ -36,21 +35,8 @@ function barData(line) {
   return rows.join('') + (foot ? `<footer>${foot}</footer>` : '');
 }
 
-/** What the plane X = x meets: the concrete there, every bar that crosses it, and the stirrups standing nearest to it. */
-export function cutAt(line, x) {
-  const box = (line.Concrete || []).find((b) => x >= b.X0 - 0.5 && x <= b.X1 + 0.5) || null, bars = [], ties = [];
-  for (const s of line.Sets || []) {
-    const p = points(s);
-    if (isTie(s)) { const d = Math.min(...s.Shifts.map((v) => Math.abs(p[0][0] + v - x))); ties.push({ s, d, outline: p.map((q) => [q[1], q[2]]) }); continue; }
-    for (let i = 1; i < p.length; i++) {
-      const [a, b] = [p[i - 1], p[i]]; if (Math.abs(b[0] - a[0]) < 1e-6 || (x - a[0]) * (x - b[0]) > 0 || x === a[0]) continue;
-      const t = (x - a[0]) / (b[0] - a[0]); bars.push({ s, z: a[2] + (b[2] - a[2]) * t, y: s.Shifts.map((v) => a[1] + (b[1] - a[1]) * t + v) });
-    }
-  }
-  // The ties of one station stand a bar or two apart (dcviet draws them nested): all of them belong to the section.
-  const near = Math.min(...ties.map((t) => t.d));
-  return { box, bars, ties: ties.filter((t) => t.d <= near + 3 * t.s.Diameter + 1), near };
-}
+/** Z of a long bar at X: where it steps with the beam, the height differs along it. */
+function heightAt(s, x) { const p = points(s); for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]]; if (b[0] - a[0] > 1e-6 && x >= a[0] && x <= b[0]) return a[2] + ((b[2] - a[2]) * (x - a[0])) / (b[0] - a[0]); } return p[Math.floor(p.length / 2)][2]; }
 
 export function createBeamWindow(host, { onClose, onStep }) {
   host.innerHTML = `<div class="bw" role="dialog" aria-label="Xem kỹ dầm">
@@ -60,7 +46,8 @@ export function createBeamWindow(host, { onClose, onStep }) {
     <section class="bw-cut"><h4>Mặt cắt <i></i></h4><div class="bw-go"><button data-at="0.1667">Trái</button><button data-at="0.5">Giữa</button><button data-at="0.8333">Phải</button></div><div class="bw-svg"></div></section>
     <section class="bw-list"><h4>Thanh thép</h4><div class="bardata"></div></section></div>`;
   const q = (s) => host.querySelector(s), elHost = q('.bw-el>div'), cutHost = q('.bw-svg'), stage = q('.bw-3d'), tip = document.getElementById('tip');
-  let line = null, x = 0, range = [0, 1], reach = [0, 1], // range: the concrete (X, Z, width); reach: X with the bars that run into the supports
+  let line = null, curve = null, bent = false, x = 0, // curve: the arc of a curved beam (its run in curves.js), bent: drawn along it in 3D; the elevation is always laid out straight
+      range = [0, 1], reach = [0, 1], // range: the concrete (X, Z, width); reach: X with the bars that run into the supports
      show = {}, lit = null, el = null, cage = null, plane = null, raf = 0;
 
   // ---- 3D of the beam alone ----
@@ -74,7 +61,7 @@ export function createBeamWindow(host, { onClose, onStep }) {
   function build() {
     if (cage) { drop(cage.group); drop(plane); }
     sky.color.setHex(isPaper() ? 0xffffff : 0xcfe0ff); sky.groundColor.setHex(isPaper() ? 0xa9bfe3 : 0x182030); sky.intensity = isPaper() ? 2 : 2.2; // on paper the bars keep their own colour
-    cage = buildCage(line); scene.add(cage.group);
+    cage = buildCage(line, bent ? curve : null); scene.add(cage.group);
     const h = (range[3] - range[2]) * 0.001 + 0.16, b = range[4] * 0.001 + 0.16;
     plane = new THREE.Mesh(new THREE.PlaneGeometry(b, h), new THREE.MeshBasicMaterial({ color: tone(0x7df3ff), transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })); plane.rotation.y = Math.PI / 2; plane.renderOrder = 3;
     plane.add(new THREE.LineSegments(new THREE.EdgesGeometry(plane.geometry), new THREE.LineBasicMaterial({ color: tone(0x7df3ff) }))); scene.add(plane);
@@ -82,10 +69,11 @@ export function createBeamWindow(host, { onClose, onStep }) {
   function frame() {
     // Back away until the eight corners of the beam, bars in the supports included, are inside the picture.
     const mid = (range[0] + range[1]) / 2, a = (reach[0] - mid) * 0.001, b = (reach[1] - mid) * 0.001, h = (range[3] - range[2]) * 0.0005, w = range[4] * 0.0005, eye = new THREE.Vector3(-0.42, 0.38, 0.86).normalize(), v = new THREE.Vector3();
-    const at = new THREE.Vector3((a + b) / 2, 0, 0); let d = 0.8;
+    const at = new THREE.Vector3((a + b) / 2, 0, 0); let d = 0.8, ends = [a, b].flatMap((X) => [-h, h].flatMap((Y) => [-w, w].map((Z) => [X, Y, Z])));
+    if (bent && curve) { const box = new THREE.Box3().setFromObject(cage.group); box.getCenter(at); ends = [box.min.x, box.max.x].flatMap((X) => [box.min.y, box.max.y].flatMap((Y) => [box.min.z, box.max.z].map((Z) => [X, Y, Z]))); }
     for (; d < 150; d *= 1.04) {
       camera.position.copy(eye).multiplyScalar(d).add(at); camera.lookAt(at); camera.updateMatrixWorld();
-      if ([a, b].every((X) => [-h, h].every((Y) => [-w, w].every((Z) => { v.set(X, Y, Z).project(camera); return v.z < 1 && Math.abs(v.x) < 0.93 && Math.abs(v.y) < 0.82; })))) break;
+      if (ends.every((p) => { v.set(...p).project(camera); return v.z < 1 && Math.abs(v.x) < 0.93 && Math.abs(v.y) < 0.82; })) break;
     }
     controls.target.copy(at); controls.update();
   }
@@ -102,13 +90,22 @@ export function createBeamWindow(host, { onClose, onStep }) {
   // ---- elevation ----
   /** The dimensions of the bars of one face: [{ layer, items: [{ a, b, t, tip, m, lap }] }], nearest row first. Every number is dcviet's (anchorage, hook, lap) or the distance between two of its places. */
   function barDims(role) {
-    const rows = new Map(), L = line.StartSupport?.Face ?? range[0], R = line.EndSupport?.Face ?? range[1];
+    const once = new Set(), rows = new Map(), L = line.StartSupport?.Face ?? range[0], R = line.EndSupport?.Face ?? range[1];
     const add = (layer, d) => { if (d.b - d.a < 1) return; if (!rows.has(layer)) rows.set(layer, []); const r = rows.get(layer), same = r.find((o) => Math.abs(o.a - d.a) < 1 && Math.abs(o.b - d.b) < 1); if (!same) r.push(d); };
     for (const s of line.Sets || []) {
       if (s.Role !== role || s.StartX == null) continue;
       const name = `SH${s.Mark} ${s.Count || s.Shifts.length}Ø${s.Diameter}`;
       if (s.StartAnchorage > 0) add(s.Layer, { a: s.StartX, b: L, t: mm(L - s.StartX), m: s.Mark, tip: name + ' · ' + anchorText('I', s.StartAnchorage, s.StartHook) });
       if (s.EndAnchorage > 0) add(s.Layer, { a: R, b: s.EndX, t: mm(s.EndX - R), m: s.Mark, tip: name + ' · ' + anchorText('J', s.EndAnchorage, s.EndHook) });
+      for (const e of ['I', 'J']) {
+        const odd = endOf(s, e, L, R), key = odd && e + (odd.hook ? 'bẻ' + Math.round(odd.foot) : Math.round(odd.past)); if (!odd || once.has(key)) continue; once.add(key); // the layers are bent alike: said once, the list has every bar
+        if (odd.hook) add(s.Layer, { a: Math.min(odd.x, odd.tip), b: Math.max(odd.x, odd.tip), t: mm(odd.foot), m: s.Mark, tip: `${name} · bẻ tại bậc: đứng ${mm(odd.hook)} mm, kéo tiếp ${mm(odd.foot)} mm` });
+        else add(s.Layer, { a: e === 'I' ? s.StartX : R, b: e === 'I' ? L : s.EndX, t: mm(odd.past), m: s.Mark, tip: `${name} · kéo qua mép gối ${e} ${mm(odd.past)} mm` });
+      }
+      for (const r of rampsOf(s)) {
+        const [a, b] = [Math.min(r.a, r.b), Math.max(r.a, r.b)], key = 'xiên' + Math.round((b - a) / 10) + Math.round((a + b) / 400); if (once.has(key)) continue; once.add(key);
+        add(s.Layer, { a, b, t: `${mm(b - a)} (${slopeText(r)})`, m: s.Mark, tip: `${name} · uốn xiên ${slopeText(r)} qua bậc: dài ${mm(b - a)} mm, ${r.rise < 0 ? 'xuống' : 'lên'} ${mm(Math.abs(r.rise))} mm` });
+      }
       // An additional bar that stops in the span: how far it runs from the face of its support, or where it lies when it touches neither.
       const from = s.StartX > L + 1, to = s.EndX < R - 1;
       if (to && !from) add(s.Layer, { a: L, b: s.EndX, t: mm(s.EndX - L) + ruleText(s), m: s.Mark, tip: name + ' · dừng cách mép gối I ' + mm(s.EndX - L) + ' mm' + ruleText(s) });
@@ -134,7 +131,7 @@ export function createBeamWindow(host, { onClose, onStep }) {
   function hookDims(end) {
     const out = [];
     for (const s of line.Sets || []) {
-      const h = s[end + 'Hook']; if (!(h > 0) || show[s.Role] === false) continue;
+      const h = s[end + 'Hook']; if (!(h > 0) || show[s.Role] === false || endOf(s, end === 'Start' ? 'I' : 'J', line.StartSupport?.Face ?? range[0], line.EndSupport?.Face ?? range[1])?.hook) continue; // a leg at a step stands there, not at the end of the beam
       const p = points(s), at = end === 'Start' ? 0 : p.length - 1, tipZ = p[at][2], sign = s.Role === 'Bottom' ? -1 : 1, x0 = p[at][0];
       if (out.some((o) => o.role === s.Role && Math.abs(o.h - h) < 1)) continue;
       out.push({ role: s.Role, m: s.Mark, h, x: x0, z0: tipZ, z1: tipZ + sign * h, tip: `SH${s.Mark} · ${anchorText(end === 'Start' ? 'I' : 'J', s[end + 'Anchorage'], h)}` });
@@ -153,7 +150,9 @@ export function createBeamWindow(host, { onClose, onStep }) {
       const taken = [], wide = (d) => d.t.length * 6.6, room = (d) => X(d.b) - X(d.a) - wide(d) - 6;
       for (const d of [...items].sort((p, r) => room(r) - room(p))) {
         const a = X(d.a), b = X(d.b), w = wide(d), mid = (a + b) / 2, sides = mid < W / 2 ? [a - 5 - w, b + 5] : [b + 5, a - 5 - w];
-        const at = [...(room(d) > 0 ? [mid - w / 2] : []), ...sides].find((v) => v >= 1 && v + w <= W - 1 && taken.every(([p, q]) => v >= q + 4 || v + w <= p - 4));
+        // Beside its own dimension, never over that of another: there it would be read as the other one.
+        const clear = sides.filter((v) => items.every((o) => o === d || v >= X(o.b) - 1 || v + w <= X(o.a) + 1));
+        const at = [...(room(d) > 0 ? [mid - w / 2] : []), ...clear].find((v) => v >= 1 && v + w <= W - 1 && taken.every(([p, q]) => v >= q + 4 || v + w <= p - 4));
         d.small = at == null; d.at = at ?? mid - d.t.length * 2.4; taken.push([d.at, d.at + (d.small ? d.t.length * 4.8 : w)]);
       }
       return items;
@@ -170,7 +169,11 @@ export function createBeamWindow(host, { onClose, onStep }) {
       const far = s.Width ? s.Face + sign * s.Width : sign < 0 ? reach[0] : reach[1], a = Math.max(2, X(Math.min(s.Face, far))), b = Math.min(W - 2, X(Math.max(s.Face, far))); if (b - a < 2) continue;
       g += `<path d="M${a} ${y0 - 6}V${yb + 8}M${b} ${y0 - 6}V${yb + 8}" class="sup"/><rect x="${a}" y="${y0 - 6}" width="${b - a}" height="${yb - y0 + 14}" class="supb" data-t="${esc(`Gối ${sign < 0 ? 'I' : 'J'}${s.Width ? ' rộng ' + mm(s.Width) + ' mm' : ', chưa biết bề rộng'}${s.Continuous ? ' · gối liên tục, thép neo thẳng sang nhịp kề' : ''}`)}"/>`;
     }
-    g += (line.Concrete || []).map((b) => `<rect x="${X(b.X0)}" y="${Z(b.Z1)}" width="${(b.X1 - b.X0) * sx}" height="${(b.Z1 - b.Z0) * sy}" class="con"/>`).join('');
+    for (const run of runsOf(line.Concrete || [])) {
+      g += `<path d="M${sideOf(run).map(([v, z]) => X(v).toFixed(1) + ' ' + Z(z).toFixed(1)).join('L')}Z" class="con"/>`;
+      // How far a face steps, written in the corner the step leaves free.
+      run.slice(1).forEach((b, i) => { const a = run[i]; for (const [k, face] of [['Z1', 'trên'], ['Z0', 'dưới']]) { const d = b[k] - a[k]; if (Math.abs(d) < 1) continue; const right = k === 'Z1' ? d < 0 : d > 0, y = k === 'Z1' ? Z(Math.min(a[k], b[k])) - 2 : Z(Math.max(a[k], b[k])) + 9; g += `<text x="${X(b.X0) + (right ? 4 : -4)}" y="${y}" text-anchor="${right ? 'start' : 'end'}" style="font-size:9px" data-t="${esc(`Bậc mặt ${face} ${mm(Math.abs(d))} mm, cách đầu I ${mm(b.X0)} mm`)}">${mm(Math.abs(d))}</text>`; } });
+    }
     for (const pass of [true, false]) for (const s of line.Sets || []) {
       if (isTie(s) !== pass || show[s.Role] === false) continue;
       const p = points(s), zs = p.map((v) => v[2]), w = Math.max(pass ? 1 : 1.8, s.Diameter * sx);
@@ -180,7 +183,7 @@ export function createBeamWindow(host, { onClose, onStep }) {
     // Laps: a light band on the bar, its length in the row of dimensions.
     for (const l of line.Laps || []) {
       const s = (line.Sets || []).find((v) => v.Role === l.Role && v.Layer === l.Layer && Math.abs(v.Diameter - l.Diameter) < 0.05); if (!s || show[l.Role] === false) continue;
-      const y = Z(points(s)[Math.floor(points(s).length / 2)][2]), a = X(Math.max(l.X0, reach[0])), b = X(Math.min(l.X1, reach[1]));
+      const y = Z(heightAt(s, (l.X0 + l.X1) / 2)), a = X(Math.max(l.X0, reach[0])), b = X(Math.min(l.X1, reach[1]));
       g += `<rect x="${a}" y="${y - 5}" width="${Math.max(1, b - a)}" height="10" rx="3" class="lapb${l.NeedsEngineer ? ' warn' : ''}"/>`;
     }
     tops.forEach((r, i) => { for (const d of settle(r.items)) g += dim(d, y0 - 9 - i * step, d.lap?.NeedsEngineer ? tone('#ffcf5a') : hex('Top')); });
@@ -197,7 +200,10 @@ export function createBeamWindow(host, { onClose, onStep }) {
     const seen = new Set(), base = yb + 24 + lows.length * step, zones = (line.Sets || []).filter((v) => v.Role === 'ClosedTie' && v.ZoneStart != null && v.ZoneEnd != null), Z0 = Math.min(...zones.map((v) => v.ZoneStart)), Z1 = Math.max(...zones.map((v) => v.ZoneEnd));
     if (show.ClosedTie !== false) for (const s of (line.Sets || []).filter((v) => v.Role === 'ClosedTie')) {
       const zone = s.ZoneStart != null && s.ZoneEnd != null, a = !zone ? s.Path[0] : s.ZoneStart === Z0 ? line.StartSupport?.Face ?? Z0 : s.ZoneStart, b = !zone ? a + s.Shifts[s.Shifts.length - 1] : s.ZoneEnd === Z1 ? line.EndSupport?.Face ?? Z1 : s.ZoneEnd, k = Math.round(a / 60); if (seen.has(k)) continue; seen.add(k);
-      const t = `${s.Shifts.length}Ø${s.Diameter}${s.Spacing ? '-a' + Math.round(s.Spacing) : ''}`;
+      // A zone over a step of the beam is in two sets, one for each height of the stirrup; ties nested at one station stand elsewhere across the beam and are not counted twice.
+      const across = (v) => points(v).map((p) => p[1]), same = (v) => Math.abs(Math.min(...across(v)) - Math.min(...across(s))) < 1 && Math.abs(Math.max(...across(v)) - Math.max(...across(s))) < 1;
+      const many = zone ? zones.filter((v) => v.ZoneStart === s.ZoneStart && v.ZoneEnd === s.ZoneEnd && same(v)).reduce((sum, v) => sum + v.Shifts.length, 0) : s.Shifts.length;
+      const t = `${many}Ø${s.Diameter}${s.Spacing ? '-a' + Math.round(s.Spacing) : ''}`;
       const first = (list) => list.find((v) => (b - a) * sx > v.length * 6.6 - 4), long = zone && first([mm(b - a) + ruleText(s), mm(b - a), s.CutRule || '', '']);
       g += `<path d="M${X(a)} ${base - 4}v8M${X(a)} ${base}H${X(b)}M${X(b)} ${base - 4}v8" class="dimn"/>${zone ? `<path d="M${X(a) - 2} ${base + 2}l4 -4M${X(b) - 2} ${base + 2}l4 -4" class="slash"/>` : ''}`;
       if (long) g += `<text x="${(X(a) + X(b)) / 2}" y="${base - 3}" text-anchor="middle">${esc(long)}</text>`;
@@ -255,7 +261,7 @@ export function createBeamWindow(host, { onClose, onStep }) {
 
   function place() {
     el?.svg.querySelector('.cutline').setAttribute('transform', `translate(${el.X(x)} 0)`);
-    if (plane) plane.position.set((x - (range[0] + range[1]) / 2) * 0.001, 0, 0);
+    if (plane) { const p = cage.on(x); plane.position.set(p.x, 0, p.y); plane.rotation.y = Math.PI / 2 + p.turn; }
     const f = (x - range[0]) / (range[1] - range[0]); host.querySelectorAll('[data-at]').forEach((b) => b.classList.toggle('on', Math.abs(Number(b.dataset.at) - f) < 0.004));
   }
   let ask = 0;
@@ -282,12 +288,15 @@ export function createBeamWindow(host, { onClose, onStep }) {
   let back = null; // the back button of an Android phone closes this window, not the app
   function close() { if (host.hidden) return; host.hidden = true; back?.destroy(); back = null; cancelAnimationFrame(raf); raf = 0; say(null); light(null); onClose?.(); }
 
+  /** A curved beam along its arc or straight, as the switch says. */
+  function setBent(on) { if (on === bent) return; bent = on; if (!line || !curve || host.hidden) return; build(); setShow(show); frame(); }
+
   return {
-    get isOpen() { return !host.hidden; }, close, light, setShow,
-    /** title, sub: texts; line: the bars; switches: html of the page; step: [has a beam before, after]; the cut stays at the same share of the length when only the beam is read again. */
-    open({ title, sub, line: next, switches, step, show: s }) {
+    get isOpen() { return !host.hidden; }, close, light, setShow, setBent,
+    /** title, sub: texts; line: the bars; switches: html of the page; step: [has a beam before, after]; the cut stays at the same share of the length when only the beam is read again. curve: the arc of a curved beam or null, bent: whether 3D follows it. */
+    open({ title, sub, line: next, switches, step, show: s, curve: arc = null, bent: along = false }) {
       const f = line && !host.hidden ? (x - range[0]) / (range[1] - range[0]) : 0.5;
-      line = { ...next, Concrete: join(next.Concrete || []) }; host.hidden = false;
+      line = { ...next, Concrete: join(next.Concrete || []) }; curve = arc; bent = along; host.hidden = false;
       if (!back && 'CloseWatcher' in window && matchMedia('(pointer: coarse)').matches) { back = new CloseWatcher(); back.onclose = () => { back = null; close(); }; }
       const c = line.Concrete || [], span = c.length ? c : [{ X0: 0, X1: Math.max(...line.Sets.flatMap((v) => points(v).map((p) => p[0]))), Y0: -150, Y1: 150, Z0: -600, Z1: 0 }];
       range = [Math.min(...span.map((b) => b.X0)), Math.max(...span.map((b) => b.X1)), Math.min(...span.map((b) => b.Z0)), Math.max(...span.map((b) => b.Z1)), Math.max(...span.map((b) => b.Y1 - b.Y0))];
