@@ -19,7 +19,7 @@ import { ABOUT, HOME, PROJECTS, SAMPLE, SIGN_IN, VIEW, navMenu, personMenu, proj
 import { createGate } from './gate.js';
 import { createIntro } from './intro.js';
 import { SITE_PAGES, createSite } from './site.js';
-import { openPackage, EXTENSION } from './package.js';
+import { openPackage, oneName, EXTENSION } from './package.js';
 import { join } from './floors.js';
 import { createReports } from './reports.js';
 import { isKept, isInstalled, isApple, keepPage, pageIsKept, install, shelf } from './offline.js';
@@ -53,7 +53,7 @@ async function tool(name, args) {
   if (app.pack) return app.pack.answer(name, args);
   if (isKept()) throw Object.assign(new Error('Trang này không nối với DCFrame.'), { status: 404 });
   const r = await fetch('/api/tool', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, arguments: args || {} }) });
-  const j = await r.json().catch(() => ({ error: 'Trang này không nối với DCFrame.' })); // a plain web host has no relay
+  let j; try { j = JSON.parse(await r.text(), oneName); } catch { j = { error: 'Trang này không nối với DCFrame.' }; } // a plain web host has no relay
   if (!r.ok) throw Object.assign(new Error(j.error || r.status), { status: r.status });
   return j;
 }

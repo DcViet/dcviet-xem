@@ -17,10 +17,16 @@ async function textOf(blob) {
 const LOOKALIKE = { '<': '‹', '>': '›', '"': '″' };
 const plain = (text) => text.replace(/[<>"]/g, (c) => LOOKALIKE[c]);
 
+// The readers know the program by one name, DCFrame (WST-R68). The Windows program still writes its older names into some of its sentences ("Bảng dcv GE-008"): they are put right as they are
+// read, here and nowhere else. Only words inside a sentence: a name an engineer gave, a file name (.dcv) and the signs of the format stay as they are.
+const OLDER = /(?<![\w./\\-])(?:dcviet(?: Engineering)?|dcv)(?![\w/\\-]|\.\w)/g, GIVEN = new Set(['Name', 'ProjectName', 'Story', 'Code', 'Label', 'RevitName', 'UniqueName']);
+/** For JSON.parse: every answer of the program goes through it before it is shown. */
+export const oneName = (key, value) => (typeof value === 'string' && value.includes(' ') && !GIVEN.has(key) ? value.replace(OLDER, 'DCFrame') : value);
+
 /** Opens a package, or the pieces of one as a sign-in server gives them (share.js); the message of an error is for the reader. */
 export async function openPackage(blob, name, access = null) {
   const texts = await Promise.all([blob].flat().map(textOf));
-  let root; try { root = whole(texts.map((text) => JSON.parse(text, (key, value) => (typeof value === 'string' ? plain(value) : value)))); } catch { throw new Error('Gói xem bị hỏng hoặc tải chưa hết.'); }
+  let root; try { root = whole(texts.map((text) => JSON.parse(text, (key, value) => (typeof value === 'string' ? oneName(key, plain(value)) : value)))); } catch { throw new Error('Gói xem bị hỏng hoặc tải chưa hết.'); }
   if (root?.format !== FORMAT) throw new Error(`Đây không phải gói xem ${EXTENSION} của DCFrame.`);
   if (!(root.version <= VERSION)) throw new Error('Gói xem này do bản DCFrame mới hơn trang web xuất ra. Hãy cập nhật trang web.');
   if (access && root.access) Object.assign(root.access, access); // which version it is and whether it is issued: only the server knows
