@@ -1,6 +1,6 @@
-# dcviet · trang xem
+# DCFrame · trang xem
 
-Trang chỉ đọc để xem gói `.dcvview` do dcviet xuất ra: mặt bằng dầm, kết quả kiểm tra, thép, thanh thép 3D, biểu đồ M, V, T.
+Trang chỉ đọc để xem gói `.dcvview` do DCFrame xuất ra: mặt bằng dầm, kết quả kiểm tra, thép, thanh thép 3D, biểu đồ M, V, T.
 
 Mở trang: <https://dcviet.github.io/dcviet-xem/>
 
