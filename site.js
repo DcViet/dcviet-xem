@@ -1,10 +1,12 @@
 // The pages about dcviet itself (spec docs/specs/web-style.md, WST-R30...R50): what it is (a story in 3D, tale.js), the guide, the download, the contact, the privacy, and the word for an address nobody knows. Drawing sheets like the other pages in front of the console; no server, nothing of a project.
 // The pictures anh-*.webp are the real windows of dcviet with a made-up building (dcvietTests/SitePicturesTests.cs, WST-R37): never a real project.
 // What they claim is what docs/gitbook and docs/user-guide/mcp.md say of the program: change both together.
-import { CONTACT, GET, GUIDE, HOME, SAMPLE, SIGN_IN, cue, esc, pageLinks, siteFoot } from './nav.js';
+import { account } from './account.js';
+import { CONTACT, GET, GUIDE, HOME, LEAVE, REMOVE, SAMPLE, SIGN_IN, cue, esc, pageLinks, siteFoot } from './nav.js';
 import { demoHouse } from './demo-house.js';
 import { install } from './offline.js';
-import { CONTACT_INFO as WHO, DOWNLOAD } from './site-info.js';
+import { LAWS, POLICY, POLICY_DATE, POLICY_INTRO } from './policy.js';
+import { APP_OUT, CONTACT_INFO as WHO, DOWNLOAD, OPERATOR, SIGN_IN_AT } from './site-info.js';
 import { AFTER, BEFORE, NEED } from './story-beam.js';
 import { FACES, createTale } from './tale.js';
 import { onPaper } from './theme.js';
@@ -88,12 +90,19 @@ const guide = () => { const parts = [
     ['Kết quả đưa thẳng vào hồ sơ được không?', 'Không. Kỹ sư có chứng chỉ hành nghề phải kiểm tra trước.']].map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div><p class="go2"><a href="${CONTACT}">Hỏi điều khác</a></p>`]];
   return `<div class="sheet"><section class="hero short"><div><h1>Hướng dẫn</h1><nav class="jump" aria-label="Các mục">${parts.map(([name], i) => `<button type="button" data-do="jump" data-i="${i}">${name}</button>`).join('')}</nav></div></section>${parts.map(([name, body]) => band(name, body)).join('')}${siteFoot()}</div>`; };
 
-/** What the page and the sign-in server really keep (offline.js, theme.js, kho.mjs, may-chu.mjs): change both together. */
-const privacy = () => `<div class="sheet">${top('Quyền riêng tư', 'Trang này giữ gì, và điều cần biết khi dùng DCFrame.')}
-  ${band('Khi xem trang', '<p>Không quảng cáo, không mã theo dõi, không cần tài khoản.</p><p>Lựa chọn sáng tối và các tệp .dcvview bạn mở được giữ trên máy bạn, không gửi đi. Xóa: bấm Mở tệp .dcvview, rồi Xóa.</p><p>Lời nhắn soạn ở trang Liên hệ không được gửi hay lưu.</p><p>Nơi đặt trang có thể ghi nhật ký truy cập của họ.</p>')}
-  ${band('Khi đăng nhập', '<p>Trình duyệt giữ một cookie phiên, một cookie nhận ra máy đã dùng (180 ngày), và nhớ dự án đang mở. Phiên hết sau 12 giờ không dùng, lâu nhất 7 ngày.</p><p>Máy chủ giữ họ tên, email, mật khẩu đã băm, vai trò của bạn và nhật ký: đăng nhập, địa chỉ mạng, dự án đã mở. Người quản trị xem được nhật ký.</p><p>Dự án đã đăng: máy chủ giữ mọi bản cho tới khi Quản lý thiết kế của dự án xóa bản đó, hoặc xóa cả dự án. Muốn xóa thì nhờ người này. Nơi đặt máy chủ có thể còn bản sao lưu một thời gian ngắn.</p><p>Người được cấp giấy phép: máy chủ giữ tên, đơn vị, email, mã máy, thời hạn, do người cấp gửi lên. Chỉ người quản trị xem được.</p><p>Báo lỗi cấu kiện: máy chủ giữ nội dung, ảnh và tên người gửi. Đơn vị thiết kế và người cùng vai trò trong dự án xem được. Ảnh được làm nhỏ trên máy bạn, vị trí chụp không gửi đi.</p><p>Mỗi vai trò chỉ nhận phần dữ liệu của mình. Máy chủ lọc trước khi gửi.</p>')}
-  ${band('Khi nối AI', '<p>Phần dữ liệu AI đọc được sẽ tới nhà cung cấp AI bạn chọn, theo chính sách của họ. Chỉ nối khi dự án cho phép.</p>')}
-  ${band('Kết quả tính', '<p>DCFrame hỗ trợ tính toán và khai triển. Kỹ sư có chứng chỉ hành nghề kiểm tra kết quả trước khi đưa vào hồ sơ.</p><p>Dự án mẫu và hình trên trang này là dữ liệu minh họa.</p>')}${siteFoot()}</div>`;
+/** The words are in policy.js, the same for the apps; here they get their links. */
+const policyWords = (t) => LAWS.reduce((s, [name, url]) => s.replace(name, `<a href="${esc(url)}" rel="noopener">${name}</a>`), esc(t)).replace(esc(OPERATOR.email), (m) => `<a href="mailto:${m}">${m}</a>`).replace('trang Xóa tài khoản', `trang <a href="${REMOVE}">Xóa tài khoản</a>`);
+const policyBlock = (b) => (typeof b === 'string' ? `<p>${policyWords(b)}</p>` : b.list ? `<ul>${b.list.map((t) => `<li>${policyWords(t)}</li>`).join('')}</ul>` : `<div class="law">${table(b.rows.map((r) => r.map(policyWords)))}</div>`);
+const privacy = () => `<div class="sheet">${top('Chính sách quyền riêng tư', `${POLICY_INTRO.join(' ')} Cập nhật ngày ${POLICY_DATE}.`)}
+  ${POLICY.map(([name, ...blocks], i) => band(`${i + 1}. ${name}`, blocks.map(policyBlock).join(''))).join('')}${siteFoot()}</div>`;
+
+/** Where an account is deleted: on this server, or on the one that holds the accounts when these pages stand on a plain web host; '' without any. */
+const leaveAt = () => (account.state !== 'none' ? LEAVE : https(SIGN_IN_AT) ? new URL(LEAVE, SIGN_IN_AT).href : '');
+/** Deleting an account without the app at hand: the address that Google Play asks for (docs/specs/ios-app.md, IOS-R35). It says what kho.mjs does (forget): change both together. */
+const remove = () => `<div class="sheet">${top('Xóa tài khoản', 'Dành cho tài khoản DCFrame, phần mềm của dcviet.')}
+  ${band('Tự xóa', `<p>Đăng nhập, nhập lại mật khẩu, rồi bấm Xóa tài khoản. Tài khoản mất ngay và không lấy lại được.</p>${APP_OUT ? '<p>Trong ứng dụng: Tài khoản, rồi Xóa tài khoản.</p>' : ''}${leaveAt() ? `<p class="go2"><a class="main" href="${esc(leaveAt())}">Xóa tài khoản</a></p>` : ''}`)}
+  ${WHO.email ? band('Quên mật khẩu', `<p>Gửi email từ địa chỉ của tài khoản tới <a href="mailto:${esc(WHO.email)}?subject=${encodeURIComponent('Xóa tài khoản DCFrame')}">${esc(WHO.email)}</a>, ghi “Xóa tài khoản DCFrame”. Chúng tôi xóa giúp và trả lời bạn.</p>`) : ''}
+  ${band('Xóa và giữ', table([['Xóa ngay', 'Họ tên, email, mật khẩu, quyền xem mọi dự án, các máy đã nhận ra. Mọi báo lỗi, ý kiến và ảnh bạn đã gửi, cùng các trả lời trong báo lỗi của bạn.'], ['Ở lại', 'Dự án bạn đã đăng: thuộc hồ sơ của đơn vị thiết kế, không còn tên và email của bạn. Quản lý thiết kế muốn xóa cả dự án thì xóa dự án trước.'], ['Nhật ký', 'Email, lần đăng nhập, địa chỉ mạng: giữ để bảo vệ máy chủ, tới khi bị dòng mới thay.'], ['Bản sao lưu', 'Nơi đặt máy chủ giữ thêm tối đa 30 ngày.']]))}${siteFoot()}</div>`;
 
 const lost = () => `<div class="sheet">${top('Không có trang này', 'Địa chỉ sai, hoặc trang đã đổi chỗ.')}<div class="back2"><p class="go2"><a class="main" href="${HOME}">Về trang chủ</a><a href="${SAMPLE}">Xem dự án mẫu</a><a href="${SIGN_IN}">Đăng nhập</a></p></div>${siteFoot()}</div>`;
 
@@ -110,7 +119,7 @@ const contact = () => {
   ${band('Soạn thư', `<form class="write" novalidate><div><label for="cNeed">Việc cần hỗ trợ</label><select id="cNeed">${NEEDS.map(([n]) => `<option>${n}</option>`).join('')}</select><label for="cName">Họ và tên</label><input id="cName" autocomplete="name"><label for="cMail">Email</label><input id="cMail" type="email" autocomplete="email" autocapitalize="none" spellcheck="false"><label for="cTel">Số điện thoại</label><input id="cTel" type="tel" autocomplete="tel"><label for="cText">Thông tin thêm</label><textarea id="cText" rows="4"></textarea></div>
     <div><label for="cOut">Thư của bạn</label><textarea id="cOut" rows="14" readonly></textarea><p>${WHO.email ? 'Bấm Soạn email, xem lại rồi bấm Gửi trong ứng dụng email.' : 'Sao chép rồi dán vào Zalo hoặc email.'} Trang này không tự gửi, không lưu gì. Đừng ghi mật khẩu vào thư.</p><p class="go2">${WHO.email ? '<button type="button" class="main" data-do="mail">Soạn email</button>' : ''}<button type="button"${WHO.email ? '' : ' class="main"'} data-do="copy">Sao chép</button></p><p class="told" role="status"></p></div></form>`)}${siteFoot()}</div>`;
 };
-const PAGES = { about: ['Giới thiệu', about], guide: ['Hướng dẫn', guide], get: ['Tải về', downloads], contact: ['Liên hệ', contact], privacy: ['Quyền riêng tư', privacy], lost: ['Không có trang này', lost] };
+const PAGES = { about: ['Giới thiệu', about], guide: ['Hướng dẫn', guide], get: ['Tải về', downloads], contact: ['Liên hệ', contact], privacy: ['Chính sách quyền riêng tư', privacy], remove: ['Xóa tài khoản', remove], lost: ['Không có trang này', lost] };
 export const SITE_PAGES = Object.keys(PAGES);
 
 /** on: { open() } the project on the screen behind, if any. open(name): one of SITE_PAGES. */

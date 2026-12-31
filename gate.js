@@ -1,6 +1,6 @@
 // The screen in front of the page: sign in, take up an invitation, choose a project; the manager's screen of a project is manage.js. Drawing and typing only; the server is in account.js.
-import { LEAD, account, isLead, signIn, signOut, projects, invitation, acceptInvitation, changePassword, readPacks, publishAsked, toldOf } from './account.js';
-import { CONTACT, PASSWORD, PRIVACY, PROJECTS, SAMPLE, VIEW, esc, manageAt, newPassword, pageLinks, passwordTyped, projectAt, showTyped } from './nav.js';
+import { LEAD, account, isLead, signIn, signOut, projects, invitation, acceptInvitation, changePassword, deleteAccount, readPacks, publishAsked, toldOf } from './account.js';
+import { CONTACT, LEAVE, PASSWORD, PRIVACY, PROJECTS, SAMPLE, VIEW, esc, manageAt, newPassword, pageLinks, passwordTyped, projectAt, showTyped } from './nav.js';
 import { askFirst, createManage } from './manage.js';
 import { SIGN_IN_AT } from './site-info.js';
 import { onPaper } from './theme.js';
@@ -22,10 +22,11 @@ export function createGate(host, on) {
   const say = (text, good = false) => { const e = host.querySelector('.gate-say'); if (e) { e.textContent = text || ''; e.hidden = !text; e.classList.toggle('good', good); if (text) e.scrollIntoView({ block: 'nearest' }); } };
   const busy = (button, text) => { const was = button.textContent; button.textContent = text; button.disabled = true; return () => { button.textContent = was; button.disabled = false; }; };
 
-  function signInFace(message = '', canClose = false) {
+  const LEFT = 'Đã xóa tài khoản.';
+  function signInFace(message = '', canClose = false, aim = 'Xem các dự án được chia sẻ với bạn.') {
     const off = account.state === 'none'; closable = canClose; // without a server the fields stay shut: nobody should type a password that goes nowhere
     frame(`<h1 id="gateTitle">Đăng nhập</h1>
-      ${off ? (/^https:\/\//.test(SIGN_IN_AT) ? `<p class="dim">Dự án được chia sẻ nằm ở một trang riêng.</p><a class="go" href="${esc(SIGN_IN_AT)}">Tới trang đăng nhập</a>` : `<p class="gate-off">Cổng đăng nhập chưa mở trên trang này. Xem trước <a href="${SAMPLE}">dự án mẫu</a>, hoặc mở tệp .dcvview bạn được gửi.</p>`) : '<p class="dim">Xem các dự án được chia sẻ với bạn.</p>'}
+      ${off ? (/^https:\/\//.test(SIGN_IN_AT) ? `<p class="dim">Dự án được chia sẻ nằm ở một trang riêng.</p><a class="go" href="${esc(SIGN_IN_AT)}">Tới trang đăng nhập</a>` : `<p class="gate-off">Cổng đăng nhập chưa mở trên trang này. Xem trước <a href="${SAMPLE}">dự án mẫu</a>, hoặc mở tệp .dcvview bạn được gửi.</p>`) : `<p class="dim">${esc(aim)}</p>`}
       <form novalidate${off && SIGN_IN_AT ? ' hidden' : ''}><fieldset ${off ? 'disabled' : ''}>
         <label for="gateMail">Email</label><input id="gateMail" name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required>
         <label for="gatePass">Mật khẩu</label><span class="pass"><input id="gatePass" name="password" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required><button type="button" data-act="eye" aria-pressed="false" aria-controls="gatePass">Hiện</button></span>
@@ -33,7 +34,7 @@ export function createGate(host, on) {
         <button class="go" type="submit">Đăng nhập</button></fieldset></form>
       <button type="button" class="quiet" data-act="file">Mở tệp .dcvview, không cần tài khoản</button>${closable ? '<button type="button" class="quiet" data-act="back">Quay lại phần đang xem</button>'  : ''}
       <dl class="gate-help"><dt>Chưa có tài khoản</dt><dd>Liên hệ người quản lý dự án để nhận lời mời.</dd><dt>Quên mật khẩu</dt><dd><a href="${CONTACT}">Liên hệ</a> để nhận đường dẫn đặt lại.</dd><dt>Quyền riêng tư</dt><dd><a href="${PRIVACY}">Trang này lưu gì</a></dd></dl>`, { here: 'signIn', note: '' });
-    say(message); if (!off) host.querySelector('#gateMail').focus({ preventScroll: true });
+    say(message, message === LEFT); if (!off) host.querySelector('#gateMail').focus({ preventScroll: true });
   }
 
   let list = [];
@@ -64,8 +65,16 @@ export function createGate(host, on) {
   }
   function passwordFace() {
     closable = false;
-    frame(`<h1 id="gateTitle">Đổi mật khẩu</h1><form novalidate data-form="password"><input type="hidden" name="email" autocomplete="username" value="${esc(account.user?.email)}"><label for="oldPass">Mật khẩu hiện tại</label><input id="oldPass" name="old" type="password" autocomplete="current-password">${newPassword()}<p class="gate-say" role="alert" hidden></p><button class="go" type="submit">Đổi mật khẩu</button></form>`, { here: 'password' });
+    frame(`<h1 id="gateTitle">Đổi mật khẩu</h1><form novalidate data-form="password"><input type="hidden" name="email" autocomplete="username" value="${esc(account.user?.email)}"><label for="oldPass">Mật khẩu hiện tại</label><input id="oldPass" name="old" type="password" autocomplete="current-password">${newPassword()}<p class="gate-say" role="alert" hidden></p><button class="go" type="submit">Đổi mật khẩu</button></form><button type="button" class="quiet" data-act="leave">Xóa tài khoản này</button>`, { here: 'password' });
     host.querySelector('#oldPass').focus({ preventScroll: true });
+  }
+  function leaveFace() {
+    frame(`<h1 id="gateTitle">Xóa tài khoản</h1><p class="dim">${esc(account.user?.email)}</p><p>${isLead() ? 'Các dự án vẫn ở lại máy chủ; quản trị viên cấp quyền cho người khác.' : 'Bạn sẽ ra khỏi mọi dự án.'} Mọi báo lỗi, ý kiến và ảnh bạn đã gửi cũng bị xóa. Không lấy lại được.</p><form novalidate data-form="leave"><input type="hidden" name="email" autocomplete="username" value="${esc(account.user?.email)}"><label for="oldPass">Mật khẩu</label><input id="oldPass" name="old" type="password" autocomplete="current-password"><p class="gate-say" role="alert" hidden></p><button class="go" type="submit">Xóa tài khoản</button></form><button type="button" class="quiet" data-act="stay">Không xóa</button>`, { here: 'password' });
+    host.querySelector('#oldPass').focus({ preventScroll: true });
+  }
+  async function leaveForGood(f) {
+    if (!f.old.value) { say('Nhập mật khẩu.'); return f.old.focus(); } const done = busy(f.querySelector('.go'), 'Đang xóa…');
+    try { await deleteAccount(f.old.value); on.left(LEFT); } catch (x) { if (!expired()) { done(); say(x.message); } }
   }
   async function saveNew(f) {
     const invited = f.dataset.form === 'invite', pass = f.password.value; say('');
@@ -78,7 +87,7 @@ export function createGate(host, on) {
   }
 
   host.addEventListener('submit', async (e) => {
-    e.preventDefault(); if (e.target.dataset.form === 'add') return manage.add(e.target); if (e.target.dataset.form) return saveNew(e.target); const f = e.target, mail = f.email.value.trim(), pass = f.password.value; say('');
+    e.preventDefault(); if (e.target.dataset.form === 'add') return manage.add(e.target); if (e.target.dataset.form === 'leave') return leaveForGood(e.target); if (e.target.dataset.form) return saveNew(e.target); const f = e.target, mail = f.email.value.trim(), pass = f.password.value; say('');
     if (!mail || !f.email.checkValidity()) { say('Nhập email, ví dụ ten@congty.vn.'); return f.email.focus(); }
     if (!pass) { say('Nhập mật khẩu.'); return f.password.focus(); }
     const done = busy(f.querySelector('.go'), 'Đang đăng nhập…');
@@ -95,7 +104,7 @@ export function createGate(host, on) {
   host.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return; const act = b.dataset.act;
     if (act === 'eye') showTyped(b, host);
-    else if (act === 'file') on.file();
+    else if (act === 'file') on.file(); else if (act === 'leave') location.hash = LEAVE; else if (act === 'stay') location.hash = PASSWORD;
     else if (act === 'back') location.hash = VIEW;
     else if (act === 'copy') { const i = host.querySelector('#inviteLink'); i.select(); try { await navigator.clipboard.writeText(i.value); b.textContent = 'Đã sao chép'; } catch { say('Trình duyệt không cho chép. Chọn đường dẫn rồi chép bằng tay.'); } }
     else if (act === 'again') projectsFace(closable);
@@ -120,5 +129,5 @@ export function createGate(host, on) {
   function close() { art?.stop(); art = null; lock(false); host.innerHTML = ''; }
   /** Light to dark and back: the floor is drawn again. */
   function repaint() { if (!art) return; art.stop(); const was = art.el; art = picture(); was.replaceWith(art.el); }
-  return { repaint, get title() { return `${host.querySelector('#gateTitle')?.textContent || 'Đăng nhập'} · DCFrame`; }, signIn: signInFace, invite: inviteFace, projects: projectsFace, password: passwordFace, manage: manageFace, close, get isOpen() { return !host.hidden; } };
+  return { repaint, get title() { return `${host.querySelector('#gateTitle')?.textContent || 'Đăng nhập'} · DCFrame`; }, signIn: signInFace, invite: inviteFace, projects: projectsFace, password: passwordFace, leave: leaveFace, manage: manageFace, close, get isOpen() { return !host.hidden; } };
 }

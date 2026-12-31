@@ -2,6 +2,7 @@
 // without touching the rest of the page. The session is a cookie the page cannot read; no password and no token is ever kept here.
 import { contentOf, fromText, prepare } from './share.js';
 import { doubts, floorsOf, outline } from './floors.js';
+import { inApp } from './in-app.js';
 export const account = { state: 'none', user: null, as: '' }; // none: no sign-in server behind this page · out: not signed in · in: signed in; as: the role somebody who runs the projects sees the pages as ('': as themselves)
 /** The name of the right to run the projects, which is given on the server and is no role of a project. */
 export const LEAD = 'Quản lý thiết kế';
@@ -15,7 +16,7 @@ const failure = (message, status) => Object.assign(new Error(message), { status 
 /** One request to the server. */
 export async function call(method, path, body, headers = {}) {
   let r; const file = body instanceof Blob;
-  try { r = await fetch('/api/' + path, { method, cache: 'no-store', credentials: 'same-origin', headers: { ...(body && { 'Content-Type': file ? 'application/octet-stream' : 'application/json' }), ...headers }, body: body && (file ? body : JSON.stringify(body)) }); }
+  try { r = await fetch('/api/' + path, { method, cache: 'no-store', credentials: 'same-origin', headers: { ...(body && { 'Content-Type': file ? 'application/octet-stream' : 'application/json' }), ...headers }, body: body && (file ? (inApp ? await body.arrayBuffer() : body) : JSON.stringify(body)) }); } // the app is handed the bytes: a Blob would reach it empty
   catch { throw failure('Không nối được máy chủ. Kiểm tra mạng rồi thử lại.', 0); }
   if (r.ok) return r;
   const told = await r.json().then((j) => (typeof j?.error === 'string' ? j.error : ''), () => '');
@@ -58,6 +59,8 @@ export const removePerson = async (id, email) => (await call('DELETE', peoplePat
 export const invitation = async (token) => (await call('POST', 'invite', { token })).json();
 export async function acceptInvitation(token, name, password) { account.user = (await (await call('POST', 'invite', { token, name, password })).json()).user; account.state = 'in'; }
 export const changePassword = (old, password) => call('POST', 'password', { old, password });
+/** Deletes the account of the person signed in, for good (ios-app.md, IOS-R30). */
+export async function deleteAccount(password) { await call('DELETE', 'account', { password }); forgetPackages(); seeAs(''); account.state = 'out'; account.user = null; }
 /** The versions of a project for its manager, newest first: [{ n, builtUtc, uploadedUtc, by, beams: { passed, failed ... }, issuedUtc, issuedBy, file, floors: [[storey, beams]] or null }]. */
 const versionPath = (id) => `projects/${encodeURIComponent(id)}/versions`;
 export const versionsOf = async (id) => (await call('GET', versionPath(id))).json();
@@ -117,10 +120,20 @@ export const dropReport = async (id, report) => (await call('DELETE', reportPath
 export const photoOf = async (id, path) => (await call('GET', reportPath(id, path) + asked())).text();
 
 let ear = null;
+/** The same ear in the app, which passes on one question and one answer at a time: asked again every half minute while the page is in sight. */
+function askEvery(id, told, lost) {
+  let timer = 0; const e = { close() { clearTimeout(timer); ear = null; } };
+  const turn = async () => {
+    if (!document.hidden) try { const now = JSON.parse(/^data: (.*)$/m.exec(await (await call('GET', `projects/${encodeURIComponent(id)}/events${asked()}`)).text())[1]); if (ear !== e) return; told(now); }
+    catch (x) { if (ear !== e) return; if (x.status === 401 || x.status === 404) { ear = null; return x.status === 401 ? lost() : told({ role: null, version: null }); } } // anything else: the network is away for a moment
+    if (ear === e) timer = setTimeout(turn, 30000);
+  };
+  timer = setTimeout(turn, 0); return e;
+}
 /** Keeps an ear on the server for the open project: told({ role, version, parts, kinds, reports: { news, mark } }) at once and at every change of what this person is given (role null: no longer shared; version null: none issued; parts: the versions their storeys are shown from).
  *  lost() when the session has ended. Another project, or null, ends the last one. */
 export function watchProject(id, told, lost) {
-  ear?.close(); ear = null; if (!id) return;
+  ear?.close(); ear = null; if (!id) return; if (inApp) { ear = askEvery(id, told, lost); return; }
   const e = ear = new EventSource(`/api/projects/${encodeURIComponent(id)}/events${asked()}`);
   e.onmessage = (m) => { if (ear === e) told(JSON.parse(m.data)); };
   e.onerror = async () => { if (e.readyState !== EventSource.CLOSED || ear !== e) return; ear = null; account.state = 'none'; if (await askAccount() === 'out') lost(); else told({ role: null, version: null }); }; // a server that is only away is tried again by the browser itself

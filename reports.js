@@ -126,5 +126,5 @@ export function createReports(host, bell, on) {
   for (const kind of ['dragover', 'dragleave', 'drop']) host.addEventListener(kind, (e) => { if (!e.dataTransfer?.types?.includes('Files')) return; e.preventDefault(); e.stopPropagation(); if (kind === 'drop') addPhotos(pasted(e.dataTransfer)); }); // not a package dropped on the page
   host.addEventListener('cancel', (e) => { e.preventDefault(); if (!unzoom()) close(); });
   bell.addEventListener('click', openList);
-  return { told, reset, card, flags, openOne, openNew, drawBell, get isOpen() { return host.open; } };
+  return { back() { if (!unzoom()) { if (face === 'one') openList(); else close(); } }, told, reset, card, flags, openOne, openNew, drawBell, get isOpen() { return host.open; } };
 }

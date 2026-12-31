@@ -18,6 +18,7 @@
 .steps{display:grid;gap:0;padding:0;list-style:none;counter-reset:s}.band .steps li{display:grid;grid-template-columns:34px 170px minmax(0,1fr);gap:4px 14px;align-items:start;padding:14px 0;counter-increment:s}.steps li::before{content:counter(s);display:grid;place-items:center;width:28px;height:28px;margin-top:-3px;border:1.5px solid var(--blue);border-radius:50%;color:var(--blue);font-weight:600}
 .site code{font:12.5px var(--mono);overflow-wrap:anywhere}.steps code{grid-column:3;padding:9px 12px;border:1px solid var(--hair);background:var(--sheet)}
 .site table{width:100%;max-width:760px;border-collapse:collapse}.site :is(th,td){padding:10px 0;border-top:1px solid var(--line);text-align:left;vertical-align:top;font-weight:400}.site th{width:170px;color:var(--dim)}
+.site .law th{width:58%;padding-right:24px;color:inherit}.site .law td{color:var(--dim)}
 .site .back2{padding:0 44px 64px}.back2 .go2{margin:0}
 .site main:focus{outline:none}
 .faq{border-top:1px solid var(--line)}.faq details{border-bottom:1px solid var(--line)}.faq summary{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px;font-weight:600;cursor:pointer;list-style:none}.faq summary::-webkit-details-marker{display:none}.faq summary::after{content:"+";color:var(--blue);font-size:20px}.faq [open] summary::after{content:"–"}.faq summary:hover{color:var(--rust)}.faq summary:focus-visible{outline:2px solid var(--orange);outline-offset:2px}.site .faq p{padding:0 0 16px}

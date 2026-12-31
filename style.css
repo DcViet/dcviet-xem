@@ -372,3 +372,4 @@ body.dropping::after{content:"Thả gói xem .dcvview vào đây";position:fixed
 .menu button{color:var(--dim)}
 body:is(.gated,.fronted,.sited,.deciding)>.menu{display:none}
 @media (max-width:760px){.bar.top:has(#roleHost:not([hidden])){flex-wrap:wrap}.bar.top #roleHost{order:9;flex:1 0 100%}.bar .as select{flex:1;font-size:16px;padding:7px 10px}.menu :is(a,button){padding:13px 12px}}
+

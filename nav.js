@@ -1,15 +1,15 @@
 // What joins the pages (spec docs/specs/web-sign-in.md, WSI-R30...R34): their addresses, the row of links on top of each, the choice of the role to see them as. Words only; app.js goes to an address.
-//   #/  the opening page · #/dang-nhap · #/du-an  the projects · #/du-an/<id>  the project itself · #/du-an/<id>/quan-ly · #/mat-khau · #/xem  a package or the sample, without an account · #/du-an-mau (before: #/nha-mau)  the made-up building, always · #/gioi-thieu, #/huong-dan, #/tai-ve, #/lien-he, #/quyen-rieng-tu  about dcviet (site.js)
+//   #/  the opening page · #/dang-nhap · #/du-an  the projects · #/du-an/<id>  the project itself · #/du-an/<id>/quan-ly · #/mat-khau · #/mat-khau/xoa  one's own account, to delete it · #/xem  a package or the sample, without an account · #/du-an-mau (before: #/nha-mau)  the made-up building, always · #/gioi-thieu, #/huong-dan, #/tai-ve, #/lien-he, #/quyen-rieng-tu, #/xoa-tai-khoan  about dcviet (site.js)
 import { LEAD, account } from './account.js';
 /** The word that the page goes on below; pressed, it goes there. what: the attribute the page listens for. */
 export const cue = (what) => `<button type="button" class="cue" ${what}><svg viewBox="0 0 16 24" width="18" height="27" aria-hidden="true"><rect x=".75" y=".75" width="14.5" height="22.5" rx="7.25"/><path d="M8 5.5v4"/></svg>cuộn xuống</button>`;
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export const HOME = '#/', SIGN_IN = '#/dang-nhap', PROJECTS = '#/du-an', PASSWORD = '#/mat-khau', VIEW = '#/xem', SAMPLE = '#/du-an-mau', ABOUT = '#/gioi-thieu', GUIDE = '#/huong-dan', GET = '#/tai-ve', CONTACT = '#/lien-he', PRIVACY = '#/quyen-rieng-tu';
+export const HOME = '#/', SIGN_IN = '#/dang-nhap', PROJECTS = '#/du-an', PASSWORD = '#/mat-khau', LEAVE = '#/mat-khau/xoa', VIEW = '#/xem', SAMPLE = '#/du-an-mau', ABOUT = '#/gioi-thieu', GUIDE = '#/huong-dan', GET = '#/tai-ve', CONTACT = '#/lien-he', PRIVACY = '#/quyen-rieng-tu', REMOVE = '#/xoa-tai-khoan';
 export const projectAt = (id) => `${PROJECTS}/${id}`, manageAt = (id) => projectAt(id) + '/quan-ly';
 /** The parts of an address: { page, id }. No address at all is '', an address nobody knows is 'lost'. */
 export function readAddress(hash) {
   const [, id, manage] = /^#\/du-an\/([a-f0-9]{16})(\/quan-ly)?$/.exec(hash) || []; if (id) return { page: manage ? 'manage' : 'project', id };
-  return { page: { [HOME]: 'home', [SIGN_IN]: 'signIn', '#dang-nhap': 'signIn', [PROJECTS]: 'projects', [PASSWORD]: 'password', [VIEW]: 'view', [SAMPLE]: 'sample', '#/nha-mau': 'sample', [ABOUT]: 'about', [GUIDE]: 'guide', [GET]: 'get', [CONTACT]: 'contact', [PRIVACY]: 'privacy' }[hash] || (/^#\/./.test(hash) ? 'lost' : '') };
+  return { page: { [HOME]: 'home', [SIGN_IN]: 'signIn', '#dang-nhap': 'signIn', [PROJECTS]: 'projects', [PASSWORD]: 'password', [LEAVE]: 'leave', [VIEW]: 'view', [SAMPLE]: 'sample', '#/nha-mau': 'sample', [ABOUT]: 'about', [GUIDE]: 'guide', [GET]: 'get', [CONTACT]: 'contact', [PRIVACY]: 'privacy', [REMOVE]: 'remove' }[hash] || (/^#\/./.test(hash) ? 'lost' : '') };
 }
 /** For those who run the projects: the pages as another role has them. The server filters what is sent; this only asks. */
 export const roleChooser = () => (!account.user?.lead ? '' : `<label class="as${account.as ? ' other' : ''}"><span>Xem như</span><select data-as aria-label="Xem trang như vai trò">${[{ id: '', name: LEAD }, ...account.user.roles].map((r) => `<option value="${esc(r.id)}"${r.id === account.as ? ' selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label>`);

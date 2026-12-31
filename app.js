@@ -257,6 +257,7 @@ function renderBeam() {
     + kv('Mã DCFrame', b.Code) + (can('noiBo') ? kv('ETABS', b.EtabsLabel || b.EtabsName) + (line?.Compare ? beamAgainstRevit(line, b.RevitName) : b.RevitName ? '' : kv('Revit', 'chưa ghép')) : '') + forceText(b.Code) + barList(b.Code) + steelText(b.Code) + (can('ketQua') ? '<div class="sect">Kiểm tra</div>' + groups + (b.WarningCount ? kv('Cảnh báo', b.WarningCount) : '') : '');
 }
 
+$('cardBeam').addEventListener('clear', () => { app.sel = null; app.part = null; app.strip = null; render(); }); // the app closed its card
 document.addEventListener('click', async (e) => {
   if (e.target.closest('#reports')) return;
   if (e.target.closest('[data-rep-new]')) return reports.openNew(); const rep = e.target.closest('[data-rep]'); if (rep) return reports.openOne(rep.dataset.rep);
@@ -716,8 +717,8 @@ async function selectBeam(story, code) {
 }
 
 /** Light to dark and back: the drawings are made again in the other colours, from what is already read. The camera, the zoom and the picked beam stay. */
-async function retone() {
-  switchTheme(); for (const page of [intro, site, gate]) if (page.isOpen) page.repaint(); document.querySelector('.pages .tone')?.focus({ preventScroll: true }); app.v3made = null; app.v3force = null; app.v3?.relight(); if (!app.ws) return; render(); if (app.win?.isOpen) await openBeam();
+async function retone(light) {
+  switchTheme(light); for (const page of [intro, site, gate]) if (page.isOpen) page.repaint(); document.querySelector('.pages .tone')?.focus({ preventScroll: true }); app.v3made = null; app.v3force = null; app.v3?.relight(); if (!app.ws) return; render(); if (app.win?.isOpen) await openBeam();
 }
 $('tone').addEventListener('click', () => retone()); document.addEventListener('click', (e) => { if (e.target.closest?.('[data-tone]')) retone(); });
 
@@ -833,8 +834,8 @@ async function go(hash, why = '') {
     if (page === 'view' && (app.pack || app.demo)) return clear();
     site.close();
     if (account.state === 'none') { if (page === 'signIn') { gate.signIn('', !!(app.pack || app.demo)); if (intro.isOpen) intro.close(); } else clear(); return; }
-    if (account.state === 'out') { gate.signIn(why, !!app.pack); if (intro.isOpen) intro.close(); return; } // the address asked for stays: signing in leads there
-    if (page === 'manage') { if (!await gate.manage(id) && account.state === 'in') at(PROJECTS); } else if (page === 'password') gate.password();
+    if (account.state === 'out') { gate.signIn(why, !!app.pack, page === 'leave' ? 'Đăng nhập để xóa tài khoản.' : undefined); if (intro.isOpen) intro.close(); return; } // the address asked for stays: signing in leads there
+    if (page === 'manage') { if (!await gate.manage(id) && account.state === 'in') at(PROJECTS); } else if (page === 'password') gate.password(); else if (page === 'leave') gate.leave();
     else if (page === 'project') {
       if (openNow()?.id === id) return clear();
       try { await openProject(id); clear(); } catch (e) { if (account.state === 'out') gate.signIn('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.'); else { await gate.projects(false, e.message); at(PROJECTS); } }
@@ -853,7 +854,7 @@ const site = createSite($('site'), { open: openNow });
 const reports = createReports($('reports'), $('bell'), { project: openNow, picked: pickedElement, show: showReported, say, changed: () => { if (app.ws) { renderBeam(); if (app.view === 'map') refreshPlan(); } } });
 const gate = createGate($('gate'), {
   project: openProject, open: openNow, at, file: () => $('packFile').click(), left: (why) => leave(why),
-  signedIn: () => go(['project', 'manage', 'password'].includes(readAddress(location.hash).page) ? location.hash : PROJECTS),
+  signedIn: () => go(['project', 'manage', 'password', 'leave'].includes(readAddress(location.hash).page) ? location.hash : PROJECTS),
 });
 // The opening page (spec WST): the way in for somebody who has nothing to look at yet.
 const intro = createIntro($('intro'));
