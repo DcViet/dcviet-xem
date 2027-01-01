@@ -1,5 +1,5 @@
 // The pages about dcviet itself (spec docs/specs/web-style.md, WST-R30...R50): what it is (a story in 3D, tale.js), the guide, the download, the contact, the privacy, and the word for an address nobody knows. Drawing sheets like the other pages in front of the console; no server, nothing of a project.
-// The pictures anh-*.webp are the real windows of dcviet with a made-up building (dcvietTests/SitePicturesTests.cs, WST-R37): never a real project.
+// The pictures anh-*.webp are the real windows of dcviet with a copy of a real project, its name and the names of its files replaced, the steel arranged for the picture; approved by the user one by one (WST-R37).
 // What they claim is what docs/gitbook and docs/user-guide/mcp.md say of the program: change both together.
 import { POINT, TRANSLATED, vi } from './lang.js';
 import { account } from './account.js';
@@ -43,25 +43,25 @@ const order = vi`<div class="order" aria-label="Minh họa một lần AI vận 
 
 /** A real window of dcviet. Pressed, it opens as large as it was taken. */
 const shot = (name, w, h, alt, lazy = true) => `<img src="./anh-${name}.webp" width="${w}" height="${h}" alt="${alt}"${lazy ? ' loading="lazy"' : ''} decoding="async">`;
-const MADE = vi('Ảnh chụp DCFrame với công trình minh họa');
+const MADE = vi('dự án thật, thép bố trí thử');
 
 /** What is asked of the beam and what it can take, a line each; the mark stands where the two are equal. The numbers are the ones of the design engine (story-beam.js). */
 const gauge = (r) => `<dl class="gauge">${[[vi('Uốn'), NEED.M, r.Mu, 'kN·m', 0, vi('thiếu'), vi('nội lực / khả năng')], [vi('Cắt'), NEED.Q, r.Qu, 'kN', 0, vi('thiếu'), vi('nội lực / khả năng')], [vi('Nứt'), r.crack, NEED.crackLimit, 'mm', 2, vi('vượt giới hạn'), vi('bề rộng / giới hạn')]].map(([name, need, can, unit, n, short, what]) => { const v = (x) => (n ? x.toFixed(n).replace('.', POINT) : String(Math.floor(x))), ok = need <= can; return `<div class="${ok ? 'ok' : 'bad'}"><dt>${name}</dt><dd><i style="--w:${Math.min(100, (need / can) * 80).toFixed(1)}%"></i><span>${v(need)} / ${v(can)} ${unit}<small>${what}</small></span><b>${ok ? vi('đạt') : short}</b></dd></div>`; }).join('')}</dl>`;
 /** The story: name, one line, the real window that does it, the numbers if any. */
 const TALE = [
-  [vi('Đọc mô hình'), vi('Dữ liệu ETABS, Revit, SAFE về chung một mô hình.'), ['cua-so', 2397, 1437, vi('Cửa sổ DCFrame: cây dự án, mặt bằng, mô hình 3D và thuộc tính')]],
-  [vi('Nội lực'), vi('Mô men, lực cắt, mô men xoắn theo từng vùng của dầm.'), ['bo-tri', 2247, 1305, vi('Biểu đồ mô men, lực cắt và ba mặt cắt của một dầm')]],
-  [vi('Kiểm tra TCVN'), vi('So nội lực với khả năng chịu lực. Dầm này thiếu về uốn, vết nứt quá rộng.'), ['kiem-tra', 1882, 921, vi('Bảng thiết kế trực quan của một dầm không đạt ở gối trái')], BEFORE],
-  [vi('Bố trí thép'), vi('Thêm 2Ø20 ở lớp dưới, tính lại: đạt cả uốn, cắt và nứt.'), ['thep-3d', 1620, 690, vi('Lồng thép 3D của một dầm')], AFTER],
-  [vi('Bản vẽ'), vi('Xuất PDF, DXF.<br>Dựng 2D, 3D trực tiếp vào dự án Revit.'), ['ban-ve', 2600, 1840, vi('Tờ bản vẽ thép dầm')], null, ['khai-trien', 1942, 818, vi('Bảng khai triển thanh thép')]]];
+  [vi('Đọc mô hình'), vi('Dữ liệu ETABS, Revit, SAFE về chung một mô hình.'), ['cua-so', 2400, 1440, vi('Cửa sổ DCFrame: cây dự án, mặt bằng, mô hình 3D và thuộc tính')]],
+  [vi('Nội lực'), vi('Mô men, lực cắt, mô men xoắn theo từng vùng của dầm.'), ['bo-tri', 2250, 1380, vi('Biểu đồ mô men, lực cắt và ba mặt cắt của một dầm')]],
+  [vi('Kiểm tra TCVN'), vi('So nội lực với khả năng chịu lực. Dầm này thiếu về uốn.'), ['kiem-tra', 2058, 914, vi('Bảng thiết kế trực quan của một dầm không đạt ở gối trái')], BEFORE],
+  [vi('Bố trí thép'), vi('Thêm 2Ø20, tính lại: đạt cả uốn, cắt và nứt.'), ['thep-3d', 2700, 1120, vi('Lồng thép 3D của một dầm')], AFTER],
+  [vi('Bản vẽ'), vi('Xuất PDF, DXF.<br>Dựng 2D, 3D trực tiếp vào dự án Revit.'), ['ban-ve', 2600, 1840, vi('Tờ bản vẽ thép dầm')], null, ['khai-trien', 1656, 1550, vi('Sơ đồ khai triển từng thanh thép của một dầm')]]];
 const pic = (p, kind = '') => vi`<button type="button" class="pic ${kind || p[0]}" data-do="zoom" aria-label="Xem lớn: ${p[3]}">${shot(...p)}</button>`;
 const about = () => vi`<section class="tale" data-face="0" aria-label="DCFrame thiết kế một dầm"><div class="stage">
     <div class="leaf first" data-i="0"><h1>Môi trường<br>thiết kế <span>kết cấu</span><br>cho kỹ sư và AI.</h1><p>Liền mạch từ mô hình tính toán đến bản vẽ thi công theo tiêu chuẩn Việt Nam.</p><p class="go2">${https(DOWNLOAD.url) ? vi`<a class="main" href="${GET}">Tải về DCFrame</a>` : vi`<a class="main" href="${CONTACT}">Đăng ký dùng thử</a>`}<a href="${SAMPLE}">Xem dự án mẫu</a></p></div>${cue('data-do="scene" data-i="1"')}
     ${TALE.map(([name, words, p, r, more], i) => `<article class="leaf${r ? ' sums' : ''}" data-i="${i + 1}"><header><i>${i + 1}</i><h2>${name}</h2></header><p>${words}</p>${r ? gauge(r) : ''}${more ? pic(more, 'more') : ''}${pic(p)}</article>`).join('')}
     <nav class="strip" aria-label="Các bước">${TALE.map(([name], i) => `<button type="button" data-do="scene" data-i="${i + 1}" aria-label="${name}"><i>${i + 1}</i><em>${name}</em></button>`).join('')}</nav></div></section>
-  <div class="sheet"><p class="made">Dầm và nội lực minh họa; kết quả do bộ tính DCFrame cho ra. Ảnh chụp DCFrame với công trình minh họa.</p>
+  <div class="sheet"><p class="made">Dầm 3D và số kèm theo là minh họa; kết quả do bộ tính DCFrame cho ra. Ảnh chụp DCFrame từ dự án thật, thép bố trí thử.</p>
   <section class="talk"><div><h2>Bạn nói.<br>AI làm.<br>Bạn duyệt.</h2><p>Nối Claude Code, Claude Desktop hoặc Codex với DCFrame để hỏi về mô hình và giao việc thiết kế.</p><p>Theo mặc định, DCFrame chờ bạn duyệt trước khi ghi vào ETABS, Revit.</p><p class="go2"><a href="${GUIDE}">Cách nối AI</a></p></div>${order}</section>
-  <section class="pair two"><a href="${SAMPLE}">${plan()}<b>Chia sẻ trên web</b><span>Chủ đầu tư, nhà thầu xem trên máy tính, điện thoại, không cần cài DCFrame. Mỗi bên thấy phần được cấp quyền.</span></a><div>${pic(['cot-vach', 728, 890, vi('Mặt bằng cột, vách đọc từ ETABS')])}<b>Cột, vách, sàn</b><span>Đọc và đối chiếu mô hình. Phần tính toán đang được phát triển.</span></div></section>
+  <section class="pair two"><a href="${SAMPLE}">${plan()}<b>Chia sẻ trên web</b><span>Chủ đầu tư, nhà thầu xem trên máy tính, điện thoại, không cần cài DCFrame. Mỗi bên thấy phần được cấp quyền.</span></a><div>${pic(['cot-vach', 1736, 1330, vi('Mặt bằng vách đọc từ ETABS, tô màu chỗ lệch với Revit')])}<b>Cột, vách, sàn</b><span>Đọc và đối chiếu mô hình. Phần tính toán đang được phát triển.</span></div></section>
   <p class="made">Kỹ sư có chứng chỉ hành nghề kiểm tra kết quả trước khi đưa vào hồ sơ.</p>${siteFoot()}</div>`;
 
 /** The head of an ordinary page: its name, one line. */
@@ -140,7 +140,7 @@ export function createSite(host, on) {
     try { story = createTale(t, host, { face, lost: () => { story = null; flat(); } }); } catch (e) { console.warn('tale:', e.message); flat(); }
   }
   function zoom(img) {
-    const d = document.createElement('dialog'); d.className = 'big paper'; d.innerHTML = vi`<div><img src="${img.getAttribute('src')}" alt="${esc(img.alt)}" width="${img.getAttribute('width')}" height="${img.getAttribute('height')}"></div><footer><span>${esc(img.alt)} · dữ liệu minh họa</span><button type="button">Đóng</button></footer>`;
+    const d = document.createElement('dialog'); d.className = 'big paper'; d.innerHTML = vi`<div><img src="${img.getAttribute('src')}" alt="${esc(img.alt)}" width="${img.getAttribute('width')}" height="${img.getAttribute('height')}"></div><footer><span>${esc(img.alt)} · ${MADE}</span><button type="button">Đóng</button></footer>`;
     d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('button')) d.close(); }); d.addEventListener('close', () => d.remove()); host.append(d); d.showModal();
   }
   function open(name) {
