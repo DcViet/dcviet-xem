@@ -1,5 +1,6 @@
 // A building published a few storeys at a time (spec docs/specs/web-floors.md): which version each storey is taken from, how packages are put together, and what to ask before a package is published.
 // One place for all of it: the server (kho.mjs) decides by the names of the storeys alone, the page by the packages themselves. Nothing is calculated and no value is changed.
+import { LOCALE, vi } from './lang.js';
 
 /** The version every storey is shown from. versions: [{ n, floors: [[name, beams]] }]; floors null: published before storeys were told, so it stands for the whole building (WFL-R06).
  *  A storey with beams goes before one without, whichever is newer (WFL-R02, R03). Answers { of: Map name → n, whole: n of such an old version or null, used: [n], newest first }. */
@@ -21,7 +22,7 @@ export function without(versions, n) {
   return v.floors.filter(([name]) => now.of.get(name) === n).map(([name]) => ({ name, to: then.of.get(name) ?? then.whole }));
 }
 /** Names of storeys in few letters: all of them up to six, else the first and the last with their count. */
-export const inShort = (names) => (names.length > 6 ? `${names[0]} … ${names[names.length - 1]} (${names.length} tầng)` : names.join(', '));
+export const inShort = (names) => (names.length > 6 ? vi`${names[0]} … ${names[names.length - 1]} (${names.length} tầng)` : names.join(', '));
 
 /** The storeys of a package content ({ project, stories }): [{ name, beams, z }], z in mm or null. */
 export function floorsIn(root) {
@@ -44,7 +45,7 @@ export function join(list) {
     answer(tool, args = {}) {
       if (tool === 'workspace__state') return state();
       if (tool === 'slabs__list') return { Slabs: list.flatMap((x) => (own(x.pack, tool)?.Slabs || []).filter((s) => (from.get(s.Story)?.n ?? list[0].n) === x.n)) };
-      const x = from.get(args.Story); if (!x) throw new Error(`Gói xem không có tầng ${args.Story}.`); return x.pack.answer(tool, args);
+      const x = from.get(args.Story); if (!x) throw new Error(vi`Gói xem không có tầng ${args.Story}.`); return x.pack.answer(tool, args);
     },
     /** What the package of a storey says of the whole: materials, combinations, source file (without its list of storeys). */
     stateOf(story) { const x = from.get(story); if (!x) return {}; const { Stories, SelectedStory, ProjectName, ProjectNumber, ...rest } = states.get(x.n); return rest; },
@@ -71,11 +72,11 @@ export function outline(root) {
 /** What to ask before a package goes over those already there (WFL-R10): sentences for the reader, none when nothing stands out. now: outlines of the versions shown, newest first. */
 export function doubts(next, now) {
   const at = new Map(); for (const wantsBeams of [true, false]) for (const o of now) for (const f of o.floors) if (f.beams > 0 === wantsBeams && !at.has(f.name)) at.set(f.name, { ...f, file: o.file, built: o.built });
-  const over = next.floors.filter((f) => f.beams > 0 && at.get(f.name)?.beams > 0).map((f) => ({ f, was: at.get(f.name) })), told = [], names = (list) => inShort(list.map((x) => x.f.name)), mm = (v) => Math.round(v).toLocaleString('vi-VN');
-  for (const file of new Set(over.filter((x) => x.was.file && next.file && x.was.file !== next.file).map((x) => x.was.file))) told.push(`${names(over.filter((x) => x.was.file === file))} đang lấy từ tệp ${file}, gói này từ tệp ${next.file}.`);
-  const older = over.filter((x) => Date.parse(next.built) < Date.parse(x.was.built)); if (older.length) told.push(`${names(older)} đang có bản xuất sau gói này.`);
-  const off = next.floors.map((f) => ({ f, was: at.get(f.name) })).filter((x) => x.was && x.f.z != null && x.was.z != null && Math.abs(x.f.z - x.was.z) > LEVEL_OFF); if (off.length) told.push(`Cao độ ${off[0].f.name} là ${mm(off[0].f.z)} mm, bản đang có ${mm(off[0].was.z)} mm${off.length > 1 ? `; ${off.length} tầng lệch như vậy` : ''}.`);
-  const moved = shift(next, at); if (moved) told.push(`Cột, vách lệch khoảng ${mm(moved)} mm so với bản đang có: có thể khác công trình, hoặc hai tệp khác gốc tọa độ.`);
+  const over = next.floors.filter((f) => f.beams > 0 && at.get(f.name)?.beams > 0).map((f) => ({ f, was: at.get(f.name) })), told = [], names = (list) => inShort(list.map((x) => x.f.name)), mm = (v) => Math.round(v).toLocaleString(LOCALE);
+  for (const file of new Set(over.filter((x) => x.was.file && next.file && x.was.file !== next.file).map((x) => x.was.file))) told.push(vi`${names(over.filter((x) => x.was.file === file))} đang lấy từ tệp ${file}, gói này từ tệp ${next.file}.`);
+  const older = over.filter((x) => Date.parse(next.built) < Date.parse(x.was.built)); if (older.length) told.push(vi`${names(older)} đang có bản xuất sau gói này.`);
+  const off = next.floors.map((f) => ({ f, was: at.get(f.name) })).filter((x) => x.was && x.f.z != null && x.was.z != null && Math.abs(x.f.z - x.was.z) > LEVEL_OFF); if (off.length) told.push(vi`Cao độ ${off[0].f.name} là ${mm(off[0].f.z)} mm, bản đang có ${mm(off[0].was.z)} mm${off.length > 1 ? vi`; ${off.length} tầng lệch như vậy` : ''}.`);
+  const moved = shift(next, at); if (moved) told.push(vi`Cột, vách lệch khoảng ${mm(moved)} mm so với bản đang có: có thể khác công trình, hoặc hai tệp khác gốc tọa độ.`);
   return told;
 }
 /** How far the columns and walls of the same label stand apart, mm (the middle one), when more than half of them do; 0 otherwise. The same storey is compared where both have it, else any storey: a label keeps its place through the building. */

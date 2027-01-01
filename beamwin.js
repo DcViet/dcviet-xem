@@ -1,5 +1,6 @@
 // The window that shows one beam closely: its 3D alone, its elevation with a cut line that is dragged along it, and the section at that line.
 // Pure drawing of beam__rebar-model (frame: X from end I, Y to the right, Z up from the top face, mm). The section is the 3D model cut at one X: no bar is placed or counted here by any rule.
+import { LOCALE, POINT, said, vi } from './lang.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
 import { isPaper, tone } from './theme.js';
@@ -8,30 +9,30 @@ import { cutAt, endOf, isTie, points, rampsOf, runsOf, sideOf, slopeText } from 
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const hex = (role) => '#' + (ROLES[role] || ROLES.ClosedTie).color.toString(16).padStart(6, '0');
-const mm = (v) => Math.round(v).toLocaleString('vi-VN');
+const mm = (v) => Math.round(v).toLocaleString(LOCALE);
 /** " (L/4)": the typical rule dcviet cut this bar or this zone by, when it says one. */
 const ruleText = (s) => (s.CutRule ? ` (${s.CutRule})` : '');
-const anchorText = (end, total, hook) => `neo đầu ${end} ${mm(total)} mm${hook > 0 ? ` = ${mm(total - hook)} thẳng + ${mm(hook)} móc` : ' (thẳng)'}`;
+const anchorText = (end, total, hook) => vi`neo đầu ${end} ${mm(total)} mm${hook > 0 ? vi` = ${mm(total - hook)} thẳng + ${mm(hook)} móc` : vi(' (thẳng)')}`;
 
 /** The bars as dcviet's schedule has them: one block per mark, then Lan · Ll in force and the splices. */
 function barData(line) {
   const marks = new Map(); for (const s of line.Sets || []) { const k = s.Mark + s.Role; if (!marks.has(k)) marks.set(k, { s, zones: [] }); if (isTie(s)) marks.get(k).zones.push(s); }
-  const kg = (v) => v.toFixed(1).replace('.', ',') + ' kg';
+  const kg = (v) => v.toFixed(1).replace('.', POINT) + ' kg';
   const rows = [...marks.values()].map(({ s, zones }) => {
     const n = s.Count || (zones.length ? zones.reduce((a, z) => a + z.Shifts.length, 0) : s.Shifts.length), steps = [...new Set(zones.map((z) => z.Spacing).filter(Boolean))].map(Math.round);
     const ends = [['I', s.StartAnchorage, s.StartHook, line.StartSupport], ['J', s.EndAnchorage, s.EndHook, line.EndSupport]].map(([e, a, h, sup]) => {
       if (a == null) return ''; const L = line.StartSupport?.Face ?? Math.min(...(line.Concrete || []).map((c) => c.X0)), R = line.EndSupport?.Face ?? Math.max(...(line.Concrete || []).map((c) => c.X1)), v = e === 'I' ? s.StartX : s.EndX, stops = v > L + 1 && v < R - 1, odd = endOf(s, e, L, R);
       // A cut in the span is measured as the elevation shows it: from the end the bar comes from.
-      const other = e === 'I' ? !(s.EndX < R - 1) : s.StartX > L + 1, cut = other ? `cách J ${mm(R - v)}` : `cách I ${mm(v - L)}`;
-      return `<span><u>${e}</u>${a > 0 ? `neo ${mm(a)}${h > 0 ? ` (móc ${mm(h)})` : ''}` : odd?.hook ? `bẻ tại bậc, ${cut}: đứng ${mm(odd.hook)}, kéo tiếp ${mm(odd.foot)}` : odd?.past ? `kéo qua mép gối ${mm(odd.past)}` : stops ? `cắt ${cut}${ruleText(s)}` : sup ? 'tới mép gối' : 'hết dầm, không neo'}</span>`;
-    }).join('') + (isTie(s) ? '' : rampsOf(s).map((r) => `<span>xiên ${slopeText(r)} dài ${mm(Math.abs(r.b - r.a))}, ${r.rise < 0 ? 'xuống' : 'lên'} ${mm(Math.abs(r.rise))}</span>`).join(''));
-    return `<div data-mark="${s.Mark}" style="--c:${hex(s.Role)}"><i></i><b>${s.Mark}</b><strong>${zones.length ? `${n} đai Ø${s.Diameter}${steps.length ? ' a' + steps.join('/') : ''}` : `${n}Ø${s.Diameter}`}</strong><em>${s.CutLength ? 'L ' + mm(s.CutLength) : ''}</em>${ends ? `<p>${ends}</p>` : ''}<small>${[ROLES[s.Role]?.vn, s.Layer ? 'lớp ' + s.Layer : '', s.Weight != null ? kg(s.Weight) : '', s.Manual ? 'chỉnh tay' : ''].filter(Boolean).join(' · ')}</small></div>`;
+      const other = e === 'I' ? !(s.EndX < R - 1) : s.StartX > L + 1, cut = other ? vi`cách J ${mm(R - v)}` : vi`cách I ${mm(v - L)}`;
+      return `<span><u>${e}</u>${a > 0 ? vi`neo ${mm(a)}${h > 0 ? vi` (móc ${mm(h)})` : ''}` : odd?.hook ? vi`bẻ tại bậc, ${cut}: đứng ${mm(odd.hook)}, kéo tiếp ${mm(odd.foot)}` : odd?.past ? vi`kéo qua mép gối ${mm(odd.past)}` : stops ? vi`cắt ${cut}${ruleText(s)}` : sup ? vi('tới mép gối') : vi('hết dầm, không neo')}</span>`;
+    }).join('') + (isTie(s) ? '' : rampsOf(s).map((r) => vi`<span>xiên ${slopeText(r)} dài ${mm(Math.abs(r.b - r.a))}, ${r.rise < 0 ? vi('xuống') : vi('lên')} ${mm(Math.abs(r.rise))}</span>`).join(''));
+    return `<div data-mark="${s.Mark}" style="--c:${hex(s.Role)}"><i></i><b>${s.Mark}</b><strong>${zones.length ? vi`${n} đai Ø${s.Diameter}${steps.length ? ' a' + steps.join('/') : ''}` : `${n}Ø${s.Diameter}`}</strong><em>${s.CutLength ? 'L ' + mm(s.CutLength) : ''}</em>${ends ? `<p>${ends}</p>` : ''}<small>${[ROLES[s.Role]?.vn, s.Layer ? vi('lớp ') + s.Layer : '', s.Weight != null ? kg(s.Weight) : '', s.Manual ? vi('chỉnh tay') : ''].filter(Boolean).join(' · ')}</small></div>`;
   });
   const total = [...marks.values()].reduce((a, { s }) => a + (s.Weight || 0), 0), laps = line.Laps || [];
   let foot = '';
-  if (line.Lengths?.length) foot += '<table><tr><th>Ø</th><th>Lan</th><th>Ll ≤50 %</th><th>Ll 100 %</th></tr>' + line.Lengths.map((l) => `<tr><td>${l.Diameter}</td><td>${mm(l.Anchorage)}</td><td>${mm(l.Lap)}</td><td>${l.LapFull ? mm(l.LapFull) : ''}</td></tr>`).join('') + `</table><small>Neo và nối chồng, mm; % là phần thanh nối tại một chỗ. Theo ${esc([...new Set(line.Lengths.map((l) => l.Rule))].join(', '))}</small>`;
-  if (line.Laps) foot += `<small>${line.LapProblem ? 'Mối nối: ' + esc(line.LapProblem) : laps.length ? `${laps.length} mối nối trên dầm${line.Chain ? ', chuỗi ' + esc(line.Chain) : ''}` : line.Chain ? 'Không có mối nối trên dầm này, chuỗi ' + esc(line.Chain) : 'Không có mối nối: dầm chưa thuộc chuỗi nhịp, không thanh nào dài hơn cây thép'}</small>`;
-  if (total) foot += `<small>Tổng thép ${kg(total)}</small>`;
+  if (line.Lengths?.length) foot += '<table><tr><th>Ø</th><th>Lan</th><th>Ll ≤50 %</th><th>Ll 100 %</th></tr>' + line.Lengths.map((l) => `<tr><td>${l.Diameter}</td><td>${mm(l.Anchorage)}</td><td>${mm(l.Lap)}</td><td>${l.LapFull ? mm(l.LapFull) : ''}</td></tr>`).join('') + vi`</table><small>Neo và nối chồng, mm; % là phần thanh nối tại một chỗ. Theo ${esc([...new Set(line.Lengths.map((l) => l.Rule))].join(', '))}</small>`;
+  if (line.Laps) foot += `<small>${line.LapProblem ? vi('Mối nối: ') + esc(said(line.LapProblem)) : laps.length ? vi`${laps.length} mối nối trên dầm${line.Chain ? vi(', chuỗi ') + esc(line.Chain) : ''}` : line.Chain ? vi('Không có mối nối trên dầm này, chuỗi ') + esc(line.Chain) : vi('Không có mối nối: dầm chưa thuộc chuỗi nhịp, không thanh nào dài hơn cây thép')}</small>`;
+  if (total) foot += vi`<small>Tổng thép ${kg(total)}</small>`;
   return rows.join('') + (foot ? `<footer>${foot}</footer>` : '');
 }
 
@@ -39,7 +40,7 @@ function barData(line) {
 function heightAt(s, x) { const p = points(s); for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]]; if (b[0] - a[0] > 1e-6 && x >= a[0] && x <= b[0]) return a[2] + ((b[2] - a[2]) * (x - a[0])) / (b[0] - a[0]); } return p[Math.floor(p.length / 2)][2]; }
 
 export function createBeamWindow(host, { onClose, onStep }) {
-  host.innerHTML = `<div class="bw" role="dialog" aria-label="Xem kỹ dầm">
+  host.innerHTML = vi`<div class="bw" role="dialog" aria-label="Xem kỹ dầm">
     <header><button data-step="-1" title="Dầm trước trong trục">‹</button><div class="bw-t"><b></b><span></span></div><button data-step="1" title="Dầm sau trong trục">›</button><span class="grow"></span><div class="bw-sw"></div><button data-close title="Đóng (Esc)">✕</button></header>
     <section class="bw-el"><h4>Mặt đứng <i></i></h4><div></div></section>
     <section class="bw-3d"><h4>3D</h4></section>
@@ -51,7 +52,7 @@ export function createBeamWindow(host, { onClose, onStep }) {
      show = {}, lit = null, el = null, cage = null, plane = null, raf = 0;
 
   // ---- 3D of the beam alone ----
-  let renderer; try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); } catch { renderer = { domElement: document.createElement('canvas'), setPixelRatio() {}, setSize() {}, render() {} }; q('.bw-3d h4').textContent = '3D: trình duyệt này không vẽ được'; } // the elevation and the cuts do not need it (WST-R56)
+  let renderer; try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); } catch { renderer = { domElement: document.createElement('canvas'), setPixelRatio() {}, setSize() {}, render() {} }; q('.bw-3d h4').textContent = vi('3D: trình duyệt này không vẽ được'); } // the elevation and the cuts do not need it (WST-R56)
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); stage.appendChild(renderer.domElement);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.02, 200), controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 0.3;
@@ -98,24 +99,24 @@ export function createBeamWindow(host, { onClose, onStep }) {
       if (s.StartAnchorage > 0) add(s.Layer, { a: s.StartX, b: L, t: mm(L - s.StartX), m: s.Mark, tip: name + ' · ' + anchorText('I', s.StartAnchorage, s.StartHook) });
       if (s.EndAnchorage > 0) add(s.Layer, { a: R, b: s.EndX, t: mm(s.EndX - R), m: s.Mark, tip: name + ' · ' + anchorText('J', s.EndAnchorage, s.EndHook) });
       for (const e of ['I', 'J']) {
-        const odd = endOf(s, e, L, R), key = odd && e + (odd.hook ? 'bẻ' + Math.round(odd.foot) : Math.round(odd.past)); if (!odd || once.has(key)) continue; once.add(key); // the layers are bent alike: said once, the list has every bar
-        if (odd.hook) add(s.Layer, { a: Math.min(odd.x, odd.tip), b: Math.max(odd.x, odd.tip), t: mm(odd.foot), m: s.Mark, tip: `${name} · bẻ tại bậc: đứng ${mm(odd.hook)} mm, kéo tiếp ${mm(odd.foot)} mm` });
-        else add(s.Layer, { a: e === 'I' ? s.StartX : R, b: e === 'I' ? L : s.EndX, t: mm(odd.past), m: s.Mark, tip: `${name} · kéo qua mép gối ${e} ${mm(odd.past)} mm` });
+        const odd = endOf(s, e, L, R), key = odd && e + (odd.hook ? vi('bẻ') + Math.round(odd.foot) : Math.round(odd.past)); if (!odd || once.has(key)) continue; once.add(key); // the layers are bent alike: said once, the list has every bar
+        if (odd.hook) add(s.Layer, { a: Math.min(odd.x, odd.tip), b: Math.max(odd.x, odd.tip), t: mm(odd.foot), m: s.Mark, tip: vi`${name} · bẻ tại bậc: đứng ${mm(odd.hook)} mm, kéo tiếp ${mm(odd.foot)} mm` });
+        else add(s.Layer, { a: e === 'I' ? s.StartX : R, b: e === 'I' ? L : s.EndX, t: mm(odd.past), m: s.Mark, tip: vi`${name} · kéo qua mép gối ${e} ${mm(odd.past)} mm` });
       }
       for (const r of rampsOf(s)) {
-        const [a, b] = [Math.min(r.a, r.b), Math.max(r.a, r.b)], key = 'xiên' + Math.round((b - a) / 10) + Math.round((a + b) / 400); if (once.has(key)) continue; once.add(key);
-        add(s.Layer, { a, b, t: `${mm(b - a)} (${slopeText(r)})`, m: s.Mark, tip: `${name} · uốn xiên ${slopeText(r)} qua bậc: dài ${mm(b - a)} mm, ${r.rise < 0 ? 'xuống' : 'lên'} ${mm(Math.abs(r.rise))} mm` });
+        const [a, b] = [Math.min(r.a, r.b), Math.max(r.a, r.b)], key = vi('xiên') + Math.round((b - a) / 10) + Math.round((a + b) / 400); if (once.has(key)) continue; once.add(key);
+        add(s.Layer, { a, b, t: `${mm(b - a)} (${slopeText(r)})`, m: s.Mark, tip: vi`${name} · uốn xiên ${slopeText(r)} qua bậc: dài ${mm(b - a)} mm, ${r.rise < 0 ? vi('xuống') : vi('lên')} ${mm(Math.abs(r.rise))} mm` });
       }
       // An additional bar that stops in the span: how far it runs from the face of its support, or where it lies when it touches neither.
       const from = s.StartX > L + 1, to = s.EndX < R - 1;
-      if (to && !from) add(s.Layer, { a: L, b: s.EndX, t: mm(s.EndX - L) + ruleText(s), m: s.Mark, tip: name + ' · dừng cách mép gối I ' + mm(s.EndX - L) + ' mm' + ruleText(s) });
-      if (from && !to) add(s.Layer, { a: s.StartX, b: R, t: mm(R - s.StartX) + ruleText(s), m: s.Mark, tip: name + ' · bắt đầu cách mép gối J ' + mm(R - s.StartX) + ' mm' + ruleText(s) });
-      if (from && to) { add(s.Layer, { a: L, b: s.StartX, t: mm(s.StartX - L) + ruleText(s), m: s.Mark, tip: name + ' · bắt đầu cách mép gối I ' + mm(s.StartX - L) + ' mm' + ruleText(s) }); add(s.Layer, { a: s.EndX, b: R, t: mm(R - s.EndX) + ruleText(s), m: s.Mark, tip: name + ' · dừng cách mép gối J ' + mm(R - s.EndX) + ' mm' + ruleText(s) }); }
+      if (to && !from) add(s.Layer, { a: L, b: s.EndX, t: mm(s.EndX - L) + ruleText(s), m: s.Mark, tip: name + vi(' · dừng cách mép gối I ') + mm(s.EndX - L) + ' mm' + ruleText(s) });
+      if (from && !to) add(s.Layer, { a: s.StartX, b: R, t: mm(R - s.StartX) + ruleText(s), m: s.Mark, tip: name + vi(' · bắt đầu cách mép gối J ') + mm(R - s.StartX) + ' mm' + ruleText(s) });
+      if (from && to) { add(s.Layer, { a: L, b: s.StartX, t: mm(s.StartX - L) + ruleText(s), m: s.Mark, tip: name + vi(' · bắt đầu cách mép gối I ') + mm(s.StartX - L) + ' mm' + ruleText(s) }); add(s.Layer, { a: s.EndX, b: R, t: mm(R - s.EndX) + ruleText(s), m: s.Mark, tip: name + vi(' · dừng cách mép gối J ') + mm(R - s.EndX) + ' mm' + ruleText(s) }); }
     }
     for (const l of (line.Laps || []).filter((v) => v.Role === role)) {
       const s = (line.Sets || []).find((v) => v.Role === role && v.Layer === l.Layer && Math.abs(v.Diameter - l.Diameter) < 0.05);
       if (!rows.has('lap')) rows.set('lap', []);
-      rows.get('lap').push({ a: l.X0, b: l.X1, t: (l.NeedsEngineer ? '(!) ' : '') + 'nối ' + mm(l.X1 - l.X0), m: s?.Mark ?? 0, lap: l, tip: `nối chồng ${l.Count}Ø${l.Diameter} lớp ${l.Layer} · Ll ${mm(l.X1 - l.X0)} mm · từ ${mm(l.X0)} đến ${mm(l.X1)} mm${l.NeedsEngineer ? ' · ngoài vùng được phép nối, cần kỹ sư xử lý' : ''}` });
+      rows.get('lap').push({ a: l.X0, b: l.X1, t: (l.NeedsEngineer ? '(!) ' : '') + vi('nối ') + mm(l.X1 - l.X0), m: s?.Mark ?? 0, lap: l, tip: vi`nối chồng ${l.Count}Ø${l.Diameter} lớp ${l.Layer} · Ll ${mm(l.X1 - l.X0)} mm · từ ${mm(l.X0)} đến ${mm(l.X1)} mm${l.NeedsEngineer ? vi(' · ngoài vùng được phép nối, cần kỹ sư xử lý') : ''}` });
     }
     return [...rows.entries()].sort((p, r) => (p[0] === 'lap' ? 99 : p[0]) - (r[0] === 'lap' ? 99 : r[0])).flatMap(([layer, items]) => {
       // Two bars of one layer cut at different places have dimensions over the same length: they take rows of their own, the shorter nearer the beam.
@@ -144,7 +145,7 @@ export function createBeamWindow(host, { onClose, onStep }) {
     const padL = 22 + left.length * 17, padR = 22 + right.length * 17, sx = (W - padL - padR) / (reach[1] - reach[0]);
     // A long beam at one scale is a thin strip: the height may be drawn larger, and the title says by how much.
     const sy = Math.min(Math.max(sx, 96 / depth), sx * 6, 170 / depth), y0 = 14 + tops.length * step, yb = y0 + depth * sy, X = (v) => padL + (v - reach[0]) * sx, Z = (v) => y0 + (range[3] - v) * sy;
-    q('.bw-el h4 i').textContent = `L = ${mm((line.Concrete || []).reduce((a, b) => a + b.X1 - b.X0, 0))} mm ${wide ? 'giữa hai mép gối' : 'thông thủy'}${sy / sx > 1.05 ? ` · đứng ×${(sy / sx).toFixed(1).replace('.', ',')}` : ''}`;
+    q('.bw-el h4 i').textContent = `L = ${mm((line.Concrete || []).reduce((a, b) => a + b.X1 - b.X0, 0))} mm ${wide ? vi('giữa hai mép gối') : vi('thông thủy')}${sy / sx > 1.05 ? vi` · đứng ×${(sy / sx).toFixed(1).replace('.', POINT)}` : ''}`;
     // Where each number of a row stands: in its dimension when it fits, else on the side that is free, the outer one first; with no room at all it is written small on its own dimension.
     const settle = (items) => {
       const taken = [], wide = (d) => d.t.length * 6.6, room = (d) => X(d.b) - X(d.a) - wide(d) - 6;
@@ -167,12 +168,12 @@ export function createBeamWindow(host, { onClose, onStep }) {
     for (const [s, sign] of [[line.StartSupport, -1], [line.EndSupport, 1]]) {
       if (!s) continue;
       const far = s.Width ? s.Face + sign * s.Width : sign < 0 ? reach[0] : reach[1], a = Math.max(2, X(Math.min(s.Face, far))), b = Math.min(W - 2, X(Math.max(s.Face, far))); if (b - a < 2) continue;
-      g += `<path d="M${a} ${y0 - 6}V${yb + 8}M${b} ${y0 - 6}V${yb + 8}" class="sup"/><rect x="${a}" y="${y0 - 6}" width="${b - a}" height="${yb - y0 + 14}" class="supb" data-t="${esc(`Gối ${sign < 0 ? 'I' : 'J'}${s.Width ? ' rộng ' + mm(s.Width) + ' mm' : ', chưa biết bề rộng'}${s.Continuous ? ' · gối liên tục, thép neo thẳng sang nhịp kề' : ''}`)}"/>`;
+      g += `<path d="M${a} ${y0 - 6}V${yb + 8}M${b} ${y0 - 6}V${yb + 8}" class="sup"/><rect x="${a}" y="${y0 - 6}" width="${b - a}" height="${yb - y0 + 14}" class="supb" data-t="${esc(vi`Gối ${sign < 0 ? 'I' : 'J'}${s.Width ? vi(' rộng ') + mm(s.Width) + ' mm' : vi(', chưa biết bề rộng')}${s.Continuous ? vi(' · gối liên tục, thép neo thẳng sang nhịp kề') : ''}`)}"/>`;
     }
     for (const run of runsOf(line.Concrete || [])) {
       g += `<path d="M${sideOf(run).map(([v, z]) => X(v).toFixed(1) + ' ' + Z(z).toFixed(1)).join('L')}Z" class="con"/>`;
       // How far a face steps, written in the corner the step leaves free.
-      run.slice(1).forEach((b, i) => { const a = run[i]; for (const [k, face] of [['Z1', 'trên'], ['Z0', 'dưới']]) { const d = b[k] - a[k]; if (Math.abs(d) < 1) continue; const right = k === 'Z1' ? d < 0 : d > 0, y = k === 'Z1' ? Z(Math.min(a[k], b[k])) - 2 : Z(Math.max(a[k], b[k])) + 9; g += `<text x="${X(b.X0) + (right ? 4 : -4)}" y="${y}" text-anchor="${right ? 'start' : 'end'}" style="font-size:9px" data-t="${esc(`Bậc mặt ${face} ${mm(Math.abs(d))} mm, cách đầu I ${mm(b.X0)} mm`)}">${mm(Math.abs(d))}</text>`; } });
+      run.slice(1).forEach((b, i) => { const a = run[i]; for (const [k, face] of [['Z1', vi('trên')], ['Z0', vi('dưới')]]) { const d = b[k] - a[k]; if (Math.abs(d) < 1) continue; const right = k === 'Z1' ? d < 0 : d > 0, y = k === 'Z1' ? Z(Math.min(a[k], b[k])) - 2 : Z(Math.max(a[k], b[k])) + 9; g += `<text x="${X(b.X0) + (right ? 4 : -4)}" y="${y}" text-anchor="${right ? 'start' : 'end'}" style="font-size:9px" data-t="${esc(vi`Bậc mặt ${face} ${mm(Math.abs(d))} mm, cách đầu I ${mm(b.X0)} mm`)}">${mm(Math.abs(d))}</text>`; } });
     }
     for (const pass of [true, false]) for (const s of line.Sets || []) {
       if (isTie(s) !== pass || show[s.Role] === false) continue;
@@ -223,7 +224,7 @@ export function createBeamWindow(host, { onClose, onStep }) {
     const c = cutAt(line, x), W = Math.max(240, cutHost.clientWidth), H = Math.max(230, innerWidth > 1100 ? cutHost.clientHeight : 360), BR = 10, PITCH = 2 * BR + 3;
     const box = c.box || { Y0: -range[4] / 2, Y1: range[4] / 2, Z0: range[2], Z1: range[3] }, b = box.Y1 - box.Y0, h = box.Z1 - box.Z0;
     const k = Math.min((W - 30 - 118) / b, (H - 74) / h), ox = 30, oy = 26, Y = (v) => ox + (v - box.Y0) * k, Z = (v) => oy + (box.Z1 - v) * k, yb = oy + h * k, side = ox + b * k;
-    q('.bw-cut h4 i').textContent = `cách đầu I ${mm(x)} mm${c.box ? '' : ' · trong gối'}`;
+    q('.bw-cut h4 i').textContent = vi`cách đầu I ${mm(x)} mm${c.box ? '' : vi(' · trong gối')}`;
     let g = `<rect x="${ox}" y="${oy}" width="${b * k}" height="${h * k}" class="con${c.box ? '' : ' out'}"/>`;
     if (c.box) for (const { s, outline } of c.ties) if (show[s.Role] !== false) g += `<path d="M${outline.map((p) => Y(p[0]).toFixed(1) + ' ' + Z(p[1]).toFixed(1)).join('L')}" stroke="${hex(s.Role)}" stroke-width="${Math.max(1.4, s.Diameter * k).toFixed(1)}" class="rb" data-m="${s.Mark}" data-t="${esc(setText(s))}"/>`;
     const notes = [], bars = c.bars.filter((r) => show[r.s.Role] !== false).map((r) => ({ ...r, xs: [...r.y].sort((p, v) => p - v).map(Y), cy: Z(r.z), rr: Math.max(2.4, (r.s.Diameter / 2) * k) }));

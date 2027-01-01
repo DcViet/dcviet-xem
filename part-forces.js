@@ -1,9 +1,10 @@
 // Forces of the columns, the walls and the design strips of the slabs (spec docs/specs/web-layers.md, section 2). dcviet does not read them yet: only the sample building has them, made up.
 // Drawing and words only: every value shown is one of the values given; the page integrates nothing and averages nothing.
+import { LOCALE, vi } from './lang.js';
 import { PART_FORCES, diagramOf, fmt } from './forces.js';
 import { nameOfPart, lengthOf } from './parts.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const GROUP = { Column: 'cột', Wall: 'vách', strip: 'dải' };
+const GROUP = { Column: vi('cột'), Wall: vi('vách'), strip: vi('dải') };
 
 /** One story. verts: its columns and walls; slabs: for the level of the strips; members, strips: the answers. */
 export function partForces({ verts, slabs, members, strips }) {
@@ -43,16 +44,16 @@ export function partForces({ verts, slabs, members, strips }) {
     },
     note(mode, kind, layer) {
       const f = PART_FORCES[mode][kind], peak = peaks(mode, layer, kind), combos = [...new Set((mode === 'slab' ? strips : members).map((l) => l.Combo))];
-      return `${mode === 'slab' ? `Sàn · dải ${layer}` : 'Cột, vách'} · ${f.name}, ${f.unit} · bao TTGH I${combos.length === 1 ? ` (${combos[0]})` : ''} · lớn nhất: ${Object.entries(peak).map(([g, v]) => `${GROUP[g]} ${fmt(v)}`).join(' · ')}${Object.keys(peak).length > 1 ? ' (tỉ lệ riêng)' : ''}${f.over && ' · ' + f.over}`;
+      return vi`${mode === 'slab' ? vi`Sàn · dải ${layer}` : vi('Cột, vách')} · ${f.name}, ${f.unit} · bao TTGH I${combos.length === 1 ? ` (${combos[0]})` : ''} · lớn nhất: ${Object.entries(peak).map(([g, v]) => `${GROUP[g]} ${fmt(v)}`).join(' · ')}${Object.keys(peak).length > 1 ? vi(' (tỉ lệ riêng)') : ''}${f.over && ' · ' + f.over}`;
     },
     /** All the forces of one part, for its card. */
-    rows: (mode, i) => Object.entries(PART_FORCES[mode]).map(([k, f]) => { const d = of(mode, i, k); return [f.name, d ? `${fmt(Math.max(...d.hi))} / ${fmt(Math.min(...d.lo))} ${f.unit}` : 'chưa có']; }),
+    rows: (mode, i) => Object.entries(PART_FORCES[mode]).map(([k, f]) => { const d = of(mode, i, k); return [f.name, d ? `${fmt(Math.max(...d.hi))} / ${fmt(Math.min(...d.lo))} ${f.unit}` : vi('chưa có')]; }),
     /** The parts of the story by the size of one force; a row picks its part. */
     table(mode, kind, layer, story, picked) {
       const f = PART_FORCES[mode][kind], all = shown(mode, layer).map((i) => ({ i, d: of(mode, i, kind) })).filter((x) => x.d).sort((a, b) => b.d.peak - a.d.peak);
-      return `<h3>${mode === 'slab' ? `Dải ${esc(layer)}` : 'Cột, vách'} · ${esc(story)}</h3><div class="bsub">${esc(f.name)}, ${f.unit}</div><table class="ptab"><thead><tr><th>${mode === 'slab' ? 'Dải' : 'Cấu kiện'}</th><th>Max</th><th>Min</th></tr></thead><tbody>`
+      return `<h3>${mode === 'slab' ? vi`Dải ${esc(layer)}` : vi('Cột, vách')} · ${esc(story)}</h3><div class="bsub">${esc(f.name)}, ${f.unit}</div><table class="ptab"><thead><tr><th>${mode === 'slab' ? vi('Dải') : vi('Cấu kiện')}</th><th>Max</th><th>Min</th></tr></thead><tbody>`
         + all.map(({ i, d }) => `<tr ${mode === 'slab' ? 'data-strip' : 'data-member'}="${i}" class="${picked === i ? 'sel' : ''}"><td>${esc(nameAt(mode, i))}</td><td>${fmt(Math.max(...d.hi))}</td><td>${fmt(Math.min(...d.lo))}</td></tr>`).join('') + '</tbody></table>';
     },
-    stripHead(i) { const s = strips[i]; return `<h3>Dải đang chọn</h3><div class="bhead"><div class="bcode">${esc(s.Name)}</div></div><div class="bsub">Lớp ${esc(s.Layer)} · rộng ${s.WidthMm.toLocaleString('vi-VN')} mm · dài ${Math.round(lengthOf(s)).toLocaleString('vi-VN')} mm</div>`; },
+    stripHead(i) { const s = strips[i]; return vi`<h3>Dải đang chọn</h3><div class="bhead"><div class="bcode">${esc(s.Name)}</div></div><div class="bsub">Lớp ${esc(s.Layer)} · rộng ${s.WidthMm.toLocaleString(LOCALE)} mm · dài ${Math.round(lengthOf(s)).toLocaleString(LOCALE)} mm</div>`; },
   };
 }

@@ -1,10 +1,11 @@
 // Steel of the columns and the walls (spec docs/specs/web-layers.md, section 2): on the plan every section with its bars and ties at their places, in 3D the cages, in the card the section with dcviet's numbered notes
 // and the steel of the same part on every story. The steel is that of dcviet's column / wall detailing (vertical__steel); the sample building has a made-up one. Drawing and words only: places, numbers, diameters,
 // spacings and laps are those given.
+import { LOCALE, said, vi } from './lang.js';
 import { tone } from './theme.js';
 import { nameOfPart } from './parts.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const num = (v) => Number(v || 0).toLocaleString('vi-VN', { maximumFractionDigits: 0 });
+const num = (v) => Number(v || 0).toLocaleString(LOCALE, { maximumFractionDigits: 0 });
 const kv = (k, v) => `<div class="kv"><span>${esc(k)}</span><span>${esc(v)}</span></div>`;
 const pairs = (l) => { const r = []; for (let i = 0; i < (l || []).length; i += 2) r.push([l[i], l[i + 1]]); return r; };
 /** One part of vertical__steel as this module draws it: places in the model's coordinates, each tie at its own place in the section. */
@@ -38,23 +39,23 @@ export function verticalSteel(stories) {
     /** Whether the part has steel to show. */
     has: (story, i) => known(at.get(story).steel[i]),
     same(story, i, other) { const v = at.get(story).verts[i]; return at.get(other).verts.findIndex((o) => o.Kind === v.Kind && (o.PierLabel || o.Label) === (v.PierLabel || v.Label)); },
-    note: 'Cột, vách · thép dọc tô màu theo loại · vách: hai lớp thép đứng + số thanh mỗi đầu vách',
-    tip(story, i) { const { verts, steel } = at.get(story), s = steel[i], who = `${verts[i].Kind === 'Wall' ? 'Vách' : 'Cột'} ${nameOfPart('vert', verts[i])}`; return !known(s) ? `${who} · ${s ? 'chưa khai triển được thép' : 'chưa nhập thép'}` : `${who} · ${mainOf(s)} · ${s.Column ? 'đai' : 'thép ngang'} ${tieOf(s)}`; },
+    note: vi('Cột, vách · thép dọc tô màu theo loại · vách: hai lớp thép đứng + số thanh mỗi đầu vách'),
+    tip(story, i) { const { verts, steel } = at.get(story), s = steel[i], who = `${verts[i].Kind === 'Wall' ? vi('Vách') : vi('Cột')} ${nameOfPart('vert', verts[i])}`; return !known(s) ? `${who} · ${s ? vi('chưa khai triển được thép') : vi('chưa nhập thép')}` : `${who} · ${mainOf(s)} · ${s.Column ? vi('đai') : vi('thép ngang')} ${tieOf(s)}`; },
     table(story, only) {
       const { verts, steel } = at.get(story), rows = steel.map((s, i) => [s, i]).filter(([s, i]) => !s || steel.indexOf(s) === i).sort((a, b) => !known(a[0]) - !known(b[0]));
-      return `<h3>Thép cột, vách · ${esc(story)}</h3><div class="bsub">Bấm một dòng để xem mặt cắt</div><table class="ptab"><thead><tr><th>Cấu kiện</th><th>Thép dọc</th><th>Đai, ngang</th></tr></thead><tbody>`
-        + rows.map(([s, i]) => (!known(s) ? `<tr data-member="${i}" class="off"><td><i></i>${esc(nameOfPart('vert', verts[i]))}</td><td colspan="2">${s ? 'chưa khai triển được' : 'chưa nhập thép'}</td></tr>` : `<tr data-member="${i}" class="${only != null && mainOf(s) !== only ? 'off' : ''}"><td><i style="background:${color(s)}"></i>${esc(nameOfPart('vert', verts[i]))}</td><td>${esc(mainOf(s))}</td><td>${esc(tieOf(s))}</td></tr>`)).join('') + '</tbody></table>';
+      return vi`<h3>Thép cột, vách · ${esc(story)}</h3><div class="bsub">Bấm một dòng để xem mặt cắt</div><table class="ptab"><thead><tr><th>Cấu kiện</th><th>Thép dọc</th><th>Đai, ngang</th></tr></thead><tbody>`
+        + rows.map(([s, i]) => (!known(s) ? `<tr data-member="${i}" class="off"><td><i></i>${esc(nameOfPart('vert', verts[i]))}</td><td colspan="2">${s ? vi('chưa khai triển được') : vi('chưa nhập thép')}</td></tr>` : `<tr data-member="${i}" class="${only != null && mainOf(s) !== only ? 'off' : ''}"><td><i style="background:${color(s)}"></i>${esc(nameOfPart('vert', verts[i]))}</td><td>${esc(mainOf(s))}</td><td>${esc(tieOf(s))}</td></tr>`)).join('') + '</tbody></table>';
     },
     card(story, i) {
       const { verts, steel } = at.get(story), s = steel[i], v = verts[i], w = s?.Wall, c = v.Kind !== 'Wall';
-      const rows = stories.map((o) => ({ o, j: this.same(story, i, o.name) })).filter((x) => x.j >= 0).reverse().map(({ o, j }) => { const q = o.steel[j], got = known(q); return `<tr data-tier="${esc(o.name)}" class="${o.name === story ? 'sel' : ''}"><td><i${got ? ` style="background:${color(q)}"` : ''}></i>${esc(o.name)}</td>${got ? `<td>${esc(mainOf(q))}</td><td>${esc(tieOf(q))}</td>` : `<td colspan="2" class="off">${q ? 'chưa khai triển được' : 'chưa nhập thép'}</td>`}</tr>`; }).join(''), tiers = `<div class="sect">Theo tầng</div><table class="ptab"><tbody>${rows}</tbody></table>`;
-      const head = (size) => `<h3>${c ? 'Cột' : 'Vách'} đang chọn</h3><div class="bhead"><div class="bcode">${esc(nameOfPart('vert', v))}</div></div><div class="bsub">${size}${esc(story)}</div>`;
-      if (!known(s)) return head('') + `<div class="bsub">${s ? 'Chưa khai triển được thép: ' + esc(s.Problem) : 'Chưa nhập thép cho đoạn tầng này trong DCFrame.'}</div>` + tiers;
-      return head((s.Round ? `D${num(s.Lx)}` : c ? `${num(s.Lx)}×${num(s.Ly)}` : `t = ${num(s.Ly)} · dài ${num(s.Lx)}`) + ' mm · ') + (c ? columnSection(s, color(s)) : wallSection(s, color(s)))
-        + (w?.BoundaryBars ? kv('Dài vùng đầu vách', num(w.BoundaryLength) + ' mm') : '')
-        + (s.Laps.length ? kv(s.Staggered ? 'Nối chồng, so le' : 'Nối chồng', s.Laps.map((l) => (s.Laps.length > 1 ? `Ø${l.Diameter}: ` : '') + num(l.Length)).join(' · ') + (s.Laps.length > 1 ? '' : ' mm')) : s.Ends.length ? '' : kv('Đỉnh thanh', s.Roof ? 'bẻ neo vào sàn mái' : 'chạy suốt lên tầng trên'))
-        + s.Ends.map((e) => kv(s.Ends.length > 1 ? `Neo đỉnh Ø${e.Diameter}` : 'Neo đỉnh', e.Hook ? `móc 90° ${num(e.Hook)}` + (e.Anchorage ? `, Lan ${num(e.Anchorage)}` : '') : `thẳng ${num(e.Anchorage)}`)).join('')
-        + (s.Zones.length ? `<div class="sect">Bước đai${c ? '' : ' đầu vách'}, từ mặt sàn</div>` : '') + s.Zones.map((z) => kv(z.Name, `${num(z.From)} – ${num(z.To)}: a${z.Spacing}`)).join('')
+      const rows = stories.map((o) => ({ o, j: this.same(story, i, o.name) })).filter((x) => x.j >= 0).reverse().map(({ o, j }) => { const q = o.steel[j], got = known(q); return `<tr data-tier="${esc(o.name)}" class="${o.name === story ? 'sel' : ''}"><td><i${got ? ` style="background:${color(q)}"` : ''}></i>${esc(o.name)}</td>${got ? `<td>${esc(mainOf(q))}</td><td>${esc(tieOf(q))}</td>` : `<td colspan="2" class="off">${q ? vi('chưa khai triển được') : vi('chưa nhập thép')}</td>`}</tr>`; }).join(''), tiers = vi`<div class="sect">Theo tầng</div><table class="ptab"><tbody>${rows}</tbody></table>`;
+      const head = (size) => vi`<h3>${c ? vi('Cột') : vi('Vách')} đang chọn</h3><div class="bhead"><div class="bcode">${esc(nameOfPart('vert', v))}</div></div><div class="bsub">${size}${esc(story)}</div>`;
+      if (!known(s)) return head('') + `<div class="bsub">${s ? vi('Chưa khai triển được thép: ') + esc(said(s.Problem)) : vi('Chưa nhập thép cho đoạn tầng này trong DCFrame.')}</div>` + tiers;
+      return head((s.Round ? `D${num(s.Lx)}` : c ? `${num(s.Lx)}×${num(s.Ly)}` : vi`t = ${num(s.Ly)} · dài ${num(s.Lx)}`) + ' mm · ') + (c ? columnSection(s, color(s)) : wallSection(s, color(s)))
+        + (w?.BoundaryBars ? kv(vi('Dài vùng đầu vách'), num(w.BoundaryLength) + ' mm') : '')
+        + (s.Laps.length ? kv(s.Staggered ? vi('Nối chồng, so le') : vi('Nối chồng'), s.Laps.map((l) => (s.Laps.length > 1 ? `Ø${l.Diameter}: ` : '') + num(l.Length)).join(' · ') + (s.Laps.length > 1 ? '' : ' mm')) : s.Ends.length ? '' : kv(vi('Đỉnh thanh'), s.Roof ? vi('bẻ neo vào sàn mái') : vi('chạy suốt lên tầng trên')))
+        + s.Ends.map((e) => kv(s.Ends.length > 1 ? vi`Neo đỉnh Ø${e.Diameter}` : vi('Neo đỉnh'), e.Hook ? vi`móc 90° ${num(e.Hook)}` + (e.Anchorage ? `, Lan ${num(e.Anchorage)}` : '') : vi`thẳng ${num(e.Anchorage)}`)).join('')
+        + (s.Zones.length ? vi`<div class="sect">Bước đai${c ? '' : vi(' đầu vách')}, từ mặt sàn</div>` : '') + s.Zones.map((z) => kv(said(z.Name), `${num(z.From)} – ${num(z.To)}: a${z.Spacing}`)).join('')
         + tiers;
     },
   };
@@ -85,12 +86,12 @@ function wallSection(s, color) {
   const rows = [], row = (n, bars, tint) => { if (!bars.length) return; const y = oy - 10, m = (X(bars[0].X) + X(bars[bars.length - 1].X)) / 2; rows.push(`<path d="M${m} ${y - 8}V${y}M${X(bars[0].X)} ${y}H${X(bars[bars.length - 1].X)}` + bars.map((b) => `M${X(b.X)} ${y}V${Y(b.Y) - 3}`).join('') + `" class="lead"/>${bubble(m, y - 8 - R, n, tint)}`); };
   const pull = (n, x, y, tint) => rows.push(`<path d="M${x} ${under - R}V${y}${slash(x, y)}" class="lead"/>${bubble(x, under, n, tint)}`), list = [];
   let n = 1; const say = (text, tint) => { list.push([n, text, tint]); return n++; };
-  if (w.BoundaryBars) row(say(`${w.BoundaryBars}Ø${w.BoundaryDiameter} đầu vách`, color), top('Boundary'), color);
-  row(say(`2 lớp Ø${w.VerticalDiameter}-${w.VerticalSpacing} thép đứng`, color), top('Web'), color);
+  if (w.BoundaryBars) row(say(vi`${w.BoundaryBars}Ø${w.BoundaryDiameter} đầu vách`, color), top('Boundary'), color);
+  row(say(vi`2 lớp Ø${w.VerticalDiameter}-${w.VerticalSpacing} thép đứng`, color), top('Web'), color);
   const flat = s.Ties.find((t) => t.Role === 'Horizontal' && t.Outline[0][1] < 0), cross = s.Ties.filter((t) => t.Role === 'CrossTie').map((t) => stemOf(t).x).filter((x) => x > x0 + (w.BoundaryLength || 0) - 1).sort((a, b) => a - b)[0], end = s.Ties.find((t) => t.Role === 'ClosedTie');
-  if (end) pull(say(`Ø${w.BoundaryTieDiameter}-a${w.BoundaryTieSpacing} đai đầu vách`, tone(TIE.ClosedTie)), X(x0 + 200), Y(Math.min(...end.Outline.map((p) => p[1]))), tone(TIE.ClosedTie));
-  if (cross != null && w.TieDiameter) pull(say(`Ø${w.TieDiameter}-${w.TieSpacingX}×${w.TieSpacingY} móc nối hai lớp`, tone(TIE.CrossTie)), X(cross), Y(0), tone(TIE.CrossTie));
-  if (flat) pull(say(`2 lớp Ø${w.HorizontalDiameter}-${w.HorizontalSpacing} thép ngang`, tone(TIE.Horizontal)), X(x0 + seen - 130), Y(flat.Outline[0][1]), tone(TIE.Horizontal));
+  if (end) pull(say(vi`Ø${w.BoundaryTieDiameter}-a${w.BoundaryTieSpacing} đai đầu vách`, tone(TIE.ClosedTie)), X(x0 + 200), Y(Math.min(...end.Outline.map((p) => p[1]))), tone(TIE.ClosedTie));
+  if (cross != null && w.TieDiameter) pull(say(vi`Ø${w.TieDiameter}-${w.TieSpacingX}×${w.TieSpacingY} móc nối hai lớp`, tone(TIE.CrossTie)), X(cross), Y(0), tone(TIE.CrossTie));
+  if (flat) pull(say(vi`2 lớp Ø${w.HorizontalDiameter}-${w.HorizontalSpacing} thép ngang`, tone(TIE.Horizontal)), X(x0 + seen - 130), Y(flat.Outline[0][1]), tone(TIE.Horizontal));
   const lines = under + R + 16, id = 'vcut', mid = (oy + low) / 2;
   return `<svg class="vsec" viewBox="0 0 256 ${lines + list.length * 21 - 6}"><clipPath id="${id}"><rect x="0" y="0" width="${right}" height="400"/></clipPath><path d="M${right} ${oy}H${ox}V${low}H${right}" class="con"/><path d="M${right} ${oy - 6}V${mid - 6}l-5 4l10 5l-5 4V${low + 6}" class="dimn"/><g clip-path="url(#${id})">${steelOf(s, X, Y, k, color, (p) => p.some((q) => q[0] < x0 + seen))}</g>${rows.join('')}${upright(oy, low, ox - 10, num(s.Ly))}`
     + list.map(([i, t, tint], j) => `${bubble(ox - 14, lines + j * 21, i, tint)}<text x="${ox + 2}" y="${lines + j * 21 + 3.6}" style="fill:${tint}">${t}</text>`).join('') + '</svg>';

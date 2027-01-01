@@ -227,7 +227,7 @@ body:has(.palette:not([hidden])) .canvas,body:has(.palette:not([hidden])) .col{f
 .card p.path{overflow-wrap:anywhere;font-size:10.5px;line-height:1.45;margin:8px 0 0}
 
 /* beam card: the steel is read first, the five checks stay small so that both fit on one screen */
-.leds{grid-template-columns:1fr 1fr}
+.leds{grid-template-columns:repeat(2,minmax(0,1fr))}
 .led{padding:4px 8px;gap:7px}.led span{font-size:11px;white-space:nowrap}
 .pos{padding:6px}.pos div{white-space:normal;overflow-wrap:anywhere;line-height:1.35}
 .ringtxt small{max-width:84px;justify-self:center;line-height:1.5}
@@ -313,6 +313,7 @@ body:has(.palette:not([hidden])) .canvas,body:has(.palette:not([hidden])) .col{f
 .say{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);max-width:min(560px,calc(100vw - 28px));z-index:90;background:rgb(var(--s,11 18 32)/0.949);border:1px solid rgb(var(--warnc,255 179 64)/0.4);color:var(--ink);border-radius:12px;padding:10px 16px;font-size:13px;line-height:1.45}
 .say[hidden],.openpack[hidden]{display:none}
 body.dropping::after{content:"Thả gói xem .dcvview vào đây";position:fixed;inset:14px;z-index:95;display:grid;place-items:center;font-size:20px;color:var(--ink);background:rgb(var(--s,7 11 18)/0.851);border:2px dashed rgb(var(--a,125 243 255)/0.502);border-radius:18px;pointer-events:none}
+:root:lang(en) body.dropping::after{content:"Drop a .dcvview package here"}
 @media (max-width:760px){
   .bar.top:has(.openpack:not([hidden])){flex-wrap:wrap;height:auto;row-gap:8px;border-radius:18px}
   .bar.top .openpack{margin-left:auto;padding:7px 12px}
@@ -332,10 +333,11 @@ body.dropping::after{content:"Thả gói xem .dcvview vào đây";position:fixed
 .shelf p{margin:6px 2px 0;font-size:11.5px;line-height:1.5}
 /* light / dark */
 .tone{flex:none;display:grid;place-items:center;width:28px;height:28px;padding:0;border:1px solid var(--line2);border-radius:50%;background:none;color:var(--ink);cursor:pointer}
+.lang{flex:none;display:grid;place-items:center;width:28px;height:28px;padding:0;border:1px solid var(--line2);border-radius:50%;background:none;color:var(--ink);font:700 11px/1 var(--mono);letter-spacing:.02em;cursor:pointer}.lang:hover{border-color:var(--accent);color:var(--accent)}.lang:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tone:hover{border-color:var(--accent);color:var(--accent)}.tone:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tone svg{width:15px;height:15px;transition:transform .35s var(--ease)}:root[data-theme=light] .tone svg{transform:rotate(180deg)}
 .bar.top .live{min-width:0;overflow:hidden;text-overflow:ellipsis}.bar.top .live::before{flex:none}
-@media (max-width:760px){.tone{width:38px;height:38px;margin-left:auto}.bar.top .tone+.openpack{margin-left:0}.bar.top .live{flex:1 1 calc(100% - 160px);display:block;white-space:normal;line-height:1.3}.bar.top .live::before{display:inline-block;margin-right:7px}}
+@media (max-width:760px){.lang,.tone{width:38px;height:38px}.lang{margin-left:auto}.bar.top .tone+.openpack{margin-left:0}.bar.top .live{flex:1 1 calc(100% - 160px);display:block;white-space:normal;line-height:1.3}.bar.top .live::before{display:inline-block;margin-right:7px}}
 :root[data-theme=light] .vignette{display:none}
 :root[data-theme=light] :is(.planreal,.steel,.view3d){box-shadow:0 18px 40px -28px rgb(var(--k)/.45)}
 :root[data-theme=light] .planbar .seg{background:rgb(var(--s)/.85)}

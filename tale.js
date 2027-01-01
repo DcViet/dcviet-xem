@@ -1,5 +1,6 @@
 // How dcviet checks a beam, told by the scrolling (spec docs/specs/web-style.md, WST-R41...R44): the frame of a story, the moments on it, the section of one beam that falls short, the bars that mend it, the drawing.
 // Drawing only: the numbers come from story-beam.js, nothing is worked out here. The house and its forces are made up, and the page says so.
+import { vi } from './lang.js';
 import * as THREE from 'three';
 import { buildCage } from './cage3d.js';
 import { demoHouse } from './demo-house.js';
@@ -117,10 +118,10 @@ export function createTale(tale, scroller, { face, lost }) {
       cam.position.copy(eye); cam.position.x += lean.x * reach * 0.12; cam.position.y -= lean.y * reach * 0.07; cam.lookAt(look); cam.updateMatrixWorld();
       sun.target.position.copy(foot); sun.position.copy(foot).add(SUN);
       notes(0.12 * ease(0.845, 0.915, p)); dims.material.uniforms.o.value = ease(0.92, 0.96, p); dims.visible = p > 0.92;
-      const top = HB / 2 + TALL; name.at.copy(bm).add(V(0, HB / 2 + 0.25, 0)); say(name, `<b>Dầm ${pick.name}</b>300×600 · nhịp 8,7 m`, ease(0.13, 0.17, p) * (1 - ease(0.24, 0.27, p)));
+      const top = HB / 2 + TALL; name.at.copy(bm).add(V(0, HB / 2 + 0.25, 0)); say(name, vi`<b>Dầm ${pick.name}</b>300×600 · nhịp 8,7 m`, ease(0.13, 0.17, p) * (1 - ease(0.24, 0.27, p)));
       const said = ease(0.33, 0.37, p) * (1 - ease(0.42, 0.45, p)); hogs.forEach((h, j) => { h.at.copy(bm).add(V(((j ? 1 : -1) * full.x) / 2, top, 0)); say(h, `<b>−${NEED.M}</b>`, said); }); sag.at.copy(bm).add(V(0, HB / 2 - TALL, 0)); say(sag, `<b>+${NEED.M}</b>kN·m`, said);
-      zone.at.copy(bm).add(V(at0 + DEEP, HB / 2 - (close ? 0 : x / 2), close ? 0 : -WB / 2)); say(zone, squeezed ? `<b>Bê tông nén</b>x = ${Math.round(x / M)} mm` : '<b>Thép trên</b>chịu nén', ease(0.54, 0.56, p) * (1 - ease(0.785, 0.8, p)));
-      const e = ends.find((n) => n.low && !n.fresh); pull.at.copy(bm).add(V(at0 + 0.36, e.at.y, close ? 0 : -WB / 2 + 0.05)); say(pull, `<b>Thép kéo</b>${mended > 0.5 ? '3Ø20 + 2Ø20' : '3Ø20'}`, ease(0.54, 0.56, p) * (1 - ease(0.785, 0.8, p)));
+      zone.at.copy(bm).add(V(at0 + DEEP, HB / 2 - (close ? 0 : x / 2), close ? 0 : -WB / 2)); say(zone, squeezed ? vi`<b>Bê tông nén</b>x = ${Math.round(x / M)} mm` : vi('<b>Thép trên</b>chịu nén'), ease(0.54, 0.56, p) * (1 - ease(0.785, 0.8, p)));
+      const e = ends.find((n) => n.low && !n.fresh); pull.at.copy(bm).add(V(at0 + 0.36, e.at.y, close ? 0 : -WB / 2 + 0.05)); say(pull, vi`<b>Thép kéo</b>${mended > 0.5 ? '3Ø20 + 2Ø20' : '3Ø20'}`, ease(0.54, 0.56, p) * (1 - ease(0.785, 0.8, p)));
       length.at.copy(bm).add(V(0, yDim, WB / 2)); say(length, `${String(Math.round(X1 - X0)).replace(/\B(?=(\d{3})+$)/g, ' ')}`, ease(0.94, 0.97, p));
       kit.draw(main);
     }

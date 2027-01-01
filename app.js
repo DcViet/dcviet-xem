@@ -1,5 +1,6 @@
 // dcviet web console: READ-ONLY view of a running dcviet (via server.mjs -> MCP HTTP). No engineering formula lives here:
 // every number shown is a value dcviet returned (or demo data, clearly labelled).
+import { LANG, LOCALE, readPage, said, shownName, speak, vi } from './lang.js';
 import { createView3d } from './view3d.js';
 import { createPlan } from './plan2d.js';
 import { ROLES } from './cage3d.js';
@@ -19,18 +20,19 @@ import { ABOUT, HOME, PROJECTS, SAMPLE, SIGN_IN, VIEW, navMenu, personMenu, proj
 import { createGate } from './gate.js';
 import { createIntro } from './intro.js';
 import { SITE_PAGES, createSite } from './site.js';
-import { openPackage, oneName, EXTENSION } from './package.js';
+import { openPackage, EXTENSION } from './package.js';
 import { join } from './floors.js';
 import { createReports } from './reports.js';
 import { isKept, isInstalled, isApple, keepPage, pageIsKept, install, shelf } from './offline.js';
 const $ = (id) => document.getElementById(id);
+readPage();
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const OVERALL = ['notcalculated', 'incomplete', 'passed', 'failed', 'stale'];
 const overallOf = (v) => (typeof v === 'number' ? OVERALL[v] : String(v || '').toLowerCase()) || 'notcalculated';
 const STATE = ['missing', 'passed', 'failed', 'skipped'];
 const stateOf = (v) => (typeof v === 'number' ? STATE[v] : String(v || '').toLowerCase());
-const OVERALL_VN = { passed: 'Đạt', failed: 'Không đạt', stale: 'Cần tính lại', incomplete: 'Thiếu dữ liệu', notcalculated: 'Chưa tính' };
-const GROUPS = [['TopMomentTorsion', 'Trên M–T'], ['TopCrack', 'Trên nứt'], ['BottomMomentTorsion', 'Dưới M–T'], ['BottomCrack', 'Dưới nứt'], ['ShearTorsion', 'Cắt–xoắn']];
+const OVERALL_VN = { passed: vi('Đạt'), failed: vi('Không đạt'), stale: vi('Cần tính lại'), incomplete: vi('Thiếu dữ liệu'), notcalculated: vi('Chưa tính') };
+const GROUPS = [['TopMomentTorsion', vi('Trên M–T')], ['TopCrack', vi('Trên nứt')], ['BottomMomentTorsion', vi('Dưới M–T')], ['BottomCrack', vi('Dưới nứt')], ['ShearTorsion', vi('Cắt–xoắn')]];
 
 const TOUCH = matchMedia('(pointer: coarse)').matches; // a phone or a tablet: other words for the gestures
 const app = { ws: null, tables: {}, geo: {}, slabs: {}, rebar: {}, steelGroup: null, object: 'beam', layer: { beam: 'info', vert: 'size', slab: 'size' }, partGroup: null, part: null, forces: {}, forceOwn: false, partForces: {}, stripLayer: 'A', strip: null, slabSteel: {}, vertSteel: null, vertParts: {}, slabFace: 'Top', slabDir: 'X', vert: {}, bars: {}, show: { concrete: 'soft', Top: true, Bottom: true, Side: true, ClosedTie: true, CrossTie: true }, barsWhole: false, plan: null, story: null, sel: null, demo: false, note: '', view: 'map', v3: null, floorOnly: false, floorsOff: new Set(),
@@ -43,26 +45,27 @@ const app = { ws: null, tables: {}, geo: {}, slabs: {}, rebar: {}, steelGroup: n
 const can = (part) => !app.pack?.access || app.pack.access.parts.includes(part);
 /** Whether this reader is given a kind of element (dam, cot-vach, san), which who runs the project can switch off for a role (WSI-R44). */
 const sees = (kind) => !app.pack?.access?.kinds || app.pack.access.kinds.includes(kind);
-const KIND_VN = { dam: 'dầm', 'cot-vach': 'cột vách', san: 'sàn' }, seenKinds = () => Object.keys(KIND_VN).filter(sees).map((k) => KIND_VN[k]), unseen = () => Object.keys(KIND_VN).filter((k) => !sees(k)).map((k) => KIND_VN[k]);
+const KIND_VN = { dam: vi('dầm'), 'cot-vach': vi('cột vách'), san: vi('sàn') }, seenKinds = () => Object.keys(KIND_VN).filter(sees).map((k) => KIND_VN[k]), unseen = () => Object.keys(KIND_VN).filter((k) => !sees(k)).map((k) => KIND_VN[k]);
 /** What this reader can pick, in words: "dầm, cột, vách hoặc sàn". */
-const pickable = (kinds = seenKinds()) => kinds.join(', ').replace('cột vách', 'cột, vách').replace(/, (?=[^,]*$)/, ' hoặc ');
+const pickable = (kinds = seenKinds()) => kinds.join(', ').replace(vi('cột vách'), vi('cột, vách')).replace(/, (?=[^,]*$)/, vi(' hoặc '));
 /** Whether a story has something to open: beams, or, for a reader without the beams, whatever it holds. */
 const isFilled = (s) => s.TableBeams > 0 || !sees('dam');
 /** One answer of dcviet: from the open view package, else from the running program through the relay. */
 async function tool(name, args) {
   if (app.pack) return app.pack.answer(name, args);
-  if (isKept()) throw Object.assign(new Error('Trang này không nối với DCFrame.'), { status: 404 });
+  if (isKept()) throw Object.assign(new Error(vi('Trang này không nối với DCFrame.')), { status: 404 });
   const r = await fetch('/api/tool', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, arguments: args || {} }) });
-  let j; try { j = JSON.parse(await r.text(), oneName); } catch { j = { error: 'Trang này không nối với DCFrame.' }; } // a plain web host has no relay
+  const j = await r.json().catch(() => ({ error: vi('Trang này không nối với DCFrame.') })); // a plain web host has no relay
   if (!r.ok) throw Object.assign(new Error(j.error || r.status), { status: r.status });
   return j;
 }
 
 /** The beams of the sample building: a view package dcviet itself wrote for a made-up building (dcvietTests/SiteSampleTests.cs), so its checks, bars and lengths are real answers of dcviet. */
 let sampleRead = null;
-const readSample = () => (sampleRead ??= fetch('nha-mau.bin').then(async (r) => { if (!r.ok) throw new Error('không tải được tệp dự án mẫu'); return openPackage(await r.blob(), 'dự án mẫu'); }).catch((e) => { sampleRead = null; throw e; }));
+const sampleInEnglish = (text) => text.replaceAll('Dự án mẫu (dữ liệu minh họa)', 'Sample project (illustrative data)').replace(/Tầng(?= ?\d)/g, 'Level').replaceAll('Mái', 'Roof');
+const readSample = () => (sampleRead ??= fetch('nha-mau.bin').then(async (r) => { if (!r.ok) throw new Error(vi('không tải được tệp dự án mẫu')); return openPackage(await r.blob(), vi('dự án mẫu'), null, LANG === 'en' ? sampleInEnglish : undefined); }).catch((e) => { sampleRead = null; throw e; }));
 /** The Revit side of a beam of the sample building is made up, as that of its columns and slabs is. */
-const besideRevit = (b, i) => { const Compare = i % 12 === 7 ? 'NotLinked' : i % 9 === 4 ? 'Differs' : 'Agrees', RevitHeight = b.Height + (Compare === 'Differs' ? 100 : 0); return { ...b, Compare, ...(Compare !== 'NotLinked' && { RevitWidth: b.Width, RevitHeight, RevitSection: `Dầm BTCT: ${b.Width}x${RevitHeight}` }) }; };
+const besideRevit = (b, i) => { const Compare = i % 12 === 7 ? 'NotLinked' : i % 9 === 4 ? 'Differs' : 'Agrees', RevitHeight = b.Height + (Compare === 'Differs' ? 100 : 0); return { ...b, Compare, ...(Compare !== 'NotLinked' && { RevitWidth: b.Width, RevitHeight, RevitSection: vi`Dầm BTCT: ${b.Width}x${RevitHeight}` }) }; };
 /** pack: the package above. The columns, walls and slabs round its beams are made up here (their forces and steel too, until dcviet answers them). */
 function demoData(pack) {
   app.sample = pack; app.ws = pack.answer('workspace__state'); app.ws.Stories.reverse(); // from the ground up
@@ -77,13 +80,13 @@ function demoData(pack) {
       app.vert[s].push({ ...both, Label: 'C' + (i * 4 + j + 1), Kind: 'Column', Shape: 'Rectangular', Section: size + '×' + size, SectionName: `B35-C${size}x${size}`, CenterX: x, CenterY: y, Rotation: 0, Depth: size, Width: size, RevitName: 'C' + (i * 4 + j + 1), RevitSection: both.Compare === 'Khớp' ? size + '×' + size : '500×500' });
     }));
     [[6000, 5000, 6000, 10000, 300, 'P1'], [12000, 5000, 12000, 10000, 300, 'P2'], [7000, 5000, 11000, 5000, 250, 'P3']].forEach(([x1, y1, x2, y2, t, pier], i) => app.vert[s].push({ Label: 'W' + (i + 1), PierLabel: pier, Kind: 'Wall', Shape: 'Wall', Story: s, Section: 't=' + t, SectionName: 'B35-W' + t, Material: 'B35', Grid: 'B~C/' + (i + 2), StartX: x1, StartY: y1, EndX: x2, EndY: y2, Thickness: t, BottomZ: z - 3300, TopZ: z, Compare: 'Khớp', RevitName: pier, RevitSection: 't=' + t }));
-    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) app.slabs[s].push({ Name: 'S' + i + j, Story: s, Corners: [[gx[i], gy[j]], [gx[i + 1], gy[j]], [gx[i + 1], gy[j + 1]], [gx[i], gy[j + 1]]].map((p) => p.join(';')).join('|'), Openings: [], ...[[150, 'S150'], [200, 'S200'], [120, 'S120-WC']].map(([t, n], k) => ({ ThicknessMm: t, PropertyName: n, k }))[(i + j) % 3], ElevationMm: z, AreaM2: ((gx[i + 1] - gx[i]) * (gy[j + 1] - gy[j])) / 1e6, RevitName: 'Sàn ' + (i + j === 3 ? 220 : [150, 200, 120][(i + j) % 3]), RevitThicknessMm: i + j === 3 ? 220 : [150, 200, 120][(i + j) % 3], Compare: i + j === 3 ? 'ThicknessDiffers' : 'Match' });
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) app.slabs[s].push({ Name: 'S' + i + j, Story: s, Corners: [[gx[i], gy[j]], [gx[i + 1], gy[j]], [gx[i + 1], gy[j + 1]], [gx[i], gy[j + 1]]].map((p) => p.join(';')).join('|'), Openings: [], ...[[150, 'S150'], [200, 'S200'], [120, 'S120-WC']].map(([t, n], k) => ({ ThicknessMm: t, PropertyName: n, k }))[(i + j) % 3], ElevationMm: z, AreaM2: ((gx[i + 1] - gx[i]) * (gy[j + 1] - gy[j])) / 1e6, RevitName: vi('Sàn ') + (i + j === 3 ? 220 : [150, 200, 120][(i + j) % 3]), RevitThicknessMm: i + j === 3 ? 220 : [150, 200, 120][(i + j) % 3], Compare: i + j === 3 ? 'ThicknessDiffers' : 'Match' });
   });
 }
 
 /** Forgets everything read: the next picture asks again. */
 function forget() { app.tables = {}; app.geo = {}; app.rebar = {}; app.vert = {}; app.bars = {}; app.forces = {}; app.partForces = {}; app.slabSteel = {}; app.vertSteel = null; app.vertParts = {}; app.strip = null; app.stripLayer = 'A'; app.slabs = {}; app.simulated = null; app.part = null; app.partGroup = null; app.v3made = null; app.floorOnly = false; app.floorsOff.clear(); app.win?.close(); }
-const when = (d) => d.toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const when = (d) => d.toLocaleString(LOCALE, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 /** Shows a view package in place of the running dcviet. A file that cannot be read leaves the screen as it is and says why. */
 const showPackage = (blob, name, url = '') => showPack(async () => Object.assign(await openPackage(blob, name), { url }));
 /** read(): the package, or several joined into one (floors.js). */
@@ -98,8 +101,8 @@ async function openChosen(blob, name) {
   $('shelf').close(); if (!await showPackage(blob, name)) return; if (intro.isOpen) intro.close(); site.close();
   app.project = null; watchProject(null); reports.reset(); if (gate.isOpen) gate.close(); at(VIEW);
   if (app.alone === false) return;
-  try { await shelf.put(blob, app.pack, $('projName').textContent); say('Đã giữ gói trên máy này: lần sau mở trang là thấy, kể cả khi mất mạng.'); }
-  catch { say('Trình duyệt không cho giữ gói trên máy này: lần sau phải mở lại tệp.'); }
+  try { await shelf.put(blob, app.pack, $('projName').textContent); say(vi('Đã giữ gói trên máy này: lần sau mở trang là thấy, kể cả khi mất mạng.')); }
+  catch { say(vi('Trình duyệt không cho giữ gói trên máy này: lần sau phải mở lại tệp.')); }
 }
 let saying = 0;
 function say(text) { const el = $('say'); el.textContent = text; el.hidden = false; clearTimeout(saying); saying = setTimeout(() => { el.hidden = true; }, 6000); }
@@ -110,7 +113,7 @@ async function load() {
     const ws = await tool('workspace__state');
     if (app.pack !== from) return; // a package was opened while dcviet was still answering
     app.ws = ws; if (!app.pack) app.alone = false;
-    app.demo = false; app.note = app.pack ? ((app.pack.access?.name || 'gói xem') + ' · ' + when(app.pack.builtAt)) : 'đang đọc DCFrame';
+    app.demo = false; app.note = app.pack ? ((app.pack.access?.name || vi('gói xem')) + ' · ' + when(app.pack.builtAt)) : vi('đang đọc DCFrame');
   } catch (e) {
     if (app.pack !== from) return;
     // No dcviet behind this page (a relay without a token, a plain web host): the package last opened on this device, else the one put beside the page, when there is one.
@@ -125,8 +128,8 @@ async function load() {
     }
     // Made-up beams must never stand in for a project that is only busy or closed: demo data is for a relay started without a token (503); otherwise wait and ask again.
     const made = e.status === 503 && await readSample().catch(() => null); if (app.pack !== from) return;
-    if (made) { demoData(made); app.demo = true; app.note = 'minh họa · ' + String(e.message).slice(0, 60); }
-    else { app.ws = { ProjectName: 'Đang chờ DCFrame…', Stories: [] }; app.demo = false; app.note = 'chưa đọc được DCFrame, đang thử lại'; app.story = null; render(); setTimeout(() => { if (!app.pack && !app.demo) load(); }, 4000); return; }
+    if (made) { demoData(made); app.demo = true; app.note = vi('minh họa · ') + String(e.message).slice(0, 60); }
+    else { app.ws = { ProjectName: vi('Đang chờ DCFrame…'), Stories: [] }; app.demo = false; app.note = vi('chưa đọc được DCFrame, đang thử lại'); app.story = null; render(); setTimeout(() => { if (!app.pack && !app.demo) load(); }, 4000); return; }
   }
   const filled = (app.ws.Stories || []).filter(isFilled).map((s) => s.Name);
   if (!app.story || !filled.includes(app.story)) app.story = filled.includes(app.ws.SelectedStory) ? app.ws.SelectedStory : filled[0] || app.ws.SelectedStory;
@@ -148,7 +151,7 @@ const beamsOf = () => (app.tables[app.story]?.Beams || []);
 const nameOf = (code, story = app.story) => { const b = (app.tables[story]?.Beams || []).find((x) => x.Code === code); return b?.RevitName || b?.EtabsLabel || String(code || '').replace(story + '-', ''); };
 // Several ETABS pieces can carry one Revit name: the ETABS label tells them apart in the table.
 const twin = (code) => { const t = beamsOf(), b = t.find((x) => x.Code === code); return b?.RevitName && t.some((x) => x !== b && x.RevitName === b.RevitName) ? b.EtabsLabel : ''; };
-const axisName = (ax) => nameOf(ax.Beams[0]) + (ax.Beams.length > 1 ? ` … ${nameOf(ax.Beams[ax.Beams.length - 1])} (${ax.Beams.length} nhịp)` : '');
+const axisName = (ax) => nameOf(ax.Beams[0]) + (ax.Beams.length > 1 ? vi` … ${nameOf(ax.Beams[ax.Beams.length - 1])} (${ax.Beams.length} nhịp)` : '');
 // Only stirrups entered: the two beams have no bars to compare, so "same as the neighbour" would mislead. The class of dcviet is kept for every beam that has bars.
 const noBars = (b) => b.HasRebar && (b.Positions || []).every((p) => !(p.Top || []).length && !(p.Bottom || []).length);
 const jointKey = (b) => (noBars(b) ? 'NoBars' : b.JointClass);
@@ -158,29 +161,29 @@ function counts(beams) { const c = { passed: 0, failed: 0, stale: 0, incomplete:
 
 function render() {
   const w = app.ws || {}, all = Object.values(app.tables).flatMap((t) => t.Beams || []);
-  $('projName').textContent = w.ProjectName || (w.File || '').replace(/\.[^.]+$/, '') || (app.pack?.access && app.pack.name) || 'Dự án chưa đặt tên';
-  $('projMeta').textContent = [w.ProjectNumber, (w.Stories || []).length + ' tầng'].filter(Boolean).join(' · ');
+  $('projName').textContent = w.ProjectName || (w.File || '').replace(/\.[^.]+$/, '') || (app.pack?.access && app.pack.name) || vi('Dự án chưa đặt tên');
+  $('projMeta').textContent = [w.ProjectNumber, (w.Stories || []).length + vi(' tầng')].filter(Boolean).join(' · ');
   const access = app.pack?.access, part = access?.version && app.pack.partOf?.(app.story), own = { ...w, ...app.pack?.stateOf?.(app.story) }; // own: as the package of this storey has it (WFL-R08)
-  $('modeNote').textContent = part ? `${access.name} · bản ${part.n}` : app.note; $('modeNote').className = 'live' + (app.demo ? ' demo' : app.pack ? ' pack' : ''); $('modeNote').title = app.pack ? `${app.pack.name} · DCFrame ${app.pack.app}: dữ liệu tại lúc xuất, không đổi theo DCFrame` : '';
+  $('modeNote').textContent = part ? vi`${access.name} · bản ${part.n}` : app.note; $('modeNote').className = 'live' + (app.demo ? ' demo' : app.pack ? ' pack' : ''); $('modeNote').title = app.pack ? vi`${app.pack.name} · DCFrame ${app.pack.app}: dữ liệu tại lúc xuất, không đổi theo DCFrame` : '';
   drawWho();
   $('openPack').hidden = account.state === 'in' || !(app.pack || app.demo || !(w.Stories || []).length);
   entitle();
 
   $('cardEtabs').hidden = $('cardRevit').hidden = !can('noiBo'); $('cardChecks').hidden = $('cardLegend').hidden = !can('ketQua');
-  $('cardAccess').hidden = !access; if (access) $('cardAccess').innerHTML = `<h3>Quyền xem</h3><p><b>${esc(access.name)}</b></p>` + (part ? `<p class="dim">${app.pack.parts.length > 1 ? esc(app.story) + ' · bản' : 'Bản'} ${part.n} · xuất ${esc(when(part.built))} · ${part.issued ? 'phát hành ' + esc(when(part.issued)) : 'chưa phát hành cho thi công'}</p>` : '') + (unseen().length ? `<p class="dim">Không gồm ${unseen().join(', ')}.</p>` : '') + caution();
-  $('cardEtabs').innerHTML = status(w.EtabsConnected ? 'ok' : 'idle', 'ETABS', (app.pack ? '' : kv('Trạng thái', w.EtabsConnected ? 'Đang kết nối' : 'Chưa kết nối')) + kv('Dầm đã nhập', own.ImportedBeams) + (own.Model ? `<p class="dim path" title="${esc(own.Model)}">${esc(own.Model)}</p>` : ''));
-  $('cardRevit').innerHTML = status(w.RevitSession ? 'ok' : 'idle', 'Revit', (app.pack ? '' : kv('Trạng thái', w.RevitSession || 'Chưa kết nối')) + kv('Dầm đã đọc', own.RevitBeamsRead));
+  $('cardAccess').hidden = !access; if (access) $('cardAccess').innerHTML = vi`<h3>Quyền xem</h3><p><b>${esc(access.name)}</b></p>` + (part ? vi`<p class="dim">${app.pack.parts.length > 1 ? esc(app.story) + vi(' · bản') : vi('Bản')} ${part.n} · xuất ${esc(when(part.built))} · ${part.issued ? vi('phát hành ') + esc(when(part.issued)) : vi('chưa phát hành cho thi công')}</p>` : '') + (unseen().length ? vi`<p class="dim">Không gồm ${unseen().join(', ')}.</p>` : '') + caution();
+  $('cardEtabs').innerHTML = status(w.EtabsConnected ? 'ok' : 'idle', 'ETABS', (app.pack ? '' : kv(vi('Trạng thái'), w.EtabsConnected ? vi('Đang kết nối') : vi('Chưa kết nối'))) + kv(vi('Dầm đã nhập'), own.ImportedBeams) + (own.Model ? `<p class="dim path" title="${esc(own.Model)}">${esc(own.Model)}</p>` : ''));
+  $('cardRevit').innerHTML = status(w.RevitSession ? 'ok' : 'idle', 'Revit', (app.pack ? '' : kv(vi('Trạng thái'), w.RevitSession || vi('Chưa kết nối'))) + kv(vi('Dầm đã đọc'), own.RevitBeamsRead));
   $('cardMat').hidden = !sees('dam');
-  $('cardMat').innerHTML = status('info', 'Thiết kế', kv('Bê tông', own.Concrete) + kv('Thép dọc', own.LongitudinalSteel) + kv('Đai', [own.StirrupSteel1, own.StirrupSteel2].filter(Boolean).join(' / ')) + kv('Lớp bảo vệ', own.Cover != null ? own.Cover + ' mm' : null) + (can('noiLuc') ? kv('Tổ hợp ULS', own.UlsCombo) + kv('F1 / F2', [own.F1Combo, own.F2Combo].filter(Boolean).join(' / ')) : ''));
+  $('cardMat').innerHTML = status('info', vi('Thiết kế'), kv(vi('Bê tông'), own.Concrete) + kv(vi('Thép dọc'), own.LongitudinalSteel) + kv(vi('Đai'), [own.StirrupSteel1, own.StirrupSteel2].filter(Boolean).join(' / ')) + kv(vi('Lớp bảo vệ'), own.Cover != null ? own.Cover + ' mm' : null) + (can('noiLuc') ? kv(vi('Tổ hợp ULS'), own.UlsCombo) + kv('F1 / F2', [own.F1Combo, own.F2Combo].filter(Boolean).join(' / ')) : ''));
 
   const eyes = app.view === '3d' ? floors3d() : [];
-  $('stories').innerHTML = (w.Stories || []).map((s) => { const tab = `<button data-s="${esc(s.Name)}" class="${s.Name === app.story ? 'on' : ''}${isFilled(s) ? '' : ' none'}">${esc(s.Name)}${sees('dam') ? `<i>${s.TableBeams}</i>` : ''}</button>`; return eyes.length > 1 && eyes.includes(s.Name) ? floorTab(s.Name, tab) : tab; }).join('') + `<span class="grow"></span><button class="v ${app.view === 'map' ? 'on' : ''}" data-v="map">Mặt bằng</button><button class="v ${app.view === '3d' ? 'on' : ''}" data-v="3d">3D</button>${can('thep') && sees('dam') ? `<button class="v ${app.view === 'steel' ? 'on' : ''}" data-v="steel">Thép</button>` : ''}`;
+  $('stories').innerHTML = (w.Stories || []).map((s) => { const tab = `<button data-s="${esc(s.Name)}" class="${s.Name === app.story ? 'on' : ''}${isFilled(s) ? '' : ' none'}">${esc(s.Name)}${sees('dam') ? `<i>${s.TableBeams}</i>` : ''}</button>`; return eyes.length > 1 && eyes.includes(s.Name) ? floorTab(s.Name, tab) : tab; }).join('') + vi`<span class="grow"></span><button class="v ${app.view === 'map' ? 'on' : ''}" data-v="map">Mặt bằng</button><button class="v ${app.view === '3d' ? 'on' : ''}" data-v="3d">3D</button>${can('thep') && sees('dam') ? vi`<button class="v ${app.view === 'steel' ? 'on' : ''}" data-v="steel">Thép</button>` : ''}`;
 
   const beams = beamsOf();
   $('steel').hidden = app.view !== 'steel';
   const realPlan = app.view === 'map' && hasPlan(app.story);
   $('plan').hidden = !(app.view === 'map' && !realPlan); $('planreal').hidden = !realPlan; $('view3d').hidden = app.view !== '3d';
-  $('empty').textContent = sees('dam') ? 'Chưa có bảng thiết kế cho tầng này.' : 'Tầng này không có phần nào bạn được xem.'; $('empty').hidden = beams.length > 0 || realPlan || app.view !== 'map';
+  $('empty').textContent = sees('dam') ? vi('Chưa có bảng thiết kế cho tầng này.') : vi('Tầng này không có phần nào bạn được xem.'); $('empty').hidden = beams.length > 0 || realPlan || app.view !== 'map';
   if (partMode() || beamPicture()) $('cardChecks').hidden = $('cardLegend').hidden = true; // both are of the beams
   const lens = beams.map((b) => b.Length || 0), maxL = Math.max(1, ...lens);
   $('plan').innerHTML = beams.map((b, i) => {
@@ -195,9 +198,9 @@ function render() {
   const CIRC = 2 * Math.PI * 50; let acc = 0;
   const arc = (k, col) => { const f = c[k] / n, len = Math.max(0, f * CIRC - (c[k] && f < 1 ? 3 : 0)), d = `<circle class="seg" cx="60" cy="60" r="50" style="color:var(${col})" stroke-dasharray="${len.toFixed(1)} ${CIRC.toFixed(1)}" stroke-dashoffset="${(-acc).toFixed(1)}"/>`; acc += f * CIRC; return c[k] ? d : ''; };
   const pct = Math.round((c.passed / n) * 100), judged = c.passed + c.failed + c.stale > 0;
-  const mid = judged ? `<b data-n="${pct}" data-k="ring">${pct}</b><small>% đạt</small>` : `<b>–</b><small>${beams.length ? 'chưa có kết quả' : 'chưa có dầm'}</small>`;
-  $('cardChecks').innerHTML = `<h3>${esc(app.story || 'Tầng')}</h3><div class="ringwrap"><svg class="ring" viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="50"/>${arc('passed', '--ok')}${arc('failed', '--bad')}${arc('stale', '--warn')}${arc('incomplete', '--warn')}</svg><div class="ringtxt">${mid}</div></div><div class="bar-chart">${seg('passed', '--ok')}${seg('failed', '--bad')}${seg('stale', '--warn')}${seg('incomplete', '--warn')}</div>` + kv('Đạt', c.passed) + kv('Không đạt', c.failed) + kv('Cần tính lại', c.stale) + kv('Thiếu dữ liệu', c.incomplete) + kv('Chưa tính', c.notcalculated);
-  $('cardLegend').innerHTML = [['ok', 'Đạt'], ['bad', 'Không đạt'], ['warn', 'Cần tính lại hoặc thiếu dữ liệu'], ['idle', 'Chưa tính']].map(([k, t]) => `<div><i class="dot ${k}"></i>${t}</div>`).join('');
+  const mid = judged ? vi`<b data-n="${pct}" data-k="ring">${pct}</b><small>% đạt</small>` : `<b>–</b><small>${beams.length ? vi('chưa có kết quả') : vi('chưa có dầm')}</small>`;
+  $('cardChecks').innerHTML = `<h3>${esc(app.story || vi('Tầng'))}</h3><div class="ringwrap"><svg class="ring" viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="50"/>${arc('passed', '--ok')}${arc('failed', '--bad')}${arc('stale', '--warn')}${arc('incomplete', '--warn')}</svg><div class="ringtxt">${mid}</div></div><div class="bar-chart">${seg('passed', '--ok')}${seg('failed', '--bad')}${seg('stale', '--warn')}${seg('incomplete', '--warn')}</div>` + kv(vi('Đạt'), c.passed) + kv(vi('Không đạt'), c.failed) + kv(vi('Cần tính lại'), c.stale) + kv(vi('Thiếu dữ liệu'), c.incomplete) + kv(vi('Chưa tính'), c.notcalculated);
+  $('cardLegend').innerHTML = [['ok', vi('Đạt')], ['bad', vi('Không đạt')], ['warn', vi('Cần tính lại hoặc thiếu dữ liệu')], ['idle', vi('Chưa tính')]].map(([k, t]) => `<div><i class="dot ${k}"></i>${t}</div>`).join('');
   renderBeam();
   if (app.view === '3d') refresh3d(); else app.v3?.stop();
   if (app.view === 'map') refreshPlan();
@@ -205,7 +208,7 @@ function render() {
 
   const tot = all.length, sums = counts(all);
   const st = (cls, k, v, t) => `<div class="stat ${cls}"><b data-n="${v}" data-k="${k}">${v}</b><span>${t}</span></div>`;
-  $('stats').innerHTML = (sees('dam') ? st('', 'tot', tot, 'dầm đã tải') : '') + (can('ketQua') && sees('dam') ? st('ok', 'pass', sums.passed, 'đạt') + st('bad', 'fail', sums.failed, 'không đạt') + [['stale', 'cần tính lại'], ['incomplete', 'thiếu dữ liệu'], ['notcalculated', 'chưa tính']].map(([k, t]) => (sums[k] ? st('rest', k, sums[k], t) : '')).join('') : '') + st('', 'stories', (w.Stories || []).length, 'tầng');
+  $('stats').innerHTML = (sees('dam') ? st('', 'tot', tot, vi('dầm đã tải')) : '') + (can('ketQua') && sees('dam') ? st('ok', 'pass', sums.passed, vi('đạt')) + st('bad', 'fail', sums.failed, vi('không đạt')) + [['stale', vi('cần tính lại')], ['incomplete', vi('thiếu dữ liệu')], ['notcalculated', vi('chưa tính')]].map(([k, t]) => (sums[k] ? st('rest', k, sums[k], t) : '')).join('') : '') + st('', 'stories', (w.Stories || []).length, vi('tầng'));
   countUp(document);
   if (document.body.classList.contains('boot') && !app.bootTimer) app.bootTimer = setTimeout(() => document.body.classList.remove('boot'), 2800);
 }
@@ -224,37 +227,37 @@ function countUp(root) { // numbers roll from what was shown before to the new v
 function steelText(code) {
   const b = (app.rebar[app.story]?.Beams || []).find((x) => x.Code === code);
   if (!b) { if (!app.rebar[app.story]) rebarOf(app.story).then(() => { if (beamsOf()[app.sel]?.Code === code) renderBeam(); }); return ''; } // read when a beam is first picked, not before
-  if (!b.HasRebar) return '<div class="sect">Thép</div>' + kv('Thép', 'chưa nhập');
-  const col = (p) => '<div class="pos"><h4>' + esc(p.Name) + '</h4>' + (p.Top || []).map((t) => `<div class="top ${p.TopDiffers ? 'd' : ''}">${esc(t)}</div>`).join('') + (p.Bottom || []).map((t) => `<div class="bot ${p.BottomDiffers ? 'd' : ''}">${esc(t)}</div>`).join('') + `<div class="st">${esc(p.Stirrup || 'đai: –')}</div></div>`;
-  return '<div class="sect">Thép · so với dầm kề</div>' + kv('Kết quả so', JOINT[jointKey(b)]?.vn) + '<div class="posgrid">' + (b.Positions || []).map(col).join('') + '</div>';
+  if (!b.HasRebar) return vi('<div class="sect">Thép</div>') + kv(vi('Thép'), vi('chưa nhập'));
+  const col = (p) => '<div class="pos"><h4>' + esc(said(p.Name)) + '</h4>' + (p.Top || []).map((t) => `<div class="top ${p.TopDiffers ? 'd' : ''}">${esc(t)}</div>`).join('') + (p.Bottom || []).map((t) => `<div class="bot ${p.BottomDiffers ? 'd' : ''}">${esc(t)}</div>`).join('') + `<div class="st">${esc(p.Stirrup || vi('đai: –'))}</div></div>`;
+  return vi('<div class="sect">Thép · so với dầm kề</div>') + kv(vi('Kết quả so'), JOINT[jointKey(b)]?.vn) + '<div class="posgrid">' + (b.Positions || []).map(col).join('') + '</div>';
 }
 /** The bars of the picked beam as dcviet details them: one row per mark; the row lights its bars in the 3D view. */
 function barList(code) {
   const line = app.view === '3d' && app.bars[app.story]?.[code]; if (!line || !line.Sets?.length) return '';
-  return '<div class="sect">Thanh thép</div><div class="barlist">' + barRows(line) + '</div>';
+  return vi('<div class="sect">Thanh thép</div><div class="barlist">') + barRows(line) + '</div>';
 }
 function barRows(line) {
   const rows = new Map();
   for (const s of line.Sets) { const k = s.Mark + s.Role, r = rows.get(k); if (r) { r.n += s.Shifts.length; if (s.Spacing) r.a.add(s.Spacing); } else rows.set(k, { s, n: s.Shifts.length, a: new Set(s.Spacing ? [s.Spacing] : []) }); }
   const tie = (r) => r === 'ClosedTie' || r === 'CrossTie';
-  return [...rows.values()].map(({ s, n, a }) => `<div data-mark="${s.Mark}" style="--c:#${(ROLES[s.Role] || ROLES.ClosedTie).color.toString(16).padStart(6, '0')}"><i></i><b>SH${esc(s.Mark)}</b><span>${tie(s.Role) ? `${n} đai Ø${esc(s.Diameter)}${a.size ? '-a' + [...a].map(Math.round).join('/') : ''}` : `${n}Ø${esc(s.Diameter)}`}</span><em>${s.CutLength ? Math.round(s.CutLength) : ''}</em></div>`).join('');
+  return [...rows.values()].map(({ s, n, a }) => `<div data-mark="${s.Mark}" style="--c:#${(ROLES[s.Role] || ROLES.ClosedTie).color.toString(16).padStart(6, '0')}"><i></i><b>SH${esc(s.Mark)}</b><span>${tie(s.Role) ? vi`${n} đai Ø${esc(s.Diameter)}${a.size ? '-a' + [...a].map(Math.round).join('/') : ''}` : `${n}Ø${esc(s.Diameter)}`}</span><em>${s.CutLength ? Math.round(s.CutLength) : ''}</em></div>`).join('');
 }
 /** b × h of a beam of the table or of the steel, with every depth of a stepped one, which only its geometry tells. */
 const sizeOf = (b, by) => sizeOfBeam(app.geo[app.story]?.Beams?.find((g) => g.Code === b.Code && g.Pieces?.length) || b, by);
 /** The steps of the picked beam, a row for each. */
-const stepRows = (line) => (stepsOf(line).length ? '<div class="sect">Giật cấp</div>' + stepsOf(line).map((s) => `<p class="step">${esc(stepText(s))}</p>`).join('') : '') + (line?.Placement === 'NotChosen' ? `<p class="dim">${NOT_CHOSEN}</p>` : '');
+const stepRows = (line) => (stepsOf(line).length ? vi('<div class="sect">Giật cấp</div>') + stepsOf(line).map((s) => `<p class="step">${esc(stepText(s))}</p>`).join('') : '') + (line?.Placement === 'NotChosen' ? `<p class="dim">${NOT_CHOSEN}</p>` : '');
 /** What this role must know before reading bars off the screen: said where the bars are read, not only in a card a phone puts last. */
 const caution = () => (app.pack?.access?.note ? `<p class="caution">${esc(app.pack.access.note)}</p>` : '');
 function renderBeam() {
   const b = beamsOf()[app.sel];
-  if (!b) { $('cardBeam').innerHTML = withReports(partText()) || `<h3>Cấu kiện</h3><p class="dim">${hasPlan(app.story) ? `Chọn một ${pickable()} để xem chi tiết.` : 'Chọn một dầm trên mặt bằng để xem chi tiết.'}</p>`; return; }
+  if (!b) { $('cardBeam').innerHTML = withReports(partText()) || vi`<h3>Cấu kiện</h3><p class="dim">${hasPlan(app.story) ? vi`Chọn một ${pickable()} để xem chi tiết.` : vi('Chọn một dầm trên mặt bằng để xem chi tiết.')}</p>`; return; }
   const o = overallOf(b.Overall), line = app.geo[app.story]?.Beams?.find((g) => g.Code === b.Code), tone = o === 'passed' ? 'ok' : o === 'failed' ? 'bad' : o === 'notcalculated' ? '' : 'warn';
-  const groups = '<div class="leds">' + GROUPS.map(([k, t]) => { const s = stateOf(b.Groups?.[k]); return `<div class="led ${s === 'passed' ? 'p' : s === 'failed' ? 'f' : ''}"><i></i><span>${t}</span><em>${s === 'passed' ? 'Đạt' : s === 'failed' ? 'Không' : s === 'skipped' ? 'Bỏ qua' : '–'}</em></div>`; }).join('') + '</div>';
-  $('cardBeam').innerHTML = `<h3>Dầm đang chọn</h3><div class="bhead"><div class="bcode">${esc(nameOf(b.Code))}</div>${can('ketQua') ? `<span class="badge ${tone}">${esc(OVERALL_VN[o])}</span>` : ''}</div>`
-    + `<div class="bsub">${esc(sizeOf(b, ' × '))} mm${b.Length != null ? ' · ' + Math.round(b.Length) + ' mm' : ''}${b.IsLocked ? ' · khóa' : ''}</div>`
+  const groups = '<div class="leds">' + GROUPS.map(([k, t]) => { const s = stateOf(b.Groups?.[k]); return `<div class="led ${s === 'passed' ? 'p' : s === 'failed' ? 'f' : ''}"><i></i><span>${t}</span><em>${s === 'passed' ? vi('Đạt') : s === 'failed' ? vi('Không') : s === 'skipped' ? vi('Bỏ qua') : '–'}</em></div>`; }).join('') + '</div>';
+  $('cardBeam').innerHTML = vi`<h3>Dầm đang chọn</h3><div class="bhead"><div class="bcode">${esc(nameOf(b.Code))}</div>${can('ketQua') ? `<span class="badge ${tone}">${esc(OVERALL_VN[o])}</span>` : ''}</div>`
+    + `<div class="bsub">${esc(sizeOf(b, ' × '))} mm${b.Length != null ? ' · ' + Math.round(b.Length) + ' mm' : ''}${b.IsLocked ? vi(' · khóa') : ''}</div>`
     + caution()
-    + (can('thep') ? '<button class="look" data-look>Xem kỹ dầm này</button>' : '') + reports.card() + stepRows(line)
-    + kv('Mã DCFrame', b.Code) + (can('noiBo') ? kv('ETABS', b.EtabsLabel || b.EtabsName) + (line?.Compare ? beamAgainstRevit(line, b.RevitName) : b.RevitName ? '' : kv('Revit', 'chưa ghép')) : '') + forceText(b.Code) + barList(b.Code) + steelText(b.Code) + (can('ketQua') ? '<div class="sect">Kiểm tra</div>' + groups + (b.WarningCount ? kv('Cảnh báo', b.WarningCount) : '') : '');
+    + (can('thep') ? vi('<button class="look" data-look>Xem kỹ dầm này</button>') : '') + reports.card() + stepRows(line)
+    + kv(vi('Mã DCFrame'), b.Code) + (can('noiBo') ? kv('ETABS', b.EtabsLabel || b.EtabsName) + (line?.Compare ? beamAgainstRevit(line, b.RevitName) : b.RevitName ? '' : kv('Revit', vi('chưa ghép'))) : '') + forceText(b.Code) + barList(b.Code) + steelText(b.Code) + (can('ketQua') ? vi('<div class="sect">Kiểm tra</div>') + groups + (b.WarningCount ? kv(vi('Cảnh báo'), b.WarningCount) : '') : '');
 }
 
 $('cardBeam').addEventListener('clear', () => { app.sel = null; app.part = null; app.strip = null; render(); }); // the app closed its card
@@ -288,9 +291,9 @@ document.addEventListener('click', async (e) => {
 
 // ---- Thép: as the plan "Tô theo Bố trí thép" of dcviet shows it (spec plan-display-options.md PDO-R31, R32). The comparison with the continuous neighbour is dcviet's own (beam__rebar-overview). ----
 const JOINT = tinted({
-  BothDiffer: { vn: 'Khác dầm kề: thép trên và dưới', color: '#c58bff' }, TopDiffers: { vn: 'Khác dầm kề: thép trên', color: '#ffa03a' },
-  BottomDiffers: { vn: 'Khác dầm kề: thép dưới', color: '#4da3ff' }, Same: { vn: 'Giống dầm kề (trên, dưới)', color: '#3ddc84' },
-  NoNeighbour: { vn: 'Không có dầm kề liên tục', color: '#3fd0d0' }, NoBars: { vn: 'Chưa nhập thép dọc', color: '#8a94a8' }, NotEntered: { vn: 'Chưa nhập thép', color: '#6b7789' },
+  BothDiffer: { vn: vi('Khác dầm kề: thép trên và dưới'), color: '#c58bff' }, TopDiffers: { vn: vi('Khác dầm kề: thép trên'), color: '#ffa03a' },
+  BottomDiffers: { vn: vi('Khác dầm kề: thép dưới'), color: '#4da3ff' }, Same: { vn: vi('Giống dầm kề (trên, dưới)'), color: '#3ddc84' },
+  NoNeighbour: { vn: vi('Không có dầm kề liên tục'), color: '#3fd0d0' }, NoBars: { vn: vi('Chưa nhập thép dọc'), color: '#8a94a8' }, NotEntered: { vn: vi('Chưa nhập thép'), color: '#6b7789' },
 });
 const JOINT_ORDER = ['BothDiffer', 'TopDiffers', 'BottomDiffers', 'Same', 'NoNeighbour', 'NoBars', 'NotEntered'];
 async function rebarOf(story) {
@@ -305,15 +308,15 @@ const posCell = (p) => {
   const line = (pre, t, cls) => `<span class="l ${cls || ''}"><i>${pre}</i>${esc(t)}</span>`;
   const tops = (p.Top || []).map((t) => line('', t, p.TopDiffers ? 'dt' : '')).join('') || '<span class="l none">T: —</span>';
   const bots = (p.Bottom || []).map((t) => line('', t, p.BottomDiffers ? 'db' : '')).join('') || '<span class="l none">B: —</span>';
-  return tops + bots + `<span class="l ${p.StirrupChanges ? 'ds' : ''}">${esc(p.Stirrup || 'đai: –')}</span>`;
+  return tops + bots + `<span class="l ${p.StirrupChanges ? 'ds' : ''}">${esc(p.Stirrup || vi('đai: –'))}</span>`;
 };
 async function refreshSteel() {
   const host = $('steel'), story = app.story, data = await rebarOf(story);
   if (app.view !== 'steel' || story !== app.story) return;
   const beams = data.Beams || [];
-  if (!beams.length) { host.innerHTML = '<p class="dim">' + esc(data.Error || 'Chưa có bảng thiết kế cho tầng này.') + '</p>'; return; }
+  if (!beams.length) { host.innerHTML = '<p class="dim">' + esc(data.Error || vi('Chưa có bảng thiết kế cho tầng này.')) + '</p>'; return; }
   const keep = app.steelGroup, sel = beamsOf()[app.sel]?.Code, byCode = new Map(beams.map((b) => [b.Code, b]));
-  const row = (b) => `<tr class="row ${b.Code === sel ? 'sel' : ''}" data-b="${esc(b.Code)}"><td><i class="dot" style="background:${jointOf(b).color}"></i>${esc(nameOf(b.Code))}${twin(b.Code) ? ` <small class="dim">${esc(twin(b.Code))}</small>` : ''}</td><td>${esc(sizeOf(b))}</td>${b.HasRebar ? (b.Positions || []).map((p) => '<td>' + posCell(p) + '</td>').join('') : '<td colspan="3" class="none">Chưa nhập thép</td>'}</tr>`;
+  const row = (b) => `<tr class="row ${b.Code === sel ? 'sel' : ''}" data-b="${esc(b.Code)}"><td><i class="dot" style="background:${jointOf(b).color}"></i>${esc(nameOf(b.Code))}${twin(b.Code) ? ` <small class="dim">${esc(twin(b.Code))}</small>` : ''}</td><td>${esc(sizeOf(b))}</td>${b.HasRebar ? (b.Positions || []).map((p) => '<td>' + posCell(p) + '</td>').join('') : vi('<td colspan="3" class="none">Chưa nhập thép</td>')}</tr>`;
   let body = '';
   const placed = new Set();
   const singles = [];
@@ -322,12 +325,12 @@ async function refreshSteel() {
     const items = ax.Beams.map((c) => byCode.get(c)).filter((b) => b && (keep == null || jointKey(b) === keep));
     ax.Beams.forEach((c) => placed.add(c));
     if (!items.length) continue;
-    body += `<tr class="axis"><td colspan="5"><i class="dot" style="background:${(JOINT[axisKey(ax, beams)] || JOINT.NotEntered).color}"></i>Trục ${ax.Number}: ${esc(axisName(ax))}${ax.DiameterDiffers ? ' · khác đường kính ở gối' : ''}</td></tr>` + items.map(row).join('');
+    body += vi`<tr class="axis"><td colspan="5"><i class="dot" style="background:${(JOINT[axisKey(ax, beams)] || JOINT.NotEntered).color}"></i>Trục ${ax.Number}: ${esc(axisName(ax))}${ax.DiameterDiffers ? vi(' · khác đường kính ở gối') : ''}</td></tr>` + items.map(row).join('');
   }
-  if (singles.length) body += `<tr class="axis"><td colspan="5">Dầm một nhịp (${singles.length})</td></tr>` + singles.map(row).join('');
+  if (singles.length) body += vi`<tr class="axis"><td colspan="5">Dầm một nhịp (${singles.length})</td></tr>` + singles.map(row).join('');
   const rest = beams.filter((b) => !placed.has(b.Code) && (keep == null || jointKey(b) === keep));
-  if (rest.length) body += '<tr class="axis"><td colspan="5">Chưa có hình học (không xếp được vào trục)</td></tr>' + rest.map(row).join('');
-  host.innerHTML = `${caution()}<div class="chips">${steelChips(beams, keep)}</div><table><thead><tr><th>Dầm</th><th>Tiết diện</th><th>Trái (đầu I)</th><th>Giữa</th><th>Phải (đầu J)</th></tr></thead><tbody>${body}</tbody></table>
+  if (rest.length) body += vi('<tr class="axis"><td colspan="5">Chưa có hình học (không xếp được vào trục)</td></tr>') + rest.map(row).join('');
+  host.innerHTML = vi`${caution()}<div class="chips">${steelChips(beams, keep)}</div><table><thead><tr><th>Dầm</th><th>Tiết diện</th><th>Trái (đầu I)</th><th>Giữa</th><th>Phải (đầu J)</th></tr></thead><tbody>${body}</tbody></table>
     <p class="dim" style="margin:8px 0 0">Chữ cam: thép trên khác dầm kề ở đầu liên tục · chữ xanh: thép dưới khác dầm kề · đai đậm: đai khác nhau giữa ba vị trí.</p>`;
 }
 
@@ -337,7 +340,7 @@ async function forcesOf(story) {
   let data;
   if (app.demo) data = app.sample.answer('beam__force-diagrams', { Story: story });
   else try { data = await tool('beam__force-diagrams', { Story: story }); }
-  catch (e) { data = { Beams: [], Error: /unknown tool|không có công cụ|not found/i.test(e.message) ? 'bản DCFrame đang mở chưa có lệnh đọc biểu đồ nội lực' : String(e.message) }; }
+  catch (e) { data = { Beams: [], Error: /unknown tool|không có công cụ|not found/i.test(e.message) ? vi('bản DCFrame đang mở chưa có lệnh đọc biểu đồ nội lực') : String(e.message) }; }
   const byCode = new Map((data.Beams || []).map((l) => [l.Code, l])), made = {};
   app.forces[story] = { ...data, line: (code) => byCode.get(code), of: (code, kind) => { const kept = made[kind] = made[kind] || {}; return code in kept ? kept[code] : (kept[code] = diagramOf(byCode.get(code), kind)); } };
   if (story === app.story && app.sel != null) renderBeam(); // the card was drawn before its forces came
@@ -345,14 +348,14 @@ async function forcesOf(story) {
 }
 /** The largest ordinate of some beams (null = the story): what the common scale puts at full height. */
 const forcePeak = (data, codes) => Math.max(0, ...(codes || (data.Beams || []).map((l) => l.Code)).map((c) => data.of(c, app.force)?.peak || 0));
-const scopeOf = (codes) => (!codes ? 'tầng' : codes.length > 1 ? 'trục' : 'dầm');
+const scopeOf = (codes) => (!codes ? vi('tầng') : codes.length > 1 ? vi('trục') : vi('dầm'));
 /** The scale switch and the colours; what is drawn, its unit and its scale go under the picture (forceNote), where a narrow screen shows them too. */
 function forceBar(data, codes) {
   const all = codes || (data.Beams || []).map((l) => l.Code), n = all.filter((c) => data.of(c, app.force)).length;
-  if (data.Error || !n) return `<span class="dim">${esc(data.Error || (app.force === 'T' && data.Beams?.length ? all.map((c) => data.line(c)?.TorsionProblem).find(Boolean) : '') || 'Chưa có biểu đồ nội lực: cần trích nội lực trong DCFrame.')}</span>`;
+  if (data.Error || !n) return `<span class="dim">${esc(data.Error || (app.force === 'T' && data.Beams?.length ? all.map((c) => said(data.line(c)?.TorsionProblem)).find(Boolean) : '') || vi('Chưa có biểu đồ nội lực: cần trích nội lực trong DCFrame.'))}</span>`;
   const drawn = all.map((c) => data.of(c, app.force)).filter(Boolean), states = new Set(drawn.flatMap((d) => d.pieces.map((p) => p.state)));
-  return (all.length > 1 ? seg('own', [['0', 'Chung tỉ lệ'], ['1', 'Từng dầm']], app.forceOwn ? '1' : '0') : '')
-    + `<span class="flegend">${!can('ketQua') ? '' : [['passed', 'đạt'], ['failed', 'không đạt'], ['none', 'chưa có kết quả']].filter(([k]) => states.has(k)).map(([k, t]) => `<i style="background:${TINT[k]}"></i>${t}`).join(' ')}</span>`;
+  return (all.length > 1 ? seg('own', [['0', vi('Chung tỉ lệ')], ['1', vi('Từng dầm')]], app.forceOwn ? '1' : '0') : '')
+    + `<span class="flegend">${!can('ketQua') ? '' : [['passed', vi('đạt')], ['failed', vi('không đạt')], ['none', vi('chưa có kết quả')]].filter(([k]) => states.has(k)).map(([k, t]) => `<i style="background:${TINT[k]}"></i>${t}`).join(' ')}</span>`;
 }
 /** Under the picture: the force, its unit, the combination, the largest value and which side is which; null when nothing is drawn. */
 function forceNote(data, codes) {
@@ -360,14 +363,14 @@ function forceNote(data, codes) {
   const f = FORCES[app.force], all = codes || (data.Beams || []).map((l) => l.Code), n = all.filter((c) => data.of(c, app.force)).length, combos = [...new Set((data.Beams || []).map((l) => l.Combo))];
   if (!n) return null;
   const missing = (codes ? 0 : data.WithoutDiagram || 0) + all.length - n;
-  return `Dầm · ${f.name}, ${f.unit} · bao TTGH I${combos.length === 1 && combos[0] ? ` (${combos[0]})` : ''} · lớn nhất ${scopeOf(codes)} ${fmt(forcePeak(data, codes))} · ${f.over}${missing ? ` · ${missing} dầm không có ${app.force}` : ''}`;
+  return vi`Dầm · ${f.name}, ${f.unit} · bao TTGH I${combos.length === 1 && combos[0] ? ` (${combos[0]})` : ''} · lớn nhất ${scopeOf(codes)} ${fmt(forcePeak(data, codes))} · ${f.over}${missing ? vi` · ${missing} dầm không có ${app.force}` : ''}`;
 }
 /** The extremes of the picked beam, and what an engineer must know before reading them as design forces. */
 function forceText(code) {
   const data = app.force && app.view !== 'steel' && app.forces[app.story], line = data && data.line(code); if (!line) return '';
-  const row = (k) => { const d = data.of(code, k); return kv(FORCES[k].name, d ? `${fmt(Math.max(...d.hi))} / ${fmt(Math.min(...d.lo))} ${FORCES[k].unit}` : 'không có theo trạm'); };
-  const note = line.UsesMarkEnvelope ? 'Thiết kế đang dùng bao của nhóm cùng Mark, có thể lớn hơn biểu đồ riêng của dầm này.' : line.ForcesEdited ? 'Kỹ sư đã sửa ô nội lực thiết kế; biểu đồ vẫn là số đọc từ ETABS.' : '';
-  return `<div class="sect">Nội lực · max / min</div>` + ['M', 'V', 'T'].map(row).join('') + (note ? `<p class="dim">${note}</p>` : '');
+  const row = (k) => { const d = data.of(code, k); return kv(FORCES[k].name, d ? `${fmt(Math.max(...d.hi))} / ${fmt(Math.min(...d.lo))} ${FORCES[k].unit}` : vi('không có theo trạm')); };
+  const note = line.UsesMarkEnvelope ? vi('Thiết kế đang dùng bao của nhóm cùng Mark, có thể lớn hơn biểu đồ riêng của dầm này.') : line.ForcesEdited ? vi('Kỹ sư đã sửa ô nội lực thiết kế; biểu đồ vẫn là số đọc từ ETABS.') : '';
+  return vi`<div class="sect">Nội lực · max / min</div>` + ['M', 'V', 'T'].map(row).join('') + (note ? `<p class="dim">${note}</p>` : '');
 }
 const forceTip = (h) => { const d = app.force && h.along != null && app.forces[h.story || app.story]?.of(h.code, app.force); return d ? readAt(d, app.force, h.along) : ''; };
 
@@ -390,8 +393,8 @@ function shownSlabSteel() {
 const slabFace = () => (app.view === '3d' || app.slabFace !== 'both' ? app.slabFace : 'Top'), slabDir = () => (app.view === '3d' || app.slabDir !== 'both' ? app.slabDir : 'X');
 /** The kind of bar and the group asked for, where the picture has them. */
 const slabKind = (rs) => (rs.hasKind(slabFace(), slabDir(), app.partGroup) ? app.partGroup : null), slabGroup = (rs) => (rs.has(slabFace(), slabDir(), app.strip) ? app.strip : null);
-const slabSteelBar = () => { const both = (t) => (app.view === '3d' ? [['both', t]] : []); return '<span class="then" aria-hidden="true">›</span>' + seg('slabface', [['Top', 'Trên'], ['Bottom', 'Dưới'], ...both('Cả hai')], slabFace()) + seg('slabdir', [['X', 'X'], ['Y', 'Y'], ...both('X + Y')], slabDir()) + groupChips(partPicture()) + '<span class="made">Thép giả để xem thử</span>'; };
-const slabSteelNote = (rs) => rs.note(slabFace(), slabDir()) + ' · THÉP GIẢ';
+const slabSteelBar = () => { const both = (t) => (app.view === '3d' ? [['both', t]] : []); return '<span class="then" aria-hidden="true">›</span>' + seg('slabface', [['Top', vi('Trên')], ['Bottom', vi('Dưới')], ...both(vi('Cả hai'))], slabFace()) + seg('slabdir', [['X', 'X'], ['Y', 'Y'], ...both('X + Y')], slabDir()) + groupChips(partPicture()) + vi('<span class="made">Thép giả để xem thử</span>'); };
+const slabSteelNote = (rs) => rs.note(slabFace(), slabDir()) + vi(' · THÉP GIẢ');
 // ---- Thép cột, vách (vert-steel.js): what dcviet's column / wall detailing has (vertical__steel); made up in the sample building only. All the stories are read together: the card follows one column from floor to floor. ----
 /** The parts of a story: read with its columns, so that the layer is offered only where steel was entered. A dcviet or a package from before vertical__steel has none. */
 async function vertPartsOf(story) {
@@ -413,11 +416,11 @@ function shownVertSteel() {
   return (app.vertSteel = verticalSteel(all.map((name, k) => ({ name, verts: app.vert[name], steel: demoVertSteel(app.vert[name], k, all.length) }))));
 }
 const vertKind = (vs) => (vs.hasKind(app.story, app.partGroup) ? app.partGroup : null), vertPick = () => (app.part?.mode === 'vert' ? app.part.i : null);
-const vertSteelBar = () => groupChips(partPicture()) + (app.demo ? '<span class="made">Thép giả để xem thử</span>' : '');
-const vertSteelNote = (vs) => { const apart = app.demo ? 0 : app.vertParts[app.story]?.apart; return vs.note + (app.demo ? ' · THÉP GIẢ' : apart ? ` · ${apart} đoạn tầng có thép chưa đặt được vào cột vách ETABS` : ''); };
+const vertSteelBar = () => groupChips(partPicture()) + (app.demo ? vi('<span class="made">Thép giả để xem thử</span>') : '');
+const vertSteelNote = (vs) => { const apart = app.demo ? 0 : app.vertParts[app.story]?.apart; return vs.note + (app.demo ? vi(' · THÉP GIẢ') : apart ? vi` · ${apart} đoạn tầng có thép chưa đặt được vào cột vách ETABS` : ''); };
 /** Beside the two switches: which strips, and the scale. */
-const partForceBar = (pf) => (partMode() === 'slab' ? '<span class="then" aria-hidden="true">›</span>' + seg('striplayer', pf.layers.map((l) => [l, l === 'Other' ? l : 'Dải ' + l]), app.stripLayer) : '') + seg('own', [['0', 'Chung tỉ lệ'], ['1', partMode() === 'slab' ? 'Từng dải' : 'Từng cấu kiện']], app.forceOwn ? '1' : '0') + '<span class="made">Số giả để xem thử</span>';
-const partForceNote = (pf) => pf.note(partMode(), app.partForce, app.stripLayer) + ' · SỐ GIẢ';
+const partForceBar = (pf) => (partMode() === 'slab' ? '<span class="then" aria-hidden="true">›</span>' + seg('striplayer', pf.layers.map((l) => [l, l === 'Other' ? l : vi('Dải ') + l]), app.stripLayer) : '') + seg('own', [['0', vi('Chung tỉ lệ')], ['1', partMode() === 'slab' ? vi('Từng dải') : vi('Từng cấu kiện')]], app.forceOwn ? '1' : '0') + vi('<span class="made">Số giả để xem thử</span>');
+const partForceNote = (pf) => pf.note(partMode(), app.partForce, app.stripLayer) + vi(' · SỐ GIẢ');
 /** Under the mouse: a value read at the nearest station of the diagram, or on the plan of a column its largest and smallest. */
 function partForceTip(h) {
   if (h.strip != null) { const rs = shownSlabSteel(); if (rs) return rs.tip(h.strip); }
@@ -426,7 +429,7 @@ function partForceTip(h) {
   const k = app.partForce, f = PART_FORCES[mode][k], d = pf.of(mode, i, k); if (!d) return '';
   return pf.nameAt(mode, i) + ' · ' + (h.along != null ? readAt(d, k, h.along, f) : `${k} max ${fmt(Math.max(...d.hi))} · min ${fmt(Math.min(...d.lo))} ${f.unit}`);
 }
-const partForceRows = (pf, mode, i) => '<div class="sect">Nội lực · max / min (số giả)</div>' + pf.rows(mode, i).map(([n, v]) => kv(n, v)).join('');
+const partForceRows = (pf, mode, i) => vi('<div class="sect">Nội lực · max / min (số giả)</div>') + pf.rows(mode, i).map(([n, v]) => kv(n, v)).join('');
 
 // ---- 3D (Three.js) ----
 async function verticalsOf(story) {
@@ -456,16 +459,16 @@ async function refreshPlan() {
       steelCodes = new Set(selAxis.Beams);
       ov.forEach((x) => { colors[x.Code] = jointOf(x).color; });
       dim = new Set(ov.filter((x) => !steelCodes.has(x.Code)).map((x) => x.Code));
-      bar = `<span class="chip2" style="--c:var(--accent)"><b>Trục ${selAxis.Number}</b>${esc(axisName(selAxis))}</span>` + steelChips(ov.filter((x) => steelCodes.has(x.Code)), null);
+      bar = vi`<span class="chip2" style="--c:var(--accent)"><b>Trục ${selAxis.Number}</b>${esc(axisName(selAxis))}</span>` + steelChips(ov.filter((x) => steelCodes.has(x.Code)), null);
     } else { // overview (PDO-R32 b): one colour per axis, no steel text, the axis name on its longest span
       axisLabels = {};
       for (const ax of axes) {
         ax.Beams.forEach((c) => { colors[c] = (JOINT[axisKey(ax, ov)] || JOINT.NotEntered).color; });
-        if (ax.Beams.length > 1) { const longest = ax.Beams.map((c) => app.geo[story].Beams.find((g) => g.Code === c)).filter(Boolean).sort((p, q) => Math.hypot(q.EndX - q.StartX, q.EndY - q.StartY) - Math.hypot(p.EndX - p.StartX, p.EndY - p.StartY))[0]; if (longest) axisLabels[longest.Code] = 'Trục ' + ax.Number; }
+        if (ax.Beams.length > 1) { const longest = ax.Beams.map((c) => app.geo[story].Beams.find((g) => g.Code === c)).filter(Boolean).sort((p, q) => Math.hypot(q.EndX - q.StartX, q.EndY - q.StartY) - Math.hypot(p.EndX - p.StartX, p.EndY - p.StartY))[0]; if (longest) axisLabels[longest.Code] = vi('Trục ') + ax.Number; }
       }
       const byAxis = ov.map((x) => { const ax = axes.find((a) => a.Beams.includes(x.Code)); return { JointClass: ax ? axisKey(ax, ov) : jointKey(x) }; });
       if (app.steelGroup != null) dim = new Set(ov.filter((x, i) => byAxis[i].JointClass !== app.steelGroup).map((x) => x.Code));
-      bar = steelChips(byAxis, app.steelGroup) + '<span class="dim">Bấm một dầm để xem thép cả trục</span>';
+      bar = steelChips(byAxis, app.steelGroup) + vi('<span class="dim">Bấm một dầm để xem thép cả trục</span>');
     }
   }
   let zoomTo = steelCodes, beamNotes = null; const beside = beamPicture();
@@ -484,7 +487,7 @@ async function refreshPlan() {
   }
   const picture = partPicture(), pf = shownPartForce(), marks = pf && partMode() === 'vert' ? pf.marks(app.partForce, app.forceOwn) : null, strips = pf && partMode() === 'slab' ? pf.strips(app.partForce, app.stripLayer, app.forceOwn, 1100, app.strip) : null, rs = shownSlabSteel(), rebars = rs?.list(slabFace(), slabDir(), slabKind(rs), slabGroup(rs)), vs = shownVertSteel(), cages = vs?.list(app.story, vertKind(vs), vertPick()); if (picture) { bar = pf ? partForceBar(pf) : rs ? slabSteelBar() : vs ? vertSteelBar() : groupChips(picture); if (pf) caption = partForceNote(pf); else if (rs) caption = slabSteelNote(rs); else if (vs) caption = vertSteelNote(vs); colors = Object.fromEntries((app.geo[story].Beams || []).map((g) => [g.Code, tone('#5f7596')])); }
   $('planbar').innerHTML = layerBar() + curveSwitch() + bar;
-  setNote(host, caption || (TOUCH ? 'Một ngón để dịch · hai ngón để phóng · chạm một cấu kiện để chọn' : `Kéo để dịch · cuộn để phóng · bấm một ${pickable()} để chọn`), !!caption);
+  setNote(host, caption || (TOUCH ? vi('Một ngón để dịch · hai ngón để phóng · chạm một cấu kiện để chọn') : vi`Kéo để dịch · cuộn để phóng · bấm một ${pickable()} để chọn`), !!caption);
   app.planHost.style.top = $('planbar').offsetTop + $('planbar').offsetHeight + 12 + 'px'; // the chips may take two lines: the drawing starts below them
   app.planHost.style.bottom = caption && !app.planSteel ? host.querySelector('.note').offsetHeight + 14 + 'px' : 0; // and ends above the words
   app.plan.setData({ flagged: flagged(), marks, strips, rebars, cages, bare: vs && ((i) => !vs.has(app.story, i)), force, nameOf, steel, colors, dim, beamNotes, axisLabels, steelCodes, beams: app.geo[story].Beams || [], curves: app.curved ? curvesOf(app.geo[story].Beams) : null, verts: members, slabs: app.slabs[story] || [], partMode: partMode(), partsOpen: !app.planSteel && !app.force, paint: picture?.paint, partNote: (mode, x) => (pf ? marks?.get(x)?.text : noteOfPart(mode, x, picture ? partBy(mode) : '')), part: app.part, reframe: app.planStory !== story }, b?.Code);
@@ -509,7 +512,7 @@ async function slabsOf(story) {
   const [own, read] = await Promise.all([sim, tool('slabs__geometry', { Story: story }).catch(() => ({}))]), etabs = read.Slabs || [];
   if (app.slabs[story] || sim !== app.simulated) return app.slabs[story] || []; // read twice at once, or another project was opened meanwhile
   app.slabs[story] = [...etabs, ...own.filter((s) => s.Story === story && !(s.Built && etabs.length)).map((s) => ({ ...s, Simulated: true }))];
-  app.slabs[story].note = [read.RevitOnly ? `Revit có thêm ${read.RevitOnly} sàn mà ETABS không có.` : '', read.CompareProblem ? 'Chưa so với Revit: ' + read.CompareProblem : ''];
+  app.slabs[story].note = [read.RevitOnly ? vi`Revit có thêm ${read.RevitOnly} sàn mà ETABS không có.` : '', read.CompareProblem ? vi('Chưa so với Revit: ') + read.CompareProblem : ''];
   return app.slabs[story];
 }
 
@@ -553,12 +556,14 @@ function partText() {
 const keyOf = (mode, x) => (mode === 'beam' ? x.Code : mode === 'slab' ? x.Name : x.Label && `${x.Kind}:${x.Label}`), REPORT_KIND = { beam: 'dam', vert: 'cot-vach', slab: 'san' };
 function pickedElement() {
   const b = beamsOf()[app.sel], mode = b ? 'beam' : app.part?.mode, x = b || (mode && partsOf(mode)[app.part.i]), key = x && keyOf(mode, x); if (!key || !openNow() || !app.pack?.access) return null;
-  return { kind: REPORT_KIND[mode], story: app.story, key, name: b ? 'Dầm ' + nameOf(b.Code) : `${mode === 'slab' ? 'Sàn' : x.Kind === 'Wall' ? 'Vách' : 'Cột'} ${nameOfPart(mode, x)}`.replace(/^(Sàn|Vách|Cột) \1\b/, '$1'), version: app.pack.partOf?.(app.story)?.n ?? app.pack.access.version };
+  return { kind: REPORT_KIND[mode], story: app.story, key, name: storedName(b ? 'Dầm' : mode === 'slab' ? 'Sàn' : x.Kind === 'Wall' ? 'Vách' : 'Cột', b ? nameOf(b.Code) : nameOfPart(mode, x)), version: app.pack.partOf?.(app.story)?.n ?? app.pack.access.version };
 }
+/** A report keeps the name of its element in Vietnamese, whatever language its writer reads the page in: others read it too (shownName of lang.js). */
+const storedName = (kind, name) => `${kind} ${name}`.replace(/^(Sàn|Vách|Cột) \1\b/, '$1');
 /** The reports of the picked column, wall or slab, right under its name. */
 function withReports(html) { const more = html && app.part ? reports.card() : ''; if (!more) return html; const i = html.indexOf('</div>', html.indexOf('class="bsub"')); return i < 0 || !html.includes('class="bsub"') ? html + more : html.slice(0, i + 6) + more + html.slice(i + 6); }
 async function showReported(r) {
-  const mode = Object.keys(REPORT_KIND).find((k) => REPORT_KIND[k] === r.kind), gone = () => say(`Bản đang xem không còn ${r.name} ở ${r.story}.`); if (!(app.ws?.Stories || []).some((s) => s.Name === r.story)) return gone();
+  const mode = Object.keys(REPORT_KIND).find((k) => REPORT_KIND[k] === r.kind), gone = () => say(vi`Bản đang xem không còn ${shownName(r.name)} ở ${r.story}.`); if (!(app.ws?.Stories || []).some((s) => s.Name === r.story)) return gone();
   if (app.view === 'steel') app.view = 'map'; if (app.story !== r.story) await loadStory(r.story); if (mode !== 'beam') await (mode === 'slab' ? slabsOf : verticalsOf)(r.story);
   const i = (mode === 'beam' ? beamsOf() : partsOf(mode)).findIndex((x) => keyOf(mode, x) === r.key); if (i < 0) { render(); return gone(); }
   setLayer(mode, mode === 'beam' ? 'info' : 'size'); app.sel = mode === 'beam' ? i : null; app.part = mode === 'beam' ? null : { mode, i }; render(); $('cardBeam').scrollIntoView({ block: 'nearest' });
@@ -572,7 +577,7 @@ const floorDrawn = (name) => name === app.story || (!app.floorOnly && !app.floor
 /** The tab of a story with its switch; the story shown has none, it cannot be hidden. */
 function floorTab(name, tab) {
   if (name === app.story) return tab;
-  const on = floorDrawn(name), what = `${on ? 'Ẩn' : 'Hiện'} ${name} trong 3D`;
+  const on = floorDrawn(name), what = on ? vi`Ẩn ${name} trong 3D` : vi`Hiện ${name} trong 3D`;
   return `<span class="floor${on ? '' : ' off'}">${tab}<button class="eye" data-floor="${esc(name)}" aria-pressed="${on}" title="${esc(what)}" aria-label="${esc(what)}">${on ? '●' : '○'}</button></span>`;
 }
 function setFloorOnly(only) { app.floorOnly = only; app.floorsOff.clear(); }
@@ -582,7 +587,7 @@ function toggleFloor(name) {
   if (!app.floorsOff.delete(name)) app.floorsOff.add(name);
   if (others.every((n) => app.floorsOff.has(n))) setFloorOnly(true);
 }
-const floorSwitch = () => { const all = floors3d(); return all.length > 1 ? `<span class="floors">${seg('floors', [['all', 'Cả nhà'], ['one', 'Một tầng']], app.floorOnly ? 'one' : all.every(floorDrawn) ? 'all' : '')}</span>` : ''; };
+const floorSwitch = () => { const all = floors3d(); return all.length > 1 ? `<span class="floors">${seg('floors', [['all', vi('Cả nhà')], ['one', vi('Một tầng')]], app.floorOnly ? 'one' : all.every(floorDrawn) ? 'all' : '')}</span>` : ''; };
 let ticket3d = 0;
 async function refresh3d() {
   const ticket = ++ticket3d;
@@ -592,7 +597,7 @@ async function refresh3d() {
     try { app.v3 = createView3d(host, {
       onPick: (p) => { if (p?.strip != null) selectStrip(p.strip); else if (!p && app.strip != null) selectStrip(app.strip); else if (p?.part) selectPart(p.part); else if (p) selectBeam(p.story, p.code); else if (app.sel != null || app.part) { app.sel = null; app.part = null; render(); } },
       onHover: (h) => { const tip = $('tip'); if (!h) return (tip.hidden = true); tip.hidden = false; tip.textContent = h.text || ((h.part || h.strip != null) && (partForceTip(h) || tipOf(h.part))) || `${nameOf(h.code, h.story)} · ${forceTip(h) || besideTip(h) || [h.section, OVERALL_VN[h.state]].filter(Boolean).join(' · ')}`; tip.style.left = Math.max(8, Math.min(h.x + 14, innerWidth - tip.offsetWidth - 8)) + 'px'; tip.style.top = h.y + 12 + 'px'; },
-    }); } catch (e) { console.warn('3D:', e.message); host.innerHTML = ''; app.view = 'map'; render(); return say('Trình duyệt này không vẽ được 3D. Đang xem mặt bằng.'); } // no WebGL here (WST-R56)
+    }); } catch (e) { console.warn('3D:', e.message); host.innerHTML = ''; app.view = 'map'; render(); return say(vi('Trình duyệt này không vẽ được 3D. Đang xem mặt bằng.')); } // no WebGL here (WST-R56)
   }
   const names = floors3d().filter(floorDrawn); // a hidden story is not read either
   await Promise.all([...names.map(slabsOf), ...names.map(verticalsOf), vertPartsOf(app.story)]); await readVertSteel();
@@ -606,9 +611,9 @@ async function refresh3d() {
   if (!app.v3made || made.length !== app.v3made.length || made.some((x, i) => x !== app.v3made[i])) { app.v3.setData(stories, app.story, picture && { mode: front, of: picture.paint }); app.v3made = made; }
   const b = beamsOf()[app.sel]; app.v3.select(b ? app.story : null, b?.Code, b ? null : app.part);
   const missing = geos.reduce((a, g) => a + (g.WithoutGeometry || 0) + (g.Error ? 1 : 0), 0), drawn = geos.reduce((a, g) => a + (g.Beams || []).length, 0);
-  const sized = pickable(seenKinds().filter((k) => k !== KIND_VN.dam)), pick = [sees('dam') && 'một dầm để xem thép', sized && `một ${sized} để xem kích thước`].filter(Boolean).join(', ');
-  app.hint3d = drawn || !sees('dam') ? `${TOUCH ? `Một ngón để xoay · hai ngón để phóng · chạm ${pick}` : `Kéo để xoay · cuộn để phóng · bấm ${pick} · bấm chỗ trống để ra ngoài`}${missing ? ' · ' + missing + ' dòng chưa có hình học' : ''}` : 'Chưa có dầm nào có hình học (cần đọc hình học từ ETABS trước).';
-  if (!drawn && !hasPlan(story)) setNote(host, app.hint3d, false); else if (!drawn && sees('dam')) app.hint3d = 'Tầng này chỉ có cột, vách, sàn.';
+  const sized = pickable(seenKinds().filter((k) => k !== KIND_VN.dam)), pick = [sees('dam') && vi('một dầm để xem thép'), sized && vi`một ${sized} để xem kích thước`].filter(Boolean).join(', ');
+  app.hint3d = drawn || !sees('dam') ? `${TOUCH ? vi`Một ngón để xoay · hai ngón để phóng · chạm ${pick}` : vi`Kéo để xoay · cuộn để phóng · bấm ${pick} · bấm chỗ trống để ra ngoài`}${missing ? ' · ' + missing + vi(' dòng chưa có hình học') : ''}` : vi('Chưa có dầm nào có hình học (cần đọc hình học từ ETABS trước).');
+  if (!drawn && !hasPlan(story)) setNote(host, app.hint3d, false); else if (!drawn && sees('dam')) app.hint3d = vi('Tầng này chỉ có cột, vách, sàn.');
   app.v3.start();
   if (!b) drawForces3d(null);
   refreshBars();
@@ -642,7 +647,7 @@ async function barsOf(story, codes) {
   else for (let i = 0; i < need.length; i += MAX_BARS) {
     const part = need.slice(i, i + MAX_BARS);
     try { (await tool('beam__rebar-model', { Story: story, Beams: part })).Beams.forEach((l) => { kept[l.Code] = l; }); }
-    catch (e) { const why = /unknown tool|không có công cụ|not found/i.test(e.message) ? 'bản DCFrame đang mở chưa có lệnh đọc thép 3D' : String(e.message); part.forEach((c) => { kept[c] = { Code: c, Problem: why, failed: true }; }); }
+    catch (e) { const why = /unknown tool|không có công cụ|not found/i.test(e.message) ? vi('bản DCFrame đang mở chưa có lệnh đọc thép 3D') : String(e.message); part.forEach((c) => { kept[c] = { Code: c, Problem: why, failed: true }; }); }
   }
   return kept;
 }
@@ -671,17 +676,17 @@ function drawBar3d(spans = app.barSpans || 1, loading = false) {
   const lead = floorSwitch() + layerBar() + curveSwitch() + (data ? forceBar(data, axis) : '') + (partMode() ? (shownPartForce() ? partForceBar(shownPartForce()) : shownSlabSteel() ? slabSteelBar() : shownVertSteel() ? vertSteelBar() : groupChips(partPicture())) : beamPicture() ? groupChips(beamPicture()) : '');
   if (!code) { bar.innerHTML = lead; return; }
   const line = app.bars[app.story]?.[code];
-  if (!line) { bar.innerHTML = lead + `<span class="dim">${loading ? 'Đang đọc thanh thép…' : ''}</span>`; return; }
-  if (!line.Sets?.length) { bar.innerHTML = lead + `<span class="dim">${esc(nameOf(code))}: ${esc(line.Problem || 'chưa có thanh thép để vẽ.')}</span>`; return; }
-  bar.innerHTML = lead + '<button class="look" data-look>Xem kỹ</button>' + (spans > 1 ? seg('whole', [['0', 'Dầm này'], ['1', `Cả trục (${spans})`]], app.barsWhole ? '1' : '0') : '') + switches(line);
+  if (!line) { bar.innerHTML = lead + `<span class="dim">${loading ? vi('Đang đọc thanh thép…') : ''}</span>`; return; }
+  if (!line.Sets?.length) { bar.innerHTML = lead + `<span class="dim">${esc(nameOf(code))}: ${esc(said(line.Problem) || vi('chưa có thanh thép để vẽ.'))}</span>`; return; }
+  bar.innerHTML = lead + vi('<button class="look" data-look>Xem kỹ</button>') + (spans > 1 ? seg('whole', [['0', vi('Dầm này')], ['1', vi`Cả trục (${spans})`]], app.barsWhole ? '1' : '0') : '') + switches(line);
 }
 const seg = (attr, items, now) => '<span class="seg">' + items.map(([v, t]) => `<button data-${attr}="${v}" class="${v === now ? 'on' : ''}">${t}</button>`).join('') + '</span>';
 /** Beams that ETABS has as short pieces of one arc (curves.js): along the arc, or straight as they are calculated. Only where the story shown has some. */
-const curveSwitch = () => (sees('dam') && curvesOf(app.geo[app.story]?.Beams).size ? '<span class="dim">Dầm cong</span>' + seg('curve', [['1', 'Cong'], ['0', 'Thẳng']], app.curved ? '1' : '0') : '');
+const curveSwitch = () => (sees('dam') && curvesOf(app.geo[app.story]?.Beams).size ? vi('<span class="dim">Dầm cong</span>') + seg('curve', [['1', vi('Cong')], ['0', vi('Thẳng')]], app.curved ? '1' : '0') : '');
 /** Concrete and each kind of steel the beam has: the same switches in the 3D view and in the window of the beam. */
 function switches(line, inWindow = false) {
   const has = new Set(line.Sets.map((s) => s.Role));
-  return (inWindow && curveAt() ? curveSwitch() : '') + '<span class="dim">Bê tông</span>' + seg('conc', [['soft', 'Trong'], ['line', 'Nét'], ['none', 'Tắt']], app.show.concrete)
+  return (inWindow && curveAt() ? curveSwitch() : '') + vi('<span class="dim">Bê tông</span>') + seg('conc', [['soft', vi('Trong')], ['line', vi('Nét')], ['none', vi('Tắt')]], app.show.concrete)
     + Object.entries(ROLES).filter(([k]) => has.has(k)).map(([k, r]) => `<span class="chip2 ${app.show[k] ? '' : 'off'}" style="--c:#${r.color.toString(16).padStart(6, '0')}" data-role="${k}"><b>${app.show[k] ? '●' : '○'}</b>${r.vn}</span>`).join('');
 }
 function showChanged() {
@@ -699,10 +704,10 @@ async function openBeam() {
   const ticket = ++winTicket, story = app.story, b = beamsOf()[app.sel]; if (!b || !can('thep')) return;
   await geometryOf(story); const run = curveAt()?.run, [kept, over] = await Promise.all([barsOf(story, run ? run.codes : [b.Code]), rebarOf(story)]), line = run ? runLine(run, kept) : kept[b.Code]; // a curved beam is shown whole, not a piece of half a metre
   if (ticket !== winTicket || beamsOf()[app.sel]?.Code !== b.Code) return;
-  if (!line?.Sets?.length) { const at = document.querySelector('[data-look]'); if (at) { at.textContent = kept[b.Code]?.Problem || 'Chưa có thanh thép để vẽ.'; at.disabled = true; } return app.win?.close(); }
+  if (!line?.Sets?.length) { const at = document.querySelector('[data-look]'); if (at) { at.textContent = said(kept[b.Code]?.Problem) || vi('Chưa có thanh thép để vẽ.'); at.disabled = true; } return app.win?.close(); }
   if (!app.win) app.win = createBeamWindow($('beamwin'), { onStep: stepBeam });
   const axis = over.Axes?.find((a) => a.Beams.includes(b.Code))?.Beams || [b.Code], i = axis.indexOf(b.Code);
-  const ends = run && [run.codes[0], run.codes[run.codes.length - 1]].map((c) => nameOf(c)); app.win.open({ curve: run, bent: !!app.curved, title: run ? ends.join(' … ') : nameOf(b.Code), sub: `${sizeOf(b, ' × ')} mm · ${story}${run ? ` · dầm cong ${run.codes.length} đoạn, R ≈ ${Math.round(run.r)} mm${line.Sets.some((s) => s.Layer) ? '' : ' · chưa nhập thép dọc'}` : axis.length > 1 ? ` · nhịp ${i + 1}/${axis.length} của trục` : ''}${app.pack?.access?.note ? ' · ' + app.pack.access.note : ''}`, line, switches: switches(line, true), step: [i > 0, i < axis.length - 1], show: app.show });
+  const ends = run && [run.codes[0], run.codes[run.codes.length - 1]].map((c) => nameOf(c)); app.win.open({ curve: run, bent: !!app.curved, title: run ? ends.join(' … ') : nameOf(b.Code), sub: `${sizeOf(b, ' × ')} mm · ${story}${run ? vi` · dầm cong ${run.codes.length} đoạn, R ≈ ${Math.round(run.r)} mm${line.Sets.some((s) => s.Layer) ? '' : vi(' · chưa nhập thép dọc')}` : axis.length > 1 ? vi` · nhịp ${i + 1}/${axis.length} của trục` : ''}${app.pack?.access?.note ? ' · ' + app.pack.access.note : ''}`, line, switches: switches(line, true), step: [i > 0, i < axis.length - 1], show: app.show });
 }
 /** The beam before or after in its axis; one without bars is passed over. */
 async function stepBeam(by) {
@@ -720,42 +725,44 @@ async function selectBeam(story, code) {
 async function retone(light) {
   switchTheme(light); for (const page of [intro, site, gate]) if (page.isOpen) page.repaint(); document.querySelector('.pages .tone')?.focus({ preventScroll: true }); app.v3made = null; app.v3force = null; app.v3?.relight(); if (!app.ws) return; render(); if (app.win?.isOpen) await openBeam();
 }
-$('tone').addEventListener('click', () => retone()); document.addEventListener('click', (e) => { if (e.target.closest?.('[data-tone]')) retone(); });
+$('tone').addEventListener('click', () => retone()); document.addEventListener('click', (e) => { if (e.target.closest?.('[data-tone]')) retone(); if (e.target.closest?.('[data-lang]')) speak(LANG === 'en' ? 'vi' : 'en'); });
+{ const b = $('lang'); b.textContent = LANG === 'en' ? 'VI' : 'EN'; b.title = LANG === 'en' ? 'Tiếng Việt' : 'English'; b.setAttribute('aria-label', b.title); b.lang = LANG === 'en' ? 'vi' : 'en'; }
 
 /** The made-up building in place of whatever is shown. */
-async function showSample() { let made; const from = app.pack; try { made = await readSample(); } catch (e) { return say('Chưa mở được dự án mẫu: ' + e.message); } if (app.pack !== from) return;
-  app.pack = null; app.project = null; watchProject(null); reports.reset(); forget(); demoData(made); app.demo = true; app.note = 'minh họa'; app.story = app.ws.SelectedStory; render(); }
+async function showSample() { let made; const from = app.pack; try { made = await readSample(); } catch (e) { return say(vi('Chưa mở được dự án mẫu: ') + e.message); } if (app.pack !== from) return;
+  app.pack = null; app.project = null; watchProject(null); reports.reset(); forget(); demoData(made); app.demo = true; app.note = vi('minh họa'); app.story = app.ws.SelectedStory; render(); }
 // Command palette: the only "control" surface, so the screen stays free of buttons.
 const commands = [
-  { t: 'Đổi sang chế độ sáng', when: () => !isLight(), f: () => retone() },
-  { t: 'Đổi sang chế độ tối', when: isLight, f: () => retone() },
-  { t: 'Làm mới dữ liệu', f: async () => {
-    if (app.project) return openProject(app.project.id, true).then(() => say('Đã đọc lại bản đăng mới nhất.'), (e) => (account.state === 'out' ? gate.signIn('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.') : say(e.message)));
-    if (app.pack && !app.pack.url) return say('Gói xem không tự đổi. Muốn số mới, xuất lại gói từ DCFrame rồi mở gói đó.');
-    if (app.pack) { const r = await fetch(app.pack.url).catch(() => null); if (r?.ok) await showPackage(await r.blob(), app.pack.name, app.pack.url); else say('Chưa tải lại được gói xem.'); return; }
+  { t: LANG === 'en' ? 'Tiếng Việt' : 'English', f: () => speak(LANG === 'en' ? 'vi' : 'en') },
+  { t: vi('Đổi sang chế độ sáng'), when: () => !isLight(), f: () => retone() },
+  { t: vi('Đổi sang chế độ tối'), when: isLight, f: () => retone() },
+  { t: vi('Làm mới dữ liệu'), f: async () => {
+    if (app.project) return openProject(app.project.id, true).then(() => say(vi('Đã đọc lại bản đăng mới nhất.')), (e) => (account.state === 'out' ? gate.signIn(vi('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.')) : say(e.message)));
+    if (app.pack && !app.pack.url) return say(vi('Gói xem không tự đổi. Muốn số mới, xuất lại gói từ DCFrame rồi mở gói đó.'));
+    if (app.pack) { const r = await fetch(app.pack.url).catch(() => null); if (r?.ok) await showPackage(await r.blob(), app.pack.name, app.pack.url); else say(vi('Chưa tải lại được gói xem.')); return; }
     forget(); await load();
   } },
-  { t: 'Báo lỗi cấu kiện', when: () => !$('bell').hidden, f: () => $('bell').click() },
-  { t: 'Mở tệp ' + EXTENSION, f: () => $('packFile').click() },
-  { t: 'Gói trên máy này, cài trang như app', when: () => app.alone, f: () => openShelf(true) },
-  { t: 'Trang mở đầu', f: () => { location.hash = HOME; } },
-  { t: 'Giới thiệu DCFrame, tải về, liên hệ', f: () => { location.hash = ABOUT; } },
-  { t: 'Đăng nhập', when: () => account.state === 'out' || (account.state === 'none' && app.alone), f: () => { location.hash = SIGN_IN; } },
-  { t: 'Dự án của tôi, đăng xuất', when: () => account.state === 'in', f: () => { location.hash = PROJECTS; } },
-  { t: 'Đọc DCFrame đang chạy', when: () => !app.alone && account.state === 'none', f: async () => { app.pack = null; app.demo = false; forget(); app.story = null; await load(); } },
+  { t: vi('Báo lỗi cấu kiện'), when: () => !$('bell').hidden, f: () => $('bell').click() },
+  { t: vi`Mở tệp ${EXTENSION}`, f: () => $('packFile').click() },
+  { t: vi('Gói trên máy này, cài trang như app'), when: () => app.alone, f: () => openShelf(true) },
+  { t: vi('Trang mở đầu'), f: () => { location.hash = HOME; } },
+  { t: vi('Giới thiệu DCFrame, tải về, liên hệ'), f: () => { location.hash = ABOUT; } },
+  { t: vi('Đăng nhập'), when: () => account.state === 'out' || (account.state === 'none' && app.alone), f: () => { location.hash = SIGN_IN; } },
+  { t: vi('Dự án của tôi, đăng xuất'), when: () => account.state === 'in', f: () => { location.hash = PROJECTS; } },
+  { t: vi('Đọc DCFrame đang chạy'), when: () => !app.alone && account.state === 'none', f: async () => { app.pack = null; app.demo = false; forget(); app.story = null; await load(); } },
   ...Object.entries(OBJECTS).flatMap(([object, o]) => o.layers.map((l) => ({ t: `${o.name}: ${l.long}`, when: () => objects().includes(object) && layersOf(object, { view: l.views?.[0] || app.view, can, compared: comparesParts, forced: () => app.demo, steeled }).includes(l), f: () => { if (l.views && !l.views.includes(app.view)) app.view = l.views[0]; else if (app.view === 'steel') app.view = 'map'; setLayer(object, l.k); render(); } }))),
-  { t: 'Xem mô hình 3D', f: () => { app.view = '3d'; render(); } },
-  { t: '3D: chỉ tầng đang xem', when: () => floors3d().length > 1 && !(app.view === '3d' && app.floorOnly), f: () => { app.view = '3d'; setFloorOnly(true); render(); } },
-  { t: '3D: hiện tất cả các tầng', when: () => floors3d().length > 1 && (app.floorOnly || app.floorsOff.size > 0), f: () => { app.view = '3d'; setFloorOnly(false); render(); } },
-  { t: 'Xem kỹ dầm đang chọn', when: () => can('thep'), f: () => openBeam() },
-  { t: 'Xem thép dầm', when: () => can('thep'), f: () => { app.view = 'steel'; render(); } },
-  { t: 'Xem mặt bằng dầm', f: () => { app.view = 'map'; setLayer('beam', 'info'); render(); } },
-  { t: 'Chuyển sang dữ liệu minh họa', f: showSample },
+  { t: vi('Xem mô hình 3D'), f: () => { app.view = '3d'; render(); } },
+  { t: vi('3D: chỉ tầng đang xem'), when: () => floors3d().length > 1 && !(app.view === '3d' && app.floorOnly), f: () => { app.view = '3d'; setFloorOnly(true); render(); } },
+  { t: vi('3D: hiện tất cả các tầng'), when: () => floors3d().length > 1 && (app.floorOnly || app.floorsOff.size > 0), f: () => { app.view = '3d'; setFloorOnly(false); render(); } },
+  { t: vi('Xem kỹ dầm đang chọn'), when: () => can('thep'), f: () => openBeam() },
+  { t: vi('Xem thép dầm'), when: () => can('thep'), f: () => { app.view = 'steel'; render(); } },
+  { t: vi('Xem mặt bằng dầm'), f: () => { app.view = 'map'; setLayer('beam', 'info'); render(); } },
+  { t: vi('Chuyển sang dữ liệu minh họa'), f: showSample },
 ];
 let pi = 0;
 function drawPalette() {
   const q = $('cmd').value.toLowerCase();
-  const items = [...commands.filter((c) => !c.when || c.when()), ...(app.ws?.Stories || []).map((s) => ({ t: 'Đi tới ' + s.Name, f: async () => { await loadStory(s.Name); render(); } }))].filter((c) => c.t.toLowerCase().includes(q));
+  const items = [...commands.filter((c) => !c.when || c.when()), ...(app.ws?.Stories || []).map((s) => ({ t: vi('Đi tới ') + s.Name, f: async () => { await loadStory(s.Name); render(); } }))].filter((c) => c.t.toLowerCase().includes(q));
   pi = Math.min(pi, Math.max(0, items.length - 1));
   $('cmdList').innerHTML = items.map((c, i) => `<li class="${i === pi ? 'on' : ''}" data-i="${i}">${esc(c.t)}</li>`).join('');
   return items;
@@ -788,28 +795,28 @@ async function refreshShown() {
       const state = new Map(table.Beams.map((b) => [b.Code, b.Overall])); (app.geo[story]?.Beams || []).forEach((g) => { g.Overall = state.get(g.Code) ?? g.Overall; });
       const i = beamsOf().findIndex((b) => b.Code === code); app.sel = i < 0 ? null : i; render(); if (app.win?.isOpen) openBeam();
     }
-  } catch { if (!app.pack) { app.note = 'chưa đọc lại được DCFrame'; render(); } } finally { refreshing = false; }
+  } catch { if (!app.pack) { app.note = vi('chưa đọc lại được DCFrame'); render(); } } finally { refreshing = false; }
 }
 // Sign-in: only where a sign-in server stands behind the page. The rest of the page does not know where a package came from.
 /** Shows a project as this person (or the role they look as) is given it. Throws with a message for the reader; the screen then stays as it was. It is not kept on this device: who may see it is the server's to say each time. */
 async function openProject(id, keep = false) {
   const spot = keep ? { story: app.story, code: beamsOf()[app.sel]?.Code, win: app.win?.isOpen } : null, as = account.as;
-  const p = (await projects()).find((x) => x.id === id); if (!p) throw new Error('Dự án không còn được chia sẻ cho bạn.');
+  const p = (await projects()).find((x) => x.id === id); if (!p) throw new Error(vi('Dự án không còn được chia sẻ cho bạn.'));
   const { parts, version, ...told } = await projectPackages(id), read = async () => join(await Promise.all(parts.map(async (x) => ({ n: x.n, stands: x.stands, issued: x.issuedUtc && new Date(x.issuedUtc), pack: await openPackage(x.blob, p.name, { version: x.n, issuedUtc: x.issuedUtc, kinds: told.kinds, ...(told.name && { name: told.name }) }) }))));
-  if (!await showPack(read)) throw new Error('Không mở được gói của dự án này. Báo kỹ sư phụ trách đăng lại.');
+  if (!await showPack(read)) throw new Error(vi('Không mở được gói của dự án này. Báo kỹ sư phụ trách đăng lại.'));
   const watched = app.project?.id === id && app.project.as === as; app.project = { id, name: p.name, manages: p.manages, as }; if (!watched) reports.reset(); render();
   if (spot?.story && (app.ws.Stories || []).some((s) => s.Name === spot.story && isFilled(s))) { await loadStory(spot.story); const i = beamsOf().findIndex((b) => b.Code === spot.code); app.sel = i < 0 ? null : i; render(); if (spot.win) await openBeam(); }
-  if (!watched) watchProject(id, serverTold, () => leave('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.', true)); try { sessionStorage.setItem('dcviet-project', JSON.stringify({ id })); } catch { /* the list is shown again after a reload */ }
+  if (!watched) watchProject(id, serverTold, () => leave(vi('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.'), true)); try { sessionStorage.setItem('dcviet-project', JSON.stringify({ id })); } catch { /* the list is shown again after a reload */ }
 }
 /** Leaves the project for good: the page starts again, so that nothing of it stays in memory, and says why. stay: at the same address, to come back to it after signing in. */
 function leave(why = '', stay = false) { watchProject(null); try { sessionStorage.removeItem('dcviet-project'); if (why) sessionStorage.setItem('dcviet-why', why); } catch { /* it starts again without a word */ } if (!stay) history.replaceState(null, '', location.pathname + location.search); location.reload(); }
 /** The server has another version, or another right, for the project on the screen: shown in place, on the same story and beam. */
 async function serverTold({ role, version, parts = [], kinds = null, reports: news = null }) {
   const open = app.project, now = app.pack?.access; if (!open || !now) return;
-  if (!role) return leave('Dự án này không còn được chia sẻ cho bạn.'); if (!version) return leave('Hiện chưa có bản nào của dự án này để bạn xem.');
+  if (!role) return leave(vi('Dự án này không còn được chia sẻ cho bạn.')); if (!version) return leave(vi('Hiện chưa có bản nào của dự án này để bạn xem.'));
   reports.told(news);
   const had = app.pack.parts || [now.version], fresh = parts.filter((n) => !had.includes(n)), moved = !!kinds && kinds.join() !== (now.kinds || []).join(); if (role === now.role && !moved && !fresh.length && parts.length === had.length) return;
-  try { await openProject(open.id, true); say(role !== now.role ? `Quyền của bạn vừa đổi: ${app.pack.access.name}.` : moved ? `Quyền xem vừa đổi: ${seenKinds().join(', ')}.` : fresh.length && version >= now.version ? `Có bản ${fresh.join(', ')}: trang vừa cập nhật.` : `Bản ${had.filter((n) => !parts.includes(n)).join(', ')} đã được thu hồi hoặc xóa: trang vừa cập nhật.`); } catch (e) { say(e.message); }
+  try { await openProject(open.id, true); say(role !== now.role ? vi`Quyền của bạn vừa đổi: ${app.pack.access.name}.` : moved ? vi`Quyền xem vừa đổi: ${seenKinds().join(', ')}.` : fresh.length && version >= now.version ? vi`Có bản ${fresh.join(', ')}: trang vừa cập nhật.` : vi`Bản ${had.filter((n) => !parts.includes(n)).join(', ')} đã được thu hồi hoặc xóa: trang vừa cập nhật.`); } catch (e) { say(e.message); }
 }
 
 // ---- The pages and their addresses (nav.js). A link changes the address and the address brings up the page, so the back button of the browser works, and an address can be sent to a colleague. ----
@@ -817,7 +824,7 @@ async function serverTold({ role, version, parts = [], kinds = null, reports: ne
 const openNow = () => (app.project && app.project.as === account.as ? app.project : null);
 let turning = 0; const PAGE_OF_SITE = SITE_PAGES;
 /** The name on the tab of the browser: of the page in front, else of the project. */
-function entitle() { const w = app.ws || {}; setBehind(account.state === 'none' && (app.pack || (app.ws && !app.demo))); document.title = site.isOpen ? site.title : gate.isOpen ? gate.title : intro.isOpen ? 'DCFrame · Môi trường thiết kế kết cấu cho kỹ sư và AI' : (w.ProjectName || 'Tổng quan') + ' · DCFrame'; }
+function entitle() { const w = app.ws || {}; setBehind(account.state === 'none' && (app.pack || (app.ws && !app.demo))); document.title = site.isOpen ? site.title : gate.isOpen ? gate.title : intro.isOpen ? vi('DCFrame · Môi trường thiết kế kết cấu cho kỹ sư và AI') : (w.ProjectName || vi('Tổng quan')) + ' · DCFrame'; }
 /** Writes the address of what is on the screen; while a page is being brought up from its address, in place of that address. */
 function at(address) { if (location.hash !== address) history[turning ? 'replaceState' : 'pushState'](null, '', address); entitle(); }
 const clear = () => {
@@ -834,11 +841,11 @@ async function go(hash, why = '') {
     if (page === 'view' && (app.pack || app.demo)) return clear();
     site.close();
     if (account.state === 'none') { if (page === 'signIn') { gate.signIn('', !!(app.pack || app.demo)); if (intro.isOpen) intro.close(); } else clear(); return; }
-    if (account.state === 'out') { gate.signIn(why, !!app.pack, page === 'leave' ? 'Đăng nhập để xóa tài khoản.' : undefined); if (intro.isOpen) intro.close(); return; } // the address asked for stays: signing in leads there
+    if (account.state === 'out') { gate.signIn(why, !!app.pack, page === 'leave' ? vi('Đăng nhập để xóa tài khoản.') : undefined); if (intro.isOpen) intro.close(); return; } // the address asked for stays: signing in leads there
     if (page === 'manage') { if (!await gate.manage(id) && account.state === 'in') at(PROJECTS); } else if (page === 'password') gate.password(); else if (page === 'leave') gate.leave();
     else if (page === 'project') {
       if (openNow()?.id === id) return clear();
-      try { await openProject(id); clear(); } catch (e) { if (account.state === 'out') gate.signIn('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.'); else { await gate.projects(false, e.message); at(PROJECTS); } }
+      try { await openProject(id); clear(); } catch (e) { if (account.state === 'out') gate.signIn(vi('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.')); else { await gate.projects(false, e.message); at(PROJECTS); } }
     } else { await gate.projects(!!openNow(), why); at(PROJECTS); }
     if (gate.isOpen && intro.isOpen) intro.close();
   } finally { turning--; entitle(); }
@@ -846,8 +853,8 @@ async function go(hash, why = '') {
 /** Somebody who runs the projects looks at the pages as another role: the page in front is brought up again as that role has it. */
 async function lookAs(role) {
   seeAs(role); drawWho(); if (gate.isOpen || !app.project) return go(readAddress(location.hash).page === 'manage' && account.as ? PROJECTS : location.hash);
-  try { await openProject(app.project.id, true); say(account.as ? `Đang xem đúng như ${app.pack.access.name} nhận được.` : `Đã trở lại quyền ${LEAD}.`); }
-  catch (e) { if (account.state === 'out') return leave('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.', true); await gate.projects(false, `${account.user.roles.find((r) => r.id === account.as)?.name || LEAD}: ${e.message}`); at(PROJECTS); }
+  try { await openProject(app.project.id, true); say(account.as ? vi`Đang xem đúng như ${app.pack.access.name} nhận được.` : vi`Đã trở lại quyền ${LEAD}.`); }
+  catch (e) { if (account.state === 'out') return leave(vi('Phiên đăng nhập đã hết. Đăng nhập lại để xem tiếp.'), true); await gate.projects(false, `${account.user.roles.find((r) => r.id === account.as)?.name || LEAD}: ${e.message}`); at(PROJECTS); }
 }
 document.addEventListener('change', (e) => { if (e.target.matches?.('[data-as]')) lookAs(e.target.value); });
 const site = createSite($('site'), { open: openNow });
@@ -859,14 +866,14 @@ const gate = createGate($('gate'), {
 // The opening page (spec WST): the way in for somebody who has nothing to look at yet.
 const intro = createIntro($('intro'));
 function front() {
-  const open = openNow(), about = { text: 'Giới thiệu DCFrame', run: () => { location.hash = ABOUT; } }, to = (text, address) => ({ text, run: () => { location.hash = address; } });
-  intro.open(account.state === 'out' ? [to('Đăng nhập', SIGN_IN), about] : account.state === 'in' ? [to('Dự án', PROJECTS), ...(open ? [to('Trở lại ' + open.name, projectAt(open.id))] : [])] : [app.demo ? { text: 'Xem dự án mẫu', run: () => { app.view = '3d'; render(); location.hash = SAMPLE; } } : to('Quay lại trang xem', VIEW), about], open);
+  const open = openNow(), about = { text: vi('Giới thiệu DCFrame'), run: () => { location.hash = ABOUT; } }, to = (text, address) => ({ text, run: () => { location.hash = address; } });
+  intro.open(account.state === 'out' ? [to(vi('Đăng nhập'), SIGN_IN), about] : account.state === 'in' ? [to(vi('Dự án'), PROJECTS), ...(open ? [to(vi('Trở lại ') + open.name, projectAt(open.id))] : [])] : [app.demo ? { text: vi('Xem dự án mẫu'), run: () => { app.view = '3d'; render(); location.hash = SAMPLE; } } : to(vi('Quay lại trang xem'), VIEW), about], open);
   at(HOME);
 }
 /** The round button of the person signed in (the first letter of the given name) opens the menu to the other pages; signed out, it is the way to the sign-in screen. */
 function drawWho() {
   const el = $('who'), name = account.user?.name || account.user?.email || '', role = $('roleHost'), html = roleChooser(); el.hidden = account.state === 'none'; el.classList.toggle('text', account.state === 'out'); $('crumb').hidden = account.state !== 'in';
-  el.textContent = account.state === 'out' ? 'Đăng nhập' : name.trim().split(/\s+/).pop().slice(0, 1).toUpperCase(); el.title = name ? name + ' · các trang, đăng xuất' : ''; if (name) el.setAttribute('aria-label', el.title); else el.removeAttribute('aria-label');
+  el.textContent = account.state === 'out' ? vi('Đăng nhập') : name.trim().split(/\s+/).pop().slice(0, 1).toUpperCase(); el.title = name ? name + vi(' · các trang, đăng xuất') : ''; if (name) el.setAttribute('aria-label', el.title); else el.removeAttribute('aria-label');
   if (role.dataset.of !== html) { role.innerHTML = html; role.dataset.of = html; role.hidden = !html; }
 }
 function closeMenu(back = false) { if ($('whoMenu').hidden) return; $('whoMenu').hidden = true; $('who').setAttribute('aria-expanded', 'false'); if (back) $('who').focus(); }
@@ -899,13 +906,13 @@ $('openPack').addEventListener('click', () => openShelf());
 async function openShelf(always = false) {
   const kept = app.alone === false ? [] : await shelf.all().catch(() => []), apple = isApple() && !isInstalled(), offline = await pageIsKept(), el = $('shelf');
   if (!always && !kept.length && !(app.alone && (install.possible || apple))) return $('packFile').click();
-  const mb = (n) => (n / 1048576).toLocaleString('vi-VN', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + ' MB';
-  el.innerHTML = `<div tabindex="-1" autofocus><header><b>Tệp đã mở trên máy này</b><button data-act="close" aria-label="Đóng">×</button></header>`
-    + (kept.length ? `<ul>${kept.map((k, i) => `<li><button class="open" data-act="open" data-i="${i}"><b>${esc(k.project)}</b><span>xuất ${esc(when(new Date(k.built)))} · ${mb(k.bytes.byteLength)}</span></button><button class="del" data-act="del" data-i="${i}" aria-label="Xóa tệp ${esc(k.project)}">Xóa</button></li>`).join('')}</ul>` : '<p class="dim">Chưa có tệp nào.</p>')
-    + `<button class="main" data-act="file">Chọn tệp ${EXTENSION}</button>`
-    + (install.possible ? '<button class="main alt" data-act="install">Cài lên máy như một app</button>' : '')
-    + (apple ? '<p class="dim">Cài lên iPhone, iPad: mở trang này bằng Safari, bấm <b>Chia sẻ</b> › <b>Thêm vào MH chính</b>. App giữ tệp riêng với Safari: mở app rồi chọn lại tệp một lần.</p>' : '')
-    + `<p class="dim">${offline ? 'Trang đã sẵn sàng chạy khi mất mạng.' : 'Trang chưa sẵn sàng chạy khi mất mạng.'} Tệp chỉ nằm trên máy này, không gửi đi đâu, không có mật khẩu: ai dùng máy này mở trang là xem được.</p></div>`;
+  const mb = (n) => (n / 1048576).toLocaleString(LOCALE, { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + ' MB';
+  el.innerHTML = vi`<div tabindex="-1" autofocus><header><b>Tệp đã mở trên máy này</b><button data-act="close" aria-label="Đóng">×</button></header>`
+    + (kept.length ? `<ul>${kept.map((k, i) => vi`<li><button class="open" data-act="open" data-i="${i}"><b>${esc(k.project)}</b><span>xuất ${esc(when(new Date(k.built)))} · ${mb(k.bytes.byteLength)}</span></button><button class="del" data-act="del" data-i="${i}" aria-label="Xóa tệp ${esc(k.project)}">Xóa</button></li>`).join('')}</ul>` : vi('<p class="dim">Chưa có tệp nào.</p>'))
+    + vi`<button class="main" data-act="file">Chọn tệp ${EXTENSION}</button>`
+    + (install.possible ? vi('<button class="main alt" data-act="install">Cài lên máy như một app</button>') : '')
+    + (apple ? vi('<p class="dim">Cài lên iPhone, iPad: mở trang này bằng Safari, bấm <b>Chia sẻ</b> › <b>Thêm vào MH chính</b>. App giữ tệp riêng với Safari: mở app rồi chọn lại tệp một lần.</p>') : '')
+    + vi`<p class="dim">${offline ? vi('Trang đã sẵn sàng chạy khi mất mạng.') : vi('Trang chưa sẵn sàng chạy khi mất mạng.')} Tệp chỉ nằm trên máy này, không gửi đi đâu, không có mật khẩu: ai dùng máy này mở trang là xem được.</p></div>`;
   el.onclick = async (e) => {
     if (e.target === el) return el.close();
     const b = e.target.closest('[data-act]'), k = kept[b?.dataset.i]; if (!b) return;
@@ -913,7 +920,7 @@ async function openShelf(always = false) {
     else if (b.dataset.act === 'file') $('packFile').click();
     else if (b.dataset.act === 'install') { await install.ask(); el.close(); }
     else if (b.dataset.act === 'open') await openChosen(new Blob([k.bytes]), k.name);
-    else if (b.textContent !== 'Xóa hẳn?') { b.textContent = 'Xóa hẳn?'; b.classList.add('sure'); } // the second press deletes
+    else if (b.textContent !== vi('Xóa hẳn?')) { b.textContent = vi('Xóa hẳn?'); b.classList.add('sure'); } // the second press deletes
     else { await shelf.remove(k.key); if (app.pack && String(app.pack.projectId || app.pack.name) === k.key) { app.pack = null; forget(); app.story = null; await load(); } await openShelf(true); }
   };
   if (!el.open) el.showModal();

@@ -1,5 +1,6 @@
 // Real plan of one story (SVG): slabs, beams, columns and walls at their true coordinates. Drawing only: every number comes from dcviet.
 // ETABS (x, y) -> SVG (x, -y) so that +Y points up the screen. Zoom with the wheel, pan by dragging, click a beam to select it.
+import { vi } from './lang.js';
 import { TINT, CURVE, fmt } from './forces.js';
 import { isPaper, tone, tinted } from './theme.js';
 import { bender } from './curves.js';
@@ -155,11 +156,11 @@ export function createPlan(host, { onPick, onHover }) {
         // Three positions Trái · Giữa · Phải at 1/6, 1/2, 5/6 of the length from end I (spec PDO-R31 a): top lines on the screen-upper side, bottom lines and the stirrup on the lower side.
         const size = 150, step = 190, room = len / 3;
         note(len / 2, 0, size, 8, [[55, title, tone('#ffffff')]], len);
-        if (!st.HasRebar) note(len / 2, -1, size, 9, [[-60, 'Chưa nhập thép']], len);
+        if (!st.HasRebar) note(len / 2, -1, size, 9, [[-60, vi('Chưa nhập thép')]], len);
         else (st.Positions || []).forEach((q, i) => {
           const x = len * [1 / 6, 1 / 2, 5 / 6][i], top = q.Top || [], bottom = q.Bottom || [];
           note(x, -1, size, 9, top.map((t, k) => [-60 - k * step, t, q.TopDiffers ? tone('#ffa03a') : '']), room); // layer 1 on the beam, the next ones outwards, as in dcviet (PDO-R31): one layer reads straight along the axis
-          note(x, 1, size, 9, [...bottom.map((t, k) => [200 + k * step, t, q.BottomDiffers ? tone('#5cb0ff') : '']), [200 + bottom.length * step, q.Stirrup || 'đai: –', q.StirrupChanges ? tone('#e0b48a') : '', q.StirrupChanges]], room);
+          note(x, 1, size, 9, [...bottom.map((t, k) => [200 + k * step, t, q.BottomDiffers ? tone('#5cb0ff') : '']), [200 + bottom.length * step, q.Stirrup || vi('đai: –'), q.StirrupChanges ? tone('#e0b48a') : '', q.StirrupChanges]], room);
         });
       }
     }

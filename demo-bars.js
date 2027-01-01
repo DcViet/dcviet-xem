@@ -1,4 +1,5 @@
 // Made-up forces of the columns, the walls and the design strips of the sample building, in the shape planned for dcviet (spec docs/specs/web-layers.md, section 2). Not an analysis of anything.
+import { vi } from './lang.js';
 const r1 = (v) => Math.round(v * 10) / 10;
 const envelope = (s, f, spread, floor = 0) => { const v = s.map(f); return { hi: v.map((x) => r1(Math.max(x * (1 + spread), x * (1 - spread)) + floor)), lo: v.map((x) => r1(Math.min(x * (1 + spread), x * (1 - spread)) - floor)) }; };
 /** verts: the columns and walls of one story; above: how many floors rest on it. Stations in m from the foot. */
@@ -65,7 +66,7 @@ export function demoVertSteel(verts, k, n) {
     };
     const zoned = (lap, dense, s1, s2) => { // the lap, then the middle, then the zone under the beam and the joint; a middle shorter than one step is none
       const a = Math.max(z0 + 2.3 * lap, z0 + dense), b = soffit - dense, foot = ladder(z0 + 50, a, s1), all = b - a > s2 ? [...foot, ...ladder(foot[foot.length - 1] + s2, b - s1, s2), ...ladder(b, z1 - 100, s1)] : ladder(z0 + 50, z1 - 100, s1);
-      return { Levels: all, Zones: b - a > s2 ? [{ Name: 'Chân, nối thép', From: 0, To: a - z0, Spacing: s1 }, { Name: 'Giữa', From: a - z0, To: b - z0, Spacing: s2 }, { Name: 'Đỉnh, nút', From: b - z0, To: z1 - z0, Spacing: s1 }] : [{ Name: 'Suốt tầng', From: 0, To: z1 - z0, Spacing: s1 }] };
+      return { Levels: all, Zones: b - a > s2 ? [{ Name: vi('Chân, nối thép'), From: 0, To: a - z0, Spacing: s1 }, { Name: vi('Giữa'), From: a - z0, To: b - z0, Spacing: s2 }, { Name: vi('Đỉnh, nút'), From: b - z0, To: z1 - z0, Spacing: s1 }] : [{ Name: vi('Suốt tầng'), From: 0, To: z1 - z0, Spacing: s1 }] };
     };
     if (!wall) {
       const big = v.Depth >= 600, m = big ? 4 : 3, d = big ? (low ? 25 : 22) : low ? 22 : 18, w = big ? 10 : 8, hx = v.Depth / 2, hy = v.Width / 2, bx = hx - cover - w - d / 2, by = hy - cover - w - d / 2, at = (i, b) => -b + (2 * b * i) / (m - 1);

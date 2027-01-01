@@ -47,7 +47,7 @@
 @media (min-width:1101px){:root[data-sheet=paper]{
   & .bar{left:16px;right:16px;transform:none;max-width:none;padding:0;gap:0;height:40px}
   & .bar.top{top:16px;padding-right:7px}& .bar.top>*{align-self:center;margin-left:16px}& .bar.top .sep{align-self:stretch;height:auto;background:rgb(var(--g,150 180 220)/.5)}& .bar.top .chip{border:0;padding:0;font-size:12px}& .bar.top #projMeta{margin-left:10px}
-  & .bar.top :is(.tone,.openpack,.who){margin-left:10px}& .bar.top .tone{margin-left:auto}
+  & .bar.top :is(.tone,.openpack,.who){margin-left:10px}& .bar.top .lang{margin-left:auto}
   & .bar.bottom{bottom:16px;background:var(--sheet)}& .stat{align-self:stretch;align-items:center;padding:0 22px}& .stat+.stat::before{top:0;bottom:0;background:rgb(var(--g,150 180 220)/.5)}& .stat b{font-size:19px}& .stat span{font-size:11px}
   & .hint{right:32px;bottom:26px}
   & .col{top:68px;bottom:68px;padding:0}& .col.left{left:16px}& .col.right{right:16px}& .canvas{left:298px;right:322px;top:68px;bottom:68px}

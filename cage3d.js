@@ -1,13 +1,14 @@
 // The concrete and the bars of one beam (beam__rebar-model), drawn at their real size. Pure drawing: every line, bend, hook and place is dcviet's own.
 // Frame of the data, mm: X from end I to end J, Y to the right looking from I to J, Z up from the top face. Local scene axes: x = X, y = Z, z = Y.
+import { POINT, vi } from './lang.js';
 import * as THREE from 'three';
 import { isLight, tone, tinted } from './theme.js';
 import { bender } from './curves.js';
 import { runsOf, sideOf } from './steps.js';
 
 export const ROLES = tinted({
-  Top: { vn: 'Thép trên', color: 0x5aa9ff }, Bottom: { vn: 'Thép dưới', color: 0xff9a4a }, Side: { vn: 'Thép giữa', color: 0xb6dd4e },
-  ClosedTie: { vn: 'Đai', color: 0xc9d3e4 }, CrossTie: { vn: 'Đai C', color: 0xc08bff },
+  Top: { vn: vi('Thép trên'), color: 0x5aa9ff }, Bottom: { vn: vi('Thép dưới'), color: 0xff9a4a }, Side: { vn: vi('Thép giữa'), color: 0xb6dd4e },
+  ClosedTie: { vn: vi('Đai'), color: 0xc9d3e4 }, CrossTie: { vn: vi('Đai C'), color: 0xc08bff },
 });
 const M = 0.001, SIDES = 8;
 
@@ -60,7 +61,7 @@ export function join(list) {
 }
 
 /** "a100", and "(thực 91,7)" when the stirrups stand closer than the spacing entered. */
-export const spacingText = (s) => (s.Spacing ? '-a' + Math.round(s.Spacing) + (s.ActualSpacing && Math.abs(s.ActualSpacing - s.Spacing) > 0.5 ? ` (thực ${String(s.ActualSpacing).replace('.', ',')})` : '') : '');
+export const spacingText = (s) => (s.Spacing ? '-a' + Math.round(s.Spacing) + (s.ActualSpacing && Math.abs(s.ActualSpacing - s.Spacing) > 0.5 ? vi` (thực ${String(s.ActualSpacing).replace('.', POINT)})` : '') : '');
 
 /** One geometry for a list of boxes, moved by (-cx, -cz, -cy) and brought to metres: x along the beam, y up, z across. */
 export function solidOf(boxes, cx, cy, cz, M = 0.001) {
@@ -113,7 +114,7 @@ export function buildCage(line, curve = null) {
 
 /** "SH3 · 2Ø22 · thép dưới lớp 1 · dài 6540 mm" / "SH7 · Ø10-a100 · 24 đai": what dcviet says of the set, nothing worked out here but the count of its places. */
 export function setText(s) {
-  const tie = s.Role === 'ClosedTie' || s.Role === 'CrossTie', n = s.Shifts.length, len = s.CutLength ? ` · dài ${Math.round(s.CutLength)} mm` : '';
+  const tie = s.Role === 'ClosedTie' || s.Role === 'CrossTie', n = s.Shifts.length, len = s.CutLength ? vi` · dài ${Math.round(s.CutLength)} mm` : '';
   return tie ? `SH${s.Mark} · Ø${s.Diameter}${spacingText(s)} · ${n} ${ROLES[s.Role].vn.toLowerCase()}${len}`
-    : `SH${s.Mark} · ${n}Ø${s.Diameter} · ${(ROLES[s.Role]?.vn || '').toLowerCase()}${s.Layer ? ' lớp ' + s.Layer : ''}${len}`;
+    : `SH${s.Mark} · ${n}Ø${s.Diameter} · ${(ROLES[s.Role]?.vn || '').toLowerCase()}${s.Layer ? vi(' lớp ') + s.Layer : ''}${len}`;
 }

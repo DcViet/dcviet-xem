@@ -1,11 +1,12 @@
 // The page's side of the sign-in server (spec docs/specs/web-sign-in.md, WSI). The only file that talks to it: the server, and later the live updates, can be made and changed
 // without touching the rest of the page. The session is a cookie the page cannot read; no password and no token is ever kept here.
+import { said, vi } from './lang.js';
 import { contentOf, fromText, prepare } from './share.js';
 import { doubts, floorsOf, outline } from './floors.js';
 import { inApp } from './in-app.js';
 export const account = { state: 'none', user: null, as: '' }; // none: no sign-in server behind this page · out: not signed in · in: signed in; as: the role somebody who runs the projects sees the pages as ('': as themselves)
 /** The name of the right to run the projects, which is given on the server and is no role of a project. */
-export const LEAD = 'Quản lý thiết kế';
+export const LEAD = vi('Quản lý thiết kế');
 /** Whether the person runs the projects and sees the pages as such. */
 export const isLead = () => !!account.user?.lead && !account.as;
 /** Somebody who runs the projects asks to see the pages as a role; '' goes back. Kept for this tab only. */
@@ -17,24 +18,32 @@ const failure = (message, status) => Object.assign(new Error(message), { status 
 export async function call(method, path, body, headers = {}) {
   let r; const file = body instanceof Blob;
   try { r = await fetch('/api/' + path, { method, cache: 'no-store', credentials: 'same-origin', headers: { ...(body && { 'Content-Type': file ? 'application/octet-stream' : 'application/json' }), ...headers }, body: body && (file ? (inApp ? await body.arrayBuffer() : body) : JSON.stringify(body)) }); } // the app is handed the bytes: a Blob would reach it empty
-  catch { throw failure('Không nối được máy chủ. Kiểm tra mạng rồi thử lại.', 0); }
+  catch { throw failure(vi('Không nối được máy chủ. Kiểm tra mạng rồi thử lại.'), 0); }
   if (r.ok) return r;
   const told = await r.json().then((j) => (typeof j?.error === 'string' ? j.error : ''), () => '');
   if (r.status === 401 && path !== 'session') { account.state = 'out'; account.user = null; }
-  throw failure(told || (r.status >= 500 ? 'Máy chủ đang bận. Thử lại sau ít phút.' : 'Máy chủ từ chối yêu cầu (' + r.status + ').'), r.status);
+  throw failure(said(told) || (r.status >= 500 ? vi('Máy chủ đang bận. Thử lại sau ít phút.') : vi('Máy chủ từ chối yêu cầu (') + r.status + ').'), r.status);
+}
+/** An answer of the server with the names of its table of rights (roles, kinds, what a role sees) in the language of the page. What people wrote (projects, persons, notes) is not touched. */
+export function named(j) {
+  for (const r of [...(j?.roles || []), ...(j?.user?.roles || [])]) { r.name = said(r.name); if (r.sees) r.sees = r.sees.map(said); }
+  for (const k of j?.kinds || []) if (k.name) k.name = said(k.name);
+  for (const p of j?.projects || []) p.role = said(p.role);
+  for (const r of j?.reports || []) { if (r.role) r.role = said(r.role); for (const n of r.notes || []) { if (n.by === n.side || n.by === 'Tài khoản đã xóa') n.by = said(n.by); n.side = said(n.side); } }
+  return j;
 }
 const isJson = (r) => /json/.test(r?.headers.get('Content-Type') || '');
 
 /** Asks once, at the start, whether a sign-in server stands behind this page and who is signed in. A relay of dcviet and a plain web host answer 404 or a page of text: none. */
 export async function askAccount() {
   const r = await fetch('/api/session', { cache: 'no-store', credentials: 'same-origin' }).catch(() => null);
-  if (r?.status === 200 && isJson(r)) { const j = await r.json().catch(() => null); if (j?.user) { account.state = 'in'; account.user = j.user; let as = ''; try { as = sessionStorage.getItem('dcviet-as') || ''; } catch { /* as themselves */ } if (as) seeAs(as); } } else if (r?.status === 401 && isJson(r)) account.state = 'out';
+  if (r?.status === 200 && isJson(r)) { const j = named(await r.json().catch(() => null)); if (j?.user) { account.state = 'in'; account.user = j.user; let as = ''; try { as = sessionStorage.getItem('dcviet-as') || ''; } catch { /* as themselves */ } if (as) seeAs(as); } } else if (r?.status === 401 && isJson(r)) account.state = 'out';
   return account.state;
 }
-export async function signIn(email, password) { account.user = (await (await call('POST', 'session', { email, password })).json()).user; account.state = 'in'; }
+export async function signIn(email, password) { account.user = named(await (await call('POST', 'session', { email, password })).json()).user; account.state = 'in'; }
 export async function signOut() { await call('DELETE', 'session'); forgetPackages(); seeAs(''); account.state = 'out'; account.user = null; }
 /** The projects this person may see: [{ id, name, number, role, manages, source, version, builtUtc, issuedUtc, news }]; role is a name to show; news: reports with something not read yet; source: the identity dcviet gave the project, told only to who runs the projects; version: the one this person is given, null when none is issued for them yet. */
-export const projects = async () => (await (await call('GET', 'projects' + asked())).json()).projects || [];
+export const projects = async () => named(await (await call('GET', 'projects' + asked())).json()).projects || [];
 /** The packages that together show every storey of a project to this person, each the one made for this person's role (web-floors.md, WFL-R07): { version, name, kinds, parts: [{ n, issuedUtc, stands, blob }] }, newest first; kinds: of elements this person is given; blob: the pieces of the package. A version never changes, so one
  *  already read for the same project and role is not asked for again. */
 let held = { of: '', packs: new Map() };
@@ -49,15 +58,15 @@ export function forgetPackages() { held = { of: '', packs: new Map() }; }
 /** Who sees a project, for its manager: { people: [{ email, name, role, lead, pending, canInvite }], roles: [{ id, name, sees, issuedOnly }], kinds: [{ id, name }], hidden: { role: [kind] } }; lead: runs the projects, not to be changed here. The changes answer with the new list, and with the code of a one-time
  *  link (invite) when the person has no account yet: it is told once and kept nowhere. right: { role }. */
 const peoplePath = (id, email) => `projects/${encodeURIComponent(id)}/people` + (email ? '/' + encodeURIComponent(email) : '');
-export const peopleOf = async (id) => (await call('GET', peoplePath(id))).json();
-export const setPerson = async (id, email, right) => (await call('PUT', peoplePath(id, email), right)).json();
-export const inviteAgain = async (id, email) => (await call('POST', peoplePath(id, email) + '/invite', {})).json();
+export const peopleOf = async (id) => named(await (await call('GET', peoplePath(id))).json());
+export const setPerson = async (id, email, right) => named(await (await call('PUT', peoplePath(id, email), right)).json());
+export const inviteAgain = async (id, email) => named(await (await call('POST', peoplePath(id, email) + '/invite', {})).json());
 /** Shows a kind of element (kinds of peopleOf) to a role, or no longer. Answers like the changes above. */
-export const setView = async (id, view) => (await call('PUT', `projects/${encodeURIComponent(id)}/views`, view)).json();
-export const removePerson = async (id, email) => (await call('DELETE', peoplePath(id, email))).json();
+export const setView = async (id, view) => named(await (await call('PUT', `projects/${encodeURIComponent(id)}/views`, view)).json());
+export const removePerson = async (id, email) => named(await (await call('DELETE', peoplePath(id, email))).json());
 /** An invitation by its one-time code: { email, name, known }; known: the account exists and only gets a new password. */
 export const invitation = async (token) => (await call('POST', 'invite', { token })).json();
-export async function acceptInvitation(token, name, password) { account.user = (await (await call('POST', 'invite', { token, name, password })).json()).user; account.state = 'in'; }
+export async function acceptInvitation(token, name, password) { account.user = named(await (await call('POST', 'invite', { token, name, password })).json()).user; account.state = 'in'; }
 export const changePassword = (old, password) => call('POST', 'password', { old, password });
 /** Deletes the account of the person signed in, for good (ios-app.md, IOS-R30). */
 export async function deleteAccount(password) { await call('DELETE', 'account', { password }); forgetPackages(); seeAs(''); account.state = 'out'; account.user = null; }
@@ -103,7 +112,7 @@ export async function publishPacks(packs, list, told = () => {}) {
 /** What came of it, for the reader. */
 export function toldOf({ made, added, failed, passed = [] }) {
   const homes = new Map(); for (const a of added) homes.set(a.id, { name: a.name, ns: [...(homes.get(a.id)?.ns || []), a.n] }); // several versions of one project are told together
-  return [made.length && `Đã đăng dự án mới: ${made.map((p) => p.name).join(', ')}. Vào Quản lý để thêm người xem.`, homes.size && `Đã đăng ${[...homes.values()].map((a) => `bản ${a.ns.join(', ')} của ${a.name}`).join(', ')}.`, passed.length && `Không đăng ${passed.join(', ')}.`, ...failed.map((f) => `Chưa đăng được ${f.file}: ${f.why}`)].filter(Boolean).join(' ');
+  return [made.length && vi`Đã đăng dự án mới: ${made.map((p) => p.name).join(', ')}. Vào Quản lý để thêm người xem.`, homes.size && vi`Đã đăng ${[...homes.values()].map((a) => vi`bản ${a.ns.join(', ')} của ${a.name}`).join(', ')}.`, passed.length && vi`Không đăng ${passed.join(', ')}.`, ...failed.map((f) => vi`Chưa đăng được ${f.file}: ${f.why}`)].filter(Boolean).join(' ');
 }
 export const issueVersion = async (id, n, yes) => (await call(yes ? 'PUT' : 'DELETE', `${versionPath(id)}/${n}/issue`)).json();
 export const removeVersion = async (id, n) => (await call('DELETE', `${versionPath(id)}/${n}`)).json();
@@ -111,11 +120,11 @@ export const removeProject = (id) => call('DELETE', 'projects/' + encodeURICompo
 
 /** The reports about elements this person may read (web-reports.md): { reports: [{ id, n, kind, story, key, name, version, role, solved, unread, notes: [{ by, side, mine, atUtc, text, photos, solved }] }] }, the last touched first; every change answers with the list as it then is. */
 const reportPath = (id, more = '') => `projects/${encodeURIComponent(id)}/reports${more && '/' + more}`;
-export const reportsOf = async (id) => (await call('GET', reportPath(id) + asked())).json();
+export const reportsOf = async (id) => named(await (await call('GET', reportPath(id) + asked())).json());
 /** Sends a new report (to: ''), or a note to one. photos: base64 of JPEGs. The id in note is made by the page, so that one sent twice counts once. */
-export const sendReport = async (id, to, note, photos) => (await call('POST', reportPath(id, to), new Blob([[JSON.stringify(note), ...photos].join('\n')]))).json();
-export const readReport = async (id, report, notes) => (await call('PUT', reportPath(id, report + '/seen'), { notes })).json();
-export const dropReport = async (id, report) => (await call('DELETE', reportPath(id, report))).json();
+export const sendReport = async (id, to, note, photos) => named(await (await call('POST', reportPath(id, to), new Blob([[JSON.stringify(note), ...photos].join('\n')]))).json());
+export const readReport = async (id, report, notes) => named(await (await call('PUT', reportPath(id, report + '/seen'), { notes })).json());
+export const dropReport = async (id, report) => named(await (await call('DELETE', reportPath(id, report))).json());
 /** A photo as base64; path: "<report>/photos/<note>/<photo>". */
 export const photoOf = async (id, path) => (await call('GET', reportPath(id, path) + asked())).text();
 

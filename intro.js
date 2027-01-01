@@ -1,5 +1,6 @@
 // The opening page (spec docs/specs/web-style.md, WST): the made-up house as a drawing on squared paper, and a way into it that follows the scrolling: the house, its stories apart, one story,
 // one beam, its bars. Drawing only; nothing of a real project is ever shown here. The colours are the ones of paper.css. Scene: metres, Y up; the data: mm, Z up.
+import { vi } from './lang.js';
 import * as THREE from 'three';
 import { buildCage, setText } from './cage3d.js';
 import { demoHouse } from './demo-house.js';
@@ -8,7 +9,7 @@ import { plan } from './site.js';
 import { M, RIGHT, SQUARE, UP, V, at, beamBox, beamNotes, chance, css3d, ease, esc, isTie, paperBars, paperStage } from './paper3d.js';
 import { onPaper } from './theme.js';
 
-const TITLE = 'Kiểm soát tổng thể\nđến từng cấu kiện.';
+const TITLE = vi('Kiểm soát tổng thể\nđến từng cấu kiện.');
 const CUT = 0.3; // the part of the beam that keeps its concrete at the end
 const STEPS = [0, 0.17, 0.44, 0.755, 0.93], STOPS = [0, 0.3, 0.58, 0.835, 1]; // where a scene begins, and where its button goes, along the scrolling (0…1)
 
@@ -26,21 +27,21 @@ export function createIntro(host) {
   }
   const acts = () => `<div class="acts">${go.map((g, i) => `<button type="button" data-go="${i}">${esc(g.text)}</button>`).join('')}</div>`;
   /** The end of the page: the ways to the other pages. */
-  const end = () => `<section class="end" aria-label="Bắt đầu"><div class="sheet"><h2>Bắt đầu từ đây.</h2><div class="doors">${[[ABOUT, 'Giới thiệu', 'Một dầm đi qua DCFrame, từ mô hình đến bản vẽ.'], [SAMPLE, 'Dự án mẫu', 'Mặt bằng, 3D, thép, nội lực. Mở ngay trên web.'], [GET, 'Tải về', 'Chương trình cho Windows.'], [GUIDE, 'Hướng dẫn', 'Cài đặt, nối AI, chia sẻ dự án.']].map(([to, name, words], i) => `<a href="${to}"><i>${i + 1}</i><b>${name}</b><span>${words}</span></a>`).join('')}</div>${siteFoot()}</div></section>`;
+  const end = () => vi`<section class="end" aria-label="Bắt đầu"><div class="sheet"><h2>Bắt đầu từ đây.</h2><div class="doors">${[[ABOUT, vi('Giới thiệu'), vi('Một dầm đi qua DCFrame, từ mô hình đến bản vẽ.')], [SAMPLE, vi('Dự án mẫu'), vi('Mặt bằng, 3D, thép, nội lực. Mở ngay trên web.')], [GET, vi('Tải về'), vi('Chương trình cho Windows.')], [GUIDE, vi('Hướng dẫn'), vi('Cài đặt, nối AI, chia sẻ dự án.')]].map(([to, name, words], i) => `<a href="${to}"><i>${i + 1}</i><b>${name}</b><span>${words}</span></a>`).join('')}</div>${siteFoot()}</div></section>`;
   function flat() { live = null; host.classList.add('flat'); host.innerHTML = `<div class="top">${pageLinks('home', project, false)}</div><section class="plain"><div><h1>${TITLE}</h1>${acts()}</div>${plan()}</section>${end()}`; }
   function close() { live?.stop(); live = null; host.hidden = true; host.classList.remove('flat'); host.innerHTML = ''; document.body.classList.remove('fronted'); onPaper(); }
 
   /** grown: the house stands already, and the picture is where the page is: it only comes back in other colours. */
   function build(grown = false) {
     const house = demoHouse(), { stories, pick } = house, low = stories[0], small = innerWidth < 800;
-    const sum = (k, list = stories) => list.reduce((n, s) => n + s[k].length, 0), counts = (list) => `${sum('beams', list)} dầm · ${sum('walls', list)} vách · ${sum('slabs', list)} ô sàn`;
-    const ties = pick.line.Sets.filter(isTie), tie = ties[0], hoops = tie && `SH${tie.Mark} · Ø${tie.Diameter} · ${ties.reduce((n, s) => n + s.Shifts.length, 0)} đai · ${[...new Set(ties.map((s) => 'a' + Math.round(s.Spacing)))].join(', ')}`; // the stirrups on one line
-    const steel = ['Cốt thép minh họa', ...pick.line.Sets.filter((s) => !isTie(s)).map(setText), hoops].filter(Boolean).join('\n');
+    const sum = (k, list = stories) => list.reduce((n, s) => n + s[k].length, 0), counts = (list) => vi`${sum('beams', list)} dầm · ${sum('walls', list)} vách · ${sum('slabs', list)} ô sàn`;
+    const ties = pick.line.Sets.filter(isTie), tie = ties[0], hoops = tie && vi`SH${tie.Mark} · Ø${tie.Diameter} · ${ties.reduce((n, s) => n + s.Shifts.length, 0)} đai · ${[...new Set(ties.map((s) => 'a' + Math.round(s.Spacing)))].join(', ')}`; // the stirrups on one line
+    const steel = [vi('Cốt thép minh họa'), ...pick.line.Sets.filter((s) => !isTie(s)).map(setText), hoops].filter(Boolean).join('\n');
     const scenes = [
-      ['Tòa nhà', TITLE, `Nhà minh họa\n${counts(stories)}\nkhông phải dự án thật`], ['Tách tầng', 'Mỗi tầng\nmột lớp dữ liệu.', 'Tách tầng\ntên tầng, cao độ, số cấu kiện'],
-      ['Mặt bằng ' + low.name.toLowerCase(), `Xuống ${low.name.toLowerCase()}.`, `${low.name}\n${counts([low])}`], ['Vào dầm', `Vào trong\ndầm ${pick.name}.`, steel], ['Bố trí thép', '', steel]];
+      [vi('Tòa nhà'), TITLE, vi`Nhà minh họa\n${counts(stories)}\nkhông phải dự án thật`], [vi('Tách tầng'), vi('Mỗi tầng\nmột lớp dữ liệu.'), vi('Tách tầng\ntên tầng, cao độ, số cấu kiện')],
+      [vi`Mặt bằng ${low.name.toLowerCase()}`, vi`Xuống ${low.name.toLowerCase()}.`, `${low.name}\n${counts([low])}`], [vi('Vào dầm'), vi`Vào trong\ndầm ${pick.name}.`, steel], [vi('Bố trí thép'), '', steel]];
     // The picture and its words are held by position: sticky, not fixed: over a fixed element a wheel or a finger would not scroll this page (WST-R54).
-    host.innerHTML = `<div class="held"><div class="stage" aria-hidden="true"><canvas></canvas><i class="cx"></i><i class="cy"></i><i class="cb"></i></div><div class="sheet-frame"></div><div class="cr" aria-hidden="true"><b></b><span></span></div>
+    host.innerHTML = vi`<div class="held"><div class="stage" aria-hidden="true"><canvas></canvas><i class="cx"></i><i class="cy"></i><i class="cb"></i></div><div class="sheet-frame"></div><div class="cr" aria-hidden="true"><b></b><span></span></div>
       <p class="note"></p><h1></h1>${cue('data-step="next"')}
       ${acts()}
       <nav class="strip" aria-label="Các cảnh">${scenes.map((s, i) => `<button type="button" data-step="${i}" aria-label="${esc(s[0])}"><i>0${i + 1}</i><em>${esc(s[0])}</em></button>`).join('')}<button type="button" class="in" data-go="0">${esc(go[0]?.text)}</button></nav></div><div class="top">${pageLinks('home', project, false)}</div><div class="way"></div>
@@ -56,11 +57,11 @@ export function createIntro(host) {
     stories.forEach((s, k) => {
       for (const b of s.beams) {
         const a = at(b.StartX, b.StartY, s.z), d = at(b.EndX, b.EndY, s.z).sub(a), l = d.length(), h = b.Height * M, pos = a.addScaledVector(d, 0.5), turn = new THREE.Quaternion().setFromUnitVectors(RIGHT, d.divideScalar(l)); pos.y -= h / 2;
-        if (b.Code === pick.code) picked = { i: pieces.length, pos, turn }; put(pos, turn, V(l, h, b.Width * M), k, ['Dầm ' + b.Code, `tiết diện ${b.Width}×${b.Height} mm`]);
+        if (b.Code === pick.code) picked = { i: pieces.length, pos, turn }; put(pos, turn, V(l, h, b.Width * M), k, [vi('Dầm ') + b.Code, vi`tiết diện ${b.Width}×${b.Height} mm`]);
       }
       for (const w of s.walls) {
         const a = at(w.StartX, w.StartY, 0), e = at(w.EndX, w.EndY, 0);
-        put(V((a.x + e.x) / 2, ((w.TopZ + w.BottomZ) / 2) * M, (a.z + e.z) / 2), new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(a.z - e.z, e.x - a.x)), V(a.distanceTo(e), (w.TopZ - w.BottomZ) * M, w.Thickness * M), k, ['Vách ' + w.Label, `dày ${w.Thickness} mm · ${w.Material}`]);
+        put(V((a.x + e.x) / 2, ((w.TopZ + w.BottomZ) / 2) * M, (a.z + e.z) / 2), new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(a.z - e.z, e.x - a.x)), V(a.distanceTo(e), (w.TopZ - w.BottomZ) * M, w.Thickness * M), k, [vi('Vách ') + w.Label, vi`dày ${w.Thickness} mm · ${w.Material}`]);
       }
     });
     const box = new THREE.BoxGeometry(1, 1, 1).setAttribute('aSeed', new THREE.InstancedBufferAttribute(new Float32Array(pieces.map((p) => p.r[0])), 1)), boxes = new THREE.InstancedMesh(box, paperStone(grow), pieces.length);
@@ -72,7 +73,7 @@ export function createIntro(host) {
     const sp = [], sn = [], sk = [], seeds = [], ep = [], ek = [], flat = new THREE.Matrix4();
     stories.forEach((s, k) => { for (const p of s.slabs) {
       const h = p.ThicknessMm * M, y = p.ElevationMm * M, geo = new THREE.ExtrudeGeometry(new THREE.Shape(p.Corners.map(([a, b]) => new THREE.Vector2(a * M, b * M))), { depth: h, bevelEnabled: false }), seed = chance(plates.length + 7);
-      geo.applyMatrix4(flat.makeRotationX(-Math.PI / 2).setPosition(0, y - h, 0)); plates.push({ k, y, h, pt: p.Corners.map(([a, b]) => [a * M, -b * M]), info: ['Sàn ' + p.Name, `dày ${p.ThicknessMm} mm · ${p.Material}`] });
+      geo.applyMatrix4(flat.makeRotationX(-Math.PI / 2).setPosition(0, y - h, 0)); plates.push({ k, y, h, pt: p.Corners.map(([a, b]) => [a * M, -b * M]), info: [vi('Sàn ') + p.Name, vi`dày ${p.ThicknessMm} mm · ${p.Material}`] });
       const e = new THREE.EdgesGeometry(geo, 25).attributes.position.array; for (const v of geo.attributes.position.array) sp.push(v); for (const v of geo.attributes.normal.array) sn.push(v); for (let i = 0; i < geo.attributes.position.count; i++) { sk.push(k); seeds.push(seed); }
       for (const v of e) ep.push(v); for (let i = 0; i < e.length / 6; i++) ek.push(k, 0, 0, 0);
     } });

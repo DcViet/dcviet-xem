@@ -1,5 +1,6 @@
 // A view package made ready for sharing, in the browser of the person who publishes it: one package for each role, holding only what the table of rights (quyen.json, kept by the server) lets that role see.
 // A list of what may go, not of what is held back: a field or a tool nobody classified goes to nobody (spec docs/specs/web-sign-in.md, WSI-R10, R39).
+import { vi } from './lang.js';
 import { floorsIn } from './floors.js';
 
 /** Keeps the allowed paths ("Beams.Width") of an answer; lists are walked item by item. */
@@ -22,7 +23,7 @@ function cut(root, pathsOf) {
 const listed = (o, tool) => (Object.hasOwn(o, tool) ? o[tool] : []);
 /** The content of a package as one role may see it, with a note of that role for the page. table: { phan, vaiTro } of quyen.json. */
 export function contentFor(table, root, role) {
-  if (typeof role !== 'string' || !Object.hasOwn(table.vaiTro, role)) throw new Error('Vai trò không có trong bảng quyền: ' + role);
+  if (typeof role !== 'string' || !Object.hasOwn(table.vaiTro, role)) throw new Error(vi('Vai trò không có trong bảng quyền: ') + role);
   const r = table.vaiTro[role];
   return { format: root.format, version: root.version, builtUtc: root.builtUtc, app: root.app, projectId: root.projectId, access: { role, name: r.ten, note: r.luuY || '', parts: r.xem },
     ...cut(root, (tool) => r.xem.flatMap((p) => listed(table.phan[p].truong, tool))) };
@@ -39,8 +40,8 @@ export function whole([first, ...rest]) {
 const STATES = ['notcalculated', 'incomplete', 'passed', 'failed', 'stale'];
 /** What the list of versions shows of a package; throws, with a message for the reader, for what is not one. The counts are of the check states dcviet wrote, not a judgement made here. */
 export function aboutOf(root) {
-  if (root?.format !== 'dcviet-view' || !root.project?.workspace__state || typeof root.stories !== 'object') throw new Error('Đây không phải gói xem .dcvview của DCFrame.');
-  if (root.version !== 1) throw new Error('Gói này do bản DCFrame mới hơn trang này xuất ra. Tải lại trang rồi đăng lại.');
+  if (root?.format !== 'dcviet-view' || !root.project?.workspace__state || typeof root.stories !== 'object') throw new Error(vi('Đây không phải gói xem .dcvview của DCFrame.'));
+  if (root.version !== 1) throw new Error(vi('Gói này do bản DCFrame mới hơn trang này xuất ra. Tải lại trang rồi đăng lại.'));
   const beams = {}; for (const story of Object.values(root.stories)) for (const b of story?.beam__table?.Beams || []) { const s = typeof b.Overall === 'number' ? STATES[b.Overall] : String(b.Overall || 'notcalculated').toLowerCase(), k = STATES.includes(s) ? s : 'notcalculated'; beams[k] = (beams[k] || 0) + 1; }
   const ws = root.project.workspace__state; return { source: String(root.projectId || ''), name: String(ws.ProjectName || ''), file: String(ws.File || ''), number: String(ws.ProjectNumber || ''), builtUtc: String(root.builtUtc || ''), beams, floors: floorsIn(root).sort((a, b) => (a.z == null) - (b.z == null) || a.z - b.z).map((f) => [f.name, f.beams]) };
 }
@@ -50,7 +51,7 @@ const toText = (buffer) => { const b = new Uint8Array(buffer); let s = ''; for (
 /** A packed text as it comes from the server, as a file again. */
 export const fromText = (text) => { const s = atob(text), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); return new Blob([b]); };
 /** The content of a package file, or of the pieces of one. */
-export async function contentOf(file) { if (Array.isArray(file)) return whole(await Promise.all(file.map(contentOf))); try { return JSON.parse(new TextDecoder().decode(await through(file, new DecompressionStream('gzip')))); } catch { throw new Error('Đây không phải gói xem .dcvview, hoặc gói bị hỏng.'); } }
+export async function contentOf(file) { if (Array.isArray(file)) return whole(await Promise.all(file.map(contentOf))); try { return JSON.parse(new TextDecoder().decode(await through(file, new DecompressionStream('gzip')))); } catch { throw new Error(vi('Đây không phải gói xem .dcvview, hoặc gói bị hỏng.')); } }
 /** What is sent for a file: a first line that tells what it is, then a line "<role>/<kind> <piece as base64>" for every role and every kind of element. seen(root): the content, for who wants to look at it too. */
 export async function prepare(file, table, fallback = '', seen = () => {}) {
   const root = await contentOf(file), about = aboutOf(root); about.name ||= fallback; seen(root); about.sha256 = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))].map((b) => b.toString(16).padStart(2, '0')).join('');

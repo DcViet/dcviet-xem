@@ -1,8 +1,9 @@
 // Stepped beams (dầm giật cấp): a beam dcviet assembled from pieces whose sections or faces differ (Pieces of beam__geometry). Only read and told here: where a face stands is dcviet's.
+import { LOCALE, vi } from './lang.js';
 
 /** The pieces from end I to end J, or null for a beam of one section. */
 export const piecesOf = (b) => (b?.Pieces?.length > 1 ? b.Pieces : null);
-const r1 = (v) => Math.round(v * 10) / 10, mm = (v) => r1(v).toLocaleString('vi-VN'), up = (list) => [...new Set(list)].sort((a, b) => a - b);
+const r1 = (v) => Math.round(v * 10) / 10, mm = (v) => r1(v).toLocaleString(LOCALE), up = (list) => [...new Set(list)].sort((a, b) => a - b);
 
 /** "250×550/600" as a stepped type is written; "250×550 / 300×600" when the width changes too; "250×600" for an ordinary beam. */
 export function sizeOfBeam(b, by = '×') {
@@ -14,10 +15,10 @@ export function sizeOfBeam(b, by = '×') {
 export function stepsOf(b) {
   return (piecesOf(b) || []).slice(1).map((q, i) => { const p = b.Pieces[i]; return { x: q.From, top: r1(q.Top - p.Top), bottom: r1(q.Bottom - p.Bottom), h0: r1(p.Top - p.Bottom), h1: r1(q.Top - q.Bottom) }; }).filter((s) => Math.abs(s.top) > 1 || Math.abs(s.bottom) > 1);
 }
-const moved = (v) => (v < 0 ? 'hạ ' : 'nâng ') + mm(Math.abs(v));
+const moved = (v) => (v < 0 ? vi('hạ ') : vi('nâng ')) + mm(Math.abs(v));
 /** "h 600 → 550, cách đầu I 2.725 mm: mặt trên hạ 50" */
-export const stepText = (s) => `h ${mm(s.h0)} → ${mm(s.h1)}, cách đầu I ${mm(Math.round(s.x))} mm: ${s.top === s.bottom ? 'cả dầm ' + moved(s.top) : [Math.abs(s.top) > 1 && 'mặt trên ' + moved(s.top), Math.abs(s.bottom) > 1 && 'mặt dưới ' + moved(s.bottom)].filter(Boolean).join(', ')}`;
-export const NOT_CHOSEN = 'Chưa chọn cách căn các đoạn trong DCFrame: tạm vẽ bằng mặt trên.';
+export const stepText = (s) => vi`h ${mm(s.h0)} → ${mm(s.h1)}, cách đầu I ${mm(Math.round(s.x))} mm: ${s.top === s.bottom ? vi('cả dầm ') + moved(s.top) : [Math.abs(s.top) > 1 && vi('mặt trên ') + moved(s.top), Math.abs(s.bottom) > 1 && vi('mặt dưới ') + moved(s.bottom)].filter(Boolean).join(', ')}`;
+export const NOT_CHOSEN = vi('Chưa chọn cách căn các đoạn trong DCFrame: tạm vẽ bằng mặt trên.');
 
 /** Boxes { X0, X1, Y0, Y1, Z0, Z1 } that touch and have the same faces across, gathered: each run is one body with a stepped side, not boxes with walls between them. */
 export function runsOf(boxes) {
